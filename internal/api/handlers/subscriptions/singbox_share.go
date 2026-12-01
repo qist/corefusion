@@ -3,6 +3,7 @@ package subscriptions
 import (
 	"encoding/base64"
 	"encoding/binary"
+	"encoding/hex"
 	"encoding/pem"
 	"fmt"
 	"log"
@@ -430,11 +431,27 @@ func singboxToXrayStreamSettings(config map[string]interface{}) map[string]inter
 	return ss
 }
 
-// echConfigListBase64 从 ECH 相关 PEM（ECH CONFIGS 或 ECH KEYS）提取 ECHConfigList
-// 的 base64(std)。ECH KEYS 的二进制结构与 sing-box UnmarshalECHKeys 一致：
-// 重复 { u16 私钥长度, 私钥, u16 配置长度, 配置 }，Config 顺序拼接即 ECHConfigList。
+// echConfigListBase64 从 ECH 相关配置提取 ECHConfigList 的 base64(std)。
+// 接受 PEM（ECH CONFIGS / ECH KEYS，sing-box generate 的输出）与裸 base64
+// （xray `tls ech` 的 ECH server keys）。ECH KEYS 的二进制结构与 sing-box
+// UnmarshalECHKeys 一致：重复 { u16 私钥长度, 私钥, u16 配置长度, 配置 }。
 func echConfigListBase64(pemText string) string {
-	rest := []byte(pemText)
+	rawInput := strings.TrimSpace(pemText)
+	if rawInput == "" {
+		return ""
+	}
+	input := []byte(rawInput)
+	if !strings.Contains(rawInput, "-----BEGIN") {
+		// xray tls ech：裸 base64 的 ECH KEYS（也可能是 hex 的老数据）
+		if decoded, err := base64.StdEncoding.DecodeString(rawInput); err == nil {
+			input = pem.EncodeToMemory(&pem.Block{Type: "ECH KEYS", Bytes: decoded})
+		} else if decoded, err := hex.DecodeString(rawInput); err == nil {
+			input = pem.EncodeToMemory(&pem.Block{Type: "ECH KEYS", Bytes: decoded})
+		} else {
+			return ""
+		}
+	}
+	rest := input
 	var configList []byte
 	for len(rest) > 0 {
 		var block *pem.Block

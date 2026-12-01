@@ -4308,7 +4308,21 @@ func buildExtra(config, ss map[string]interface{}, protocol string) map[string]i
 			// ECH：归一层（singboxToXrayStreamSettings）把入站公开的 ECHConfigList
 			// 放进 tlsSettings.echConfigList（base64）。mihomo 直接透传 ech-opts；
 			// sing-box / xray 格式在各自 Formatter 里消费。
-			if echList := getString(tls, "echConfigList", ""); echList != "" {
+			echList := getString(tls, "echConfigList", "")
+			if echList == "" {
+				// 旧数据曾把 ECHConfigList 写进 tlsSettings.settings[0]
+				if settings, ok := tls["settings"].([]interface{}); ok && len(settings) > 0 {
+					if s0, ok := settings[0].(map[string]interface{}); ok {
+						echList = getString(s0, "echConfigList", "")
+					}
+				}
+			}
+			if echList == "" {
+				// xray 入站只填了 echServerKeys 时，从 ECH KEYS 里提取公开配置
+				// （`xray tls ech` 输出的是裸 base64，sing-box generate 输出 PEM，两种都认）
+				echList = echConfigListBase64(getString(tls, "echServerKeys", ""))
+			}
+			if echList != "" {
 				extra["ech-opts"] = map[string]interface{}{"enable": true, "config": echList}
 			}
 		}

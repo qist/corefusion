@@ -82,3 +82,25 @@ func TestECHSubscriptionPropagation(t *testing.T) {
 		t.Fatalf("buildExtra ech-opts = %v", extra["ech-opts"])
 	}
 }
+
+// xray 入站由 `xray tls ech` 生成的一对值（实测输出）：echServerKeys 是裸 base64，
+// 没有 echConfigList 时订阅也要能从 server keys 里推导出公开配置。
+func TestECHSubscriptionFromXrayServerKeys(t *testing.T) {
+	const configList = "AF7+DQBaAAAgACDLQoirijkPUgowccHAqTDYW74wn51jwekpGW95Oo1jLwAkAAEAAQABAAIAAQADAAIAAQACAAIAAgADAAMAAQADAAIAAwADAAtleGFtcGxlLmNvbQAA"
+	const serverKeys = "ACAmi7QFv0WNK8fPKIHsWS6tNskdv7GBjogKlLBqkpDFhQBe/g0AWgAAIAAgy0KIq4o5D1IKMHHBwKkw2Fu+MJ+dY8HpKRlveTqNYy8AJAABAAEAAQACAAEAAwACAAEAAgACAAIAAwADAAEAAwACAAMAAwALZXhhbXBsZS5jb20AAA=="
+	if got := echConfigListBase64(serverKeys); got != configList {
+		t.Fatalf("从 xray echServerKeys 推导 ECHConfigList 不一致:\n got %s\nwant %s", got, configList)
+	}
+	ss := map[string]interface{}{
+		"security": "tls",
+		"tlsSettings": map[string]interface{}{
+			"serverName":    "example.com",
+			"echServerKeys": serverKeys,
+		},
+	}
+	extra := buildExtra(map[string]interface{}{}, ss, "vless")
+	ech, _ := extra["ech-opts"].(map[string]interface{})
+	if ech == nil || ech["config"] != configList {
+		t.Fatalf("xray echServerKeys 未进订阅 ech-opts: %v", extra["ech-opts"])
+	}
+}

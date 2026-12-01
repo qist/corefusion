@@ -8,10 +8,7 @@
       <div class="hint">{{ t('singbox.obProtocol.snellVersionHint') }}</div>
     </el-form-item>
     <el-form-item :label="t('singbox.obProtocol.psk')">
-      <div style="display:flex;gap:8px;flex:1">
         <el-input v-model="model.psk" @change="emit" />
-        <el-button size="small" @click="model.psk = generateKey(); emit()">{{ t('singbox.users.generate') }}</el-button>
-      </div>
     </el-form-item>
     <el-form-item :label="t('singbox.obProtocol.userkey')">
       <el-input v-model="model.userkey" :placeholder="t('singbox.obProtocol.userkeyHint')" @change="emit" />
@@ -52,7 +49,7 @@
 <script setup>
 // Snell 出站：version 只接受 4 / 6（5 是入站版本）
 import { useI18n } from 'vue-i18n'
-import { generateKey } from '../utils/singboxDefaults'
+
 const { t } = useI18n()
 defineProps({ model: { type: Object, required: true } })
 const emitFn = defineEmits(['update'])

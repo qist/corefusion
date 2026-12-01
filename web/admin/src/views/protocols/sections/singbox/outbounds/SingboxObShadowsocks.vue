@@ -6,10 +6,7 @@
       </el-select>
     </el-form-item>
     <el-form-item :label="t('singbox.obProtocol.password')">
-      <div style="display:flex;gap:8px;flex:1">
         <el-input v-model="model.password" @change="emit" />
-        <el-button size="small" @click="model.password = is2022 ? generateKey() : generatePassword(); emit()">{{ t('singbox.users.generate') }}</el-button>
-      </div>
     </el-form-item>
     <el-form-item :label="t('singbox.obProtocol.plugin')">
       <el-input v-model="model.plugin" placeholder="obfs-local / v2ray-plugin" @change="emit" />
@@ -35,7 +32,7 @@
 // sing-box 源码 option/shadowsocks.go（没有 packet_encoding 字段）
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { generatePassword, generateKey } from '../utils/singboxDefaults'
+
 const { t } = useI18n()
 const props = defineProps({ model: { type: Object, required: true } })
 const emitFn = defineEmits(['update'])

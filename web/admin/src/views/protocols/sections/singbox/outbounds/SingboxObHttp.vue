@@ -1,16 +1,10 @@
 <template>
   <el-form label-width="170px" label-position="left">
     <el-form-item :label="t('singbox.obProtocol.username')">
-      <div style="display:flex;gap:8px;flex:1">
         <el-input v-model="model.username" @change="emit" />
-        <el-button size="small" @click="model.username = generateUsername(); emit()">{{ t('singbox.users.generate') }}</el-button>
-      </div>
     </el-form-item>
     <el-form-item :label="t('singbox.obProtocol.password')">
-      <div style="display:flex;gap:8px;flex:1">
         <el-input v-model="model.password" @change="emit" />
-        <el-button size="small" @click="model.password = generatePassword(); emit()">{{ t('singbox.users.generate') }}</el-button>
-      </div>
     </el-form-item>
 
     <template v-if="model.type === 'socks'">
@@ -91,7 +85,7 @@
 <script setup>
 // http / socks 出站共用组件（按 type 显示各自字段）
 import { useI18n } from 'vue-i18n'
-import { generateUsername, generatePassword } from '../utils/singboxDefaults'
+
 const { t } = useI18n()
 const props = defineProps({ model: { type: Object, required: true } })
 const emitFn = defineEmits(['update'])

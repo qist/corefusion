@@ -1,10 +1,7 @@
 <template>
   <el-form label-width="160px" label-position="left">
     <el-form-item :label="t('singbox.obProtocol.password')">
-      <div style="display:flex;gap:8px;flex:1">
         <el-input v-model="model.password" @change="emit" />
-        <el-button size="small" @click="model.password = generatePassword(); emit()">{{ t('singbox.users.generate') }}</el-button>
-      </div>
     </el-form-item>
 
     <el-divider content-position="left">{{ t('singbox.obProtocol.bandwidth') }}</el-divider>
@@ -134,7 +131,7 @@
 // Hysteria2 出站：option/hysteria2.go Hysteria2OutboundOptions
 // 注意：出站带宽字段是 up_mbps/down_mbps（up/down 是 v1 的字节格式字段）
 import { useI18n } from 'vue-i18n'
-import { generatePassword } from '../utils/singboxDefaults'
+
 const { t } = useI18n()
 defineProps({ model: { type: Object, required: true } })
 const emitFn = defineEmits(['update'])

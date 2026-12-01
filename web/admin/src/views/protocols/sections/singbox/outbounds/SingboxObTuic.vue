@@ -1,16 +1,10 @@
 <template>
   <el-form label-width="160px" label-position="left">
     <el-form-item :label="t('singbox.obProtocol.uuid')">
-      <div style="display:flex;gap:8px;flex:1">
         <el-input v-model="model.uuid" @change="emit" />
-        <el-button size="small" @click="model.uuid = generateUuid(); emit()">{{ t('singbox.users.generate') }}</el-button>
-      </div>
     </el-form-item>
     <el-form-item :label="t('singbox.obProtocol.password')">
-      <div style="display:flex;gap:8px;flex:1">
         <el-input v-model="model.password" @change="emit" />
-        <el-button size="small" @click="model.password = generatePassword(); emit()">{{ t('singbox.users.generate') }}</el-button>
-      </div>
     </el-form-item>
     <el-form-item :label="t('singbox.obProtocol.congestionControl')">
       <el-select v-model="model.congestion_control" style="width:100%" @change="emit">
@@ -66,7 +60,7 @@
 // TUIC 出站：option/tuic.go TUICOutboundOptions
 // 注意：auth_timeout / max_idle_time 是入站字段，出站没有；disable_sni 属于 tls。
 import { useI18n } from 'vue-i18n'
-import { generateUuid, generatePassword } from '../utils/singboxDefaults'
+
 const { t } = useI18n()
 const props = defineProps({ model: { type: Object, required: true } })
 const emitFn = defineEmits(['update'])

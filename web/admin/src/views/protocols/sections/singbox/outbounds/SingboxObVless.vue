@@ -1,10 +1,7 @@
 <template>
   <el-form label-width="150px" label-position="left">
     <el-form-item :label="t('singbox.obProtocol.uuid')">
-      <div style="display:flex;gap:8px;flex:1">
         <el-input v-model="model.uuid" @change="emit" />
-        <el-button size="small" @click="model.uuid = generateUuid(); emit()">{{ t('singbox.users.generate') }}</el-button>
-      </div>
     </el-form-item>
     <el-form-item :label="t('singbox.obProtocol.flow')">
       <!-- vision 只能配裸 TCP/raw：gRPC/xhttp/ws 上客户端会硬失败或与服务端 flow 不一致。 -->
@@ -30,7 +27,7 @@
 // 注意：VLESSOutboundOptions 没有 encryption 字段（写出去会 unknown field）
 import { computed, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { generateUuid } from '../utils/singboxDefaults'
+
 const { t } = useI18n()
 const props = defineProps({ model: { type: Object, required: true } })
 const emitFn = defineEmits(['update'])

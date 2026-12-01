@@ -9,10 +9,7 @@
       </el-select>
     </el-form-item>
     <el-form-item :label="t('singbox.obProtocol.password')">
-      <div style="display:flex;gap:8px;flex:1">
         <el-input v-model="model.password" @change="emit" />
-        <el-button size="small" @click="model.password = generatePassword(); emit()">{{ t('singbox.users.generate') }}</el-button>
-      </div>
     </el-form-item>
   </el-form>
 </template>
@@ -21,7 +18,7 @@
 // ShadowTLS 出站：option/shadowtls.go ShadowTLSOutboundOptions
 // version / password / tls；strict_mode 仅入站有，出站不写。
 import { useI18n } from 'vue-i18n'
-import { generatePassword } from '../utils/singboxDefaults'
+
 const { t } = useI18n()
 defineProps({ model: { type: Object, required: true } })
 const emitFn = defineEmits(['update'])

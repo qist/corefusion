@@ -1,10 +1,12 @@
 <template>
   <el-form label-width="150px" label-position="left" size="small">
     <el-form-item :label="t('singbox.outboundBase.detour')">
-      <el-input v-model="model.detour" :placeholder="t('singbox.outboundBase.detourHint')" />
+      <DetourSelect v-if="serverId" :model-value="model.detour || ''" :server-id="serverId" :exclude-tag="model.tag" @update:model-value="model.detour = $event" />
+      <el-input v-else v-model="model.detour" :placeholder="t('singbox.outboundBase.detourHint')" />
     </el-form-item>
     <el-form-item :label="t('singbox.outboundBase.bindInterface')">
-      <el-input v-model="model.bind_interface" />
+      <InterfaceSelect v-if="serverId" :model-value="model.bind_interface || ''" :server-id="serverId" @update:model-value="model.bind_interface = $event" />
+      <el-input v-else v-model="model.bind_interface" />
     </el-form-item>
     <el-form-item :label="t('singbox.outboundBase.inet4BindAddress')">
       <el-input v-model="model.inet4_bind_address" placeholder="0.0.0.0" />
@@ -68,6 +70,8 @@
 
 <script setup>
 import { useI18n } from 'vue-i18n'
+import DetourSelect from '../common/DetourSelect.vue'
+import InterfaceSelect from '../common/InterfaceSelect.vue'
 const { t } = useI18n()
-defineProps({ model: { type: Object, required: true } })
+defineProps({ model: { type: Object, required: true }, serverId: { type: Number, default: 0 } })
 </script>

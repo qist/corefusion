@@ -54,6 +54,7 @@
             :model="rf"
             :is-proxy="isServerType(rf.type)"
             :show-dial="['direct', 'tor', 'bridge'].includes(rf.type)"
+            :server-id="serverId"
             @update="noop"
           />
         </el-tab-pane>

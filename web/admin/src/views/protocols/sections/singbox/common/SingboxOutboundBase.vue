@@ -31,7 +31,8 @@
         <el-switch v-model="model.udp_fragment" @change="emit" />
       </el-form-item>
       <el-form-item :label="t('singbox.outboundBase.bindInterface')">
-        <el-input v-model="model.bind_interface" placeholder="eth0" @change="emit" />
+        <InterfaceSelect v-if="serverId" v-model="model.bind_interface" :server-id="serverId" @change="emit" />
+        <el-input v-else v-model="model.bind_interface" placeholder="eth0" @change="emit" />
       </el-form-item>
       <el-form-item :label="t('singbox.outboundBase.routingMark')">
         <el-input-number v-model="model.routing_mark" :min="0" style="width:100%" @change="emit" />
@@ -40,7 +41,8 @@
         <el-input v-model="model.domain_resolver" :placeholder="t('singbox.outboundBase.domainResolver')" @change="emit" />
       </el-form-item>
       <el-form-item :label="t('singbox.outboundBase.detour')">
-        <el-input v-model="model.detour" :placeholder="t('singbox.outboundBase.detourHint')" @change="emit" />
+        <DetourSelect v-if="serverId" v-model="model.detour" :server-id="serverId" :exclude-tag="model.tag" @change="emit" />
+        <el-input v-else v-model="model.detour" :placeholder="t('singbox.outboundBase.detourHint')" @change="emit" />
       </el-form-item>
       <el-form-item :label="t('singbox.outboundBase.inet4BindAddress')">
         <el-input v-model="model.inet4_bind_address" placeholder="0.0.0.0" @change="emit" />
@@ -106,11 +108,14 @@
 <script setup>
 // 出站基础字段（tag / server / port / dial）
 import { useI18n } from 'vue-i18n'
+import DetourSelect from './DetourSelect.vue'
+import InterfaceSelect from './InterfaceSelect.vue'
 const { t } = useI18n()
 const props = defineProps({
   model: { type: Object, required: true },
   isProxy: { type: Boolean, default: true },
   showDial: { type: Boolean, default: false },
+  serverId: { type: Number, default: 0 },
 })
 const emitFn = defineEmits(['update'])
 function emit() { emitFn('update') }

@@ -56,7 +56,9 @@
         </el-select>
       </el-form-item>
       <el-form-item :label="t('singbox.tls.cipherSuites')">
-        <el-input v-model="model._tlsCipherSuites" type="textarea" :rows="2" :placeholder="t('singbox.tls.cipherSuitesPlaceholder')" @change="emit" />
+        <el-select v-model="tlsCipherSuitesModel" style="width:100%" multiple clearable allow-create filterable :placeholder="t('singbox.tls.cipherSuitesPlaceholder')" @change="emit">
+          <el-option v-for="cs in TLS_CIPHER_SUITES" :key="cs" :label="cs" :value="cs" />
+        </el-select>
       </el-form-item>
       <el-form-item :label="t('singbox.tls.curvePreferences')">
         <el-select v-model="model._tlsCurvePreferences" style="width:100%" multiple clearable @change="emit">
@@ -74,6 +76,7 @@
       </el-form-item>
       <el-form-item :label="t('singbox.outboundTls.certificatePublicKeySha256')">
         <el-input v-model="model._tlsCertificatePublicKeySha256" type="textarea" :rows="2" :placeholder="t('singbox.outboundTls.sha256Hint')" @change="emit" />
+        <el-button size="small" style="margin-top:4px" @click="openPinnedProbe">{{ t('protoCenter.tls.pinnedProbeBtn') }}</el-button>
       </el-form-item>
       <el-form-item :label="t('singbox.tls.handshakeTimeout')">
         <el-input v-model="model._tlsHandshakeTimeout" placeholder="5s" @change="emit" />
@@ -162,17 +165,36 @@
       </el-form-item>
     </template>
   </el-form>
+  <TlsCertProbe ref="tlsProbeRef" />
 </template>
 
 <script setup>
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { REALITY_PROTOCOLS } from '../utils/singboxDefaults'
+import { REALITY_PROTOCOLS, TLS_CIPHER_SUITES } from '../utils/singboxDefaults'
+import TlsCertProbe from '../../common/TlsCertProbe.vue'
 
 const { t } = useI18n()
 const props = defineProps({ model: { type: Object, required: true } })
 const emitFn = defineEmits(['update'])
 function emit() { emitFn('update') }
+
+// cipher_suites 下拉：el-select multiple 要数组，模型存换行串（与 build/parse 对齐）
+const tlsCipherSuitesModel = computed({
+  get: () => String(props.model._tlsCipherSuites || '').split('\n').map(s => s.trim()).filter(Boolean),
+  set: (v) => { props.model._tlsCipherSuites = (v || []).join('\n'); emit() },
+})
+
+// sing-box 只匹配叶子证书（VerifyPinnedCertificate）：
+// certificate_sha256 ← 叶子证书 SHA256(DER) 的 base64；certificate_public_key_sha256 ← 叶子公钥哈希。
+const tlsProbeRef = ref(null)
+function openPinnedProbe() {
+  tlsProbeRef.value.open({ address: props.model.server, port: props.model.server_port, sni: props.model._tlsServerName }, (result) => {
+    props.model._tlsCertificateSha256 = result.chain?.[0]?.sha256Base64 || ''
+    props.model._tlsCertificatePublicKeySha256 = result.leafPubkeySha256Base64 || ''
+    emit()
+  })
+}
 
 const utlsFingerprints = ['chrome', 'firefox', 'edge', 'safari', '360', 'qq', 'ios', 'android', 'random', 'randomized']
 const curves = ['P256', 'P384', 'P521', 'X25519', 'X25519MLKEM768']

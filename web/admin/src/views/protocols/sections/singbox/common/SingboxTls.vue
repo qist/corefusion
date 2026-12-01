@@ -45,7 +45,9 @@
         </el-select>
       </el-form-item>
       <el-form-item :label="t('singbox.tls.cipherSuites')">
-        <el-input v-model="model._tlsCipherSuites" type="textarea" :rows="2" :placeholder="t('singbox.tls.cipherSuitesPlaceholder')" @change="emit" />
+        <el-select v-model="tlsCipherSuitesModel" style="width:100%" multiple clearable allow-create filterable :placeholder="t('singbox.tls.cipherSuitesPlaceholder')" @change="emit">
+          <el-option v-for="cs in TLS_CIPHER_SUITES" :key="cs" :label="cs" :value="cs" />
+        </el-select>
       </el-form-item>
       <el-form-item :label="t('singbox.tls.curvePreferences')">
         <el-select v-model="model._tlsCurvePreferences" style="width:100%" multiple clearable @change="emit">
@@ -166,10 +168,10 @@
         <el-input-number v-model="model._realityHandshakePort" :min="1" :max="65535" style="width:100%" @change="emit" />
       </el-form-item>
       <el-form-item :label="t('singbox.tls.handshakeDetour')">
-        <el-input v-model="model._realityHandshakeDetour" :placeholder="t('protoHint.listen.detourPh')" @change="emit" />
+        <DetourSelect v-model="model._realityHandshakeDetour" :server-id="serverId" @change="emit" />
       </el-form-item>
       <el-form-item :label="t('singbox.tls.handshakeBindInterface')">
-        <el-input v-model="model._realityHandshakeBindInterface" placeholder="eth0" @change="emit" />
+        <InterfaceSelect v-model="model._realityHandshakeBindInterface" :server-id="serverId" @change="emit" />
       </el-form-item>
       <el-form-item :label="t('singbox.tls.handshakeConnectTimeout')">
         <el-input v-model="model._realityHandshakeConnectTimeout" placeholder="5s" @change="emit" />
@@ -214,7 +216,9 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { ElMessage } from 'element-plus'
 import client from '../../../../../api/client'
-import { REALITY_PROTOCOLS, REALITY_TRANSPORTS } from '../utils/singboxDefaults'
+import { REALITY_PROTOCOLS, REALITY_TRANSPORTS, TLS_CIPHER_SUITES } from '../utils/singboxDefaults'
+import DetourSelect from './DetourSelect.vue'
+import InterfaceSelect from './InterfaceSelect.vue'
 import { collectUsedSnis as collectUsedSnisShared, mergeUsedSnis } from '../../utils/sniUsage'
 import { loadLocalSniConfig, genLocalSniDomains, defaultLocalSniConfig } from '../../utils/localSni'
 import { findCertByRef } from '../../utils/certbind'
@@ -230,6 +234,12 @@ const props = defineProps({
 })
 const emitFn = defineEmits(['update'])
 function emit() { emitFn('update') }
+
+// cipher_suites 下拉：el-select multiple 要数组，模型存换行串（与 build/parse 对齐）
+const tlsCipherSuitesModel = computed({
+  get: () => String(props.model._tlsCipherSuites || '').split('\n').map(s => s.trim()).filter(Boolean),
+  set: (v) => { props.model._tlsCipherSuites = (v || []).join('\n'); emit() },
+})
 
 // Generate a completely random domain name (for local Reality serverName)
 function randomDomain() {

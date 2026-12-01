@@ -280,6 +280,11 @@
                 <el-input v-model="rf._tlsVerifyPeerCertByName" :placeholder="t('protoCenter.outbounds.tlsVerifyHint')" />
                 <div class="hint">{{ t('protoCenter.outbounds.tlsVerifyDesc') }}</div>
               </el-form-item>
+              <el-form-item :label="t('protoCenter.tls.pinnedPeerCertSha256')">
+                <el-input v-model="rf._tlsPinnedPeerCert" type="textarea" :rows="2" :placeholder="t('protoCenter.tls.pinnedPeerCertSha256Placeholder')" />
+                <div class="hint">{{ t('protoCenter.tls.pinnedPeerCertSha256Hint') }}</div>
+                <el-button size="small" style="margin-top:4px" @click="openPinnedProbe(rf)">{{ t('protoCenter.tls.pinnedProbeBtn') }}</el-button>
+              </el-form-item>
               <el-form-item :label="t('protoCenter.tls.alpn')">
                 <el-select v-model="rf._alpn" style="width:100%" multiple clearable>
                   <el-option label="h2" value="h2" /><el-option label="http/1.1" value="http/1.1" /><el-option label="h3" value="h3" />
@@ -1143,6 +1148,7 @@
         </div>
       </div>
     </div>
+    <TlsCertProbe ref="tlsProbeRef" />
   </div>
 </template>
 
@@ -1157,9 +1163,23 @@ import PaginationBar from '../../../components/PaginationBar.vue'
 import XrayOutboundProtocol from './xray/outbounds/XrayOutboundProtocol.vue'
 import { genOutboundTag } from './utils/nodeNaming'
 import { notifyXrayRuntimeApplyFailure } from '../../../utils/xrayRuntime'
+import TlsCertProbe from './common/TlsCertProbe.vue'
+import { normalizePinnedSha256 } from './common/tlsPin'
 const { t } = useI18n()
 const props = defineProps({ data: Array, coreType: String, serverId: Number })
 const emitFn = defineEmits(['update', 'saved'])
+
+// TLS 对端证书指纹探测（pinnedPeerCertSha256 一键生成）
+const tlsProbeRef = ref(null)
+function openPinnedProbe(rf) {
+  if (!rf._server) {
+    ElMessage.warning(t('protoCenter.tls.pinnedProbeNeedAddr'))
+    return
+  }
+  tlsProbeRef.value.open({ address: rf._server, port: rf._port, sni: rf._sni || rf._server }, (result) => {
+    rf._tlsPinnedPeerCert = result.chain.map(c => c.sha256Hex).join(',')
+  })
+}
 
 // Helper to build node-server-scoped API paths
 const nodeBase = computed(() => `/node-servers/${props.serverId}`)
@@ -1388,23 +1408,25 @@ function parseOutbound(ob) {
     _finalmaskMaxConnWindow: ss.finalmask?.quicParams?.maxConnectionReceiveWindow ?? '',
     _sni: tls.serverName || '',
     _alpn: tls.alpn || [],
-    _fingerprint: tls.fingerprint || '',
-    _tlsVerifyPeerCertByName: tls.verifyPeerCertByName || '',
+    // 顶层字段为主，settings[0] 只兜底旧库数据（xray 从不支持 settings 子对象）
+    _fingerprint: tls.fingerprint || tls.settings?.[0]?.fingerprint || '',
+    _tlsVerifyPeerCertByName: tls.verifyPeerCertByName || tls.settings?.[0]?.verifyPeerCertByName || '',
     _tlsMinVersion: tls.minVersion || '',
     _tlsMaxVersion: tls.maxVersion || '',
     _tlsCipherSuites: tls.cipherSuites ? tls.cipherSuites.split(':') : [],
     _tlsCurvePreferences: tls.curvePreferences || [],
     _tlsDisableSystemRoot: tls.disableSystemRoot || false,
     _tlsUseSystemCA: tls.useSystemCA || false,
-    _tlsPinnedPeerCert: (tls.pinnedPeerCertSha256 || []).join(', '),
-    _tlsEchConfigList: tls.echConfigList || '',
+    // 新格式为逗号分隔 hex 字符串；旧库可能是 base64 数组
+    _tlsPinnedPeerCert: Array.isArray(tls.pinnedPeerCertSha256) ? tls.pinnedPeerCertSha256.join(', ') : (tls.pinnedPeerCertSha256 || tls.settings?.[0]?.pinnedPeerCertSha256 || ''),
+    _tlsEchConfigList: tls.echConfigList || tls.settings?.[0]?.echConfigList || '',
     _tlsMasterKeyLog: tls.masterKeyLog || '',
     _realitySni: reality.serverName || '',
     _realityPublicKey: reality.password || realitySettings.password || '',
     _realityShortId: reality.shortId || '',
     _realityFingerprint: reality.fingerprint || realitySettings.fingerprint || 'chrome',
     _realitySpiderX: reality.spiderX || '',
-    _realityMldsa65Verify: realitySettings.mldsa65Verify || '',
+    _realityMldsa65Verify: reality.mldsa65Verify || realitySettings.mldsa65Verify || '',
     _wsPath: ws.path || '/',
     _wsHost: ws.host || '',
     _wsHeaders: Object.entries(ws.headers || {}).map(([k, v]) => ({ key: k, value: v || '' })),
@@ -1671,13 +1693,8 @@ function buildStreamSettings(ob) {
     if (ob._tlsMaxVersion) tls.maxVersion = ob._tlsMaxVersion
     if (ob._tlsCipherSuites && ob._tlsCipherSuites.length) tls.cipherSuites = ob._tlsCipherSuites.join(':')
     if (ob._tlsCurvePreferences && ob._tlsCurvePreferences.length) tls.curvePreferences = [...ob._tlsCurvePreferences]
-    const pinnedCerts = String(ob._tlsPinnedPeerCert || '').split(/[\s,]+/).filter(Boolean)
-    if (pinnedCerts.length) tls.pinnedPeerCertSha256 = pinnedCerts
-    // Client params in settings array
-    const settingsObj = {}
-    if (ob._fingerprint) settingsObj.fingerprint = ob._fingerprint
-    if (ob._tlsEchConfigList) settingsObj.echConfigList = ob._tlsEchConfigList
-    if (Object.keys(settingsObj).length) tls.settings = [settingsObj]
+    const pinnedSha = normalizePinnedSha256(ob._tlsPinnedPeerCert)
+    if (pinnedSha) tls.pinnedPeerCertSha256 = pinnedSha
     ss.tlsSettings = tls
   }
   if (ob._securityMode === 'reality') {
@@ -1687,11 +1704,8 @@ function buildStreamSettings(ob) {
     if (ob._realityShortId) reality.shortId = ob._realityShortId
     if (ob._realityFingerprint) reality.fingerprint = ob._realityFingerprint
     if (ob._realitySpiderX) reality.spiderX = ob._realitySpiderX
-    // Client params in settings array
-    const realitySettingsObj = {}
-    if (ob._realityFingerprint) realitySettingsObj.fingerprint = ob._realityFingerprint
-    if (ob._realityMldsa65Verify) realitySettingsObj.mldsa65Verify = ob._realityMldsa65Verify
-    if (Object.keys(realitySettingsObj).length) reality.settings = [realitySettingsObj]
+    // mldsa65Verify 是 realitySettings 顶层字段（xray 无 settings 子对象，写进去会被忽略）
+    if (ob._realityMldsa65Verify) reality.mldsa65Verify = ob._realityMldsa65Verify
     ss.realitySettings = reality
   }
   if (ob._network === 'kcp') {

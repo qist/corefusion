@@ -27,10 +27,10 @@
     <!-- 握手 Dial 字段 -->
     <el-divider content-position="left">{{ t('singbox.protocol.shadowtls.dialSection') }}</el-divider>
     <el-form-item :label="t('singbox.protocol.shadowtls.detour')">
-      <el-input v-model="model._shadowtlsHandshakeDetour" placeholder="" @change="emit" />
+      <DetourSelect v-model="model._shadowtlsHandshakeDetour" :server-id="serverId" @change="emit" />
     </el-form-item>
     <el-form-item :label="t('singbox.protocol.shadowtls.bindInterface')">
-      <el-input v-model="model._shadowtlsHandshakeBindInterface" placeholder="eth0" @change="emit" />
+      <InterfaceSelect v-model="model._shadowtlsHandshakeBindInterface" :server-id="serverId" @change="emit" />
     </el-form-item>
     <el-form-item :label="t('singbox.protocol.shadowtls.routingMark')">
       <el-input-number v-model="model._shadowtlsHandshakeRoutingMark" :min="0" style="width:100%" @change="emit" />
@@ -93,10 +93,10 @@
       </el-row>
       <el-row :gutter="8" style="margin-top:4px">
         <el-col :span="6">
-          <el-input v-model="e.detour" placeholder="detour" @change="emit" />
+          <DetourSelect :model-value="e.detour || ''" :server-id="serverId" @update:model-value="e.detour = $event" @change="emit" />
         </el-col>
         <el-col :span="6">
-          <el-input v-model="e.bind_interface" :placeholder="t('singbox.outboundBase.bindInterface')" @change="emit" />
+          <InterfaceSelect :model-value="e.bind_interface || ''" :server-id="serverId" @update:model-value="e.bind_interface = $event" @change="emit" />
         </el-col>
         <el-col :span="6">
           <el-input v-model="e.connect_timeout" :placeholder="t('proto2.connectTimeout')" @change="emit" />
@@ -132,9 +132,11 @@
 // 通用 Listen/Users 由容器层提供
 import { useI18n } from 'vue-i18n'
 import { Delete } from '@element-plus/icons-vue'
+import DetourSelect from '../common/DetourSelect.vue'
+import InterfaceSelect from '../common/InterfaceSelect.vue'
 import { generatePassword } from '../utils/singboxDefaults'
 const { t } = useI18n()
-const props = defineProps({ model: { type: Object, required: true } })
+const props = defineProps({ model: { type: Object, required: true }, serverId: { type: Number, default: 0 } })
 const emitFn = defineEmits(['update'])
 function emit() { emitFn('update') }
 function addHsn() {

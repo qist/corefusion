@@ -587,6 +587,7 @@
               <el-form-item :label="t('protoCenter.tls.pinnedPeerCertSha256')">
                 <el-input v-model="rf.streamSettings.tls._pinnedPeerCertSha256" type="textarea" :rows="2" :placeholder="t('protoCenter.tls.pinnedPeerCertSha256Placeholder')" @change="emit" />
                 <div class="hint">{{ t('protoCenter.tls.pinnedPeerCertSha256Hint') }}</div>
+                <el-button size="small" style="margin-top:4px" @click="openPinnedProbe(rf)">{{ t('protoCenter.tls.pinnedProbeBtn') }}</el-button>
               </el-form-item>
             </template>
 
@@ -1864,6 +1865,7 @@
       </div>
       <div style="font-size:12px;color:#909399;margin-top:6px">{{ t('protoCenter.reality.localSniDomainHint') }}</div>
     </el-dialog>
+    <TlsCertProbe ref="tlsProbeRef" />
   </div>
 </template>
 
@@ -1886,6 +1888,8 @@ import { generateQrDataUrl, isQrDataTooLargeError } from '../../../utils/qrcode'
 import { useClientPagination } from '../../../composables/useClientPagination'
 import PaginationBar from '../../../components/PaginationBar.vue'
 import MobileCards from '../../../components/MobileCards.vue'
+import TlsCertProbe from './common/TlsCertProbe.vue'
+import { normalizePinnedSha256 } from './common/tlsPin'
 import { useIsMobile } from '../../../composables/useIsMobile'
 import XrayInboundProtoVless from './xray/protocol/XrayInboundProtoVless.vue'
 import XrayInboundProtoVmess from './xray/protocol/XrayInboundProtoVmess.vue'
@@ -2011,6 +2015,15 @@ function isSniUsed(sni) {
   return usedSnis.value.has(sni.trim().toLowerCase())
 }
 const vlessEncAuths = ref([])
+// TLS 对端证书指纹探测（pinnedPeerCertSha256 一键生成）
+const tlsProbeRef = ref(null)
+function openPinnedProbe(rf) {
+  const tls = rf.streamSettings?.tls || {}
+  tlsProbeRef.value.open({ address: tls.serverName || '', sni: tls.serverName || '' }, (result) => {
+    rf.streamSettings.tls._pinnedPeerCertSha256 = result.chain.map(c => c.sha256Hex).join(',')
+    emit()
+  })
+}
 // Details dialog
 const detailsDlg = ref(false)
 const detailsInbound = ref(null)
@@ -3791,13 +3804,17 @@ function parseTlsSettings(tls) {
     _echSockoptStr: tls.echSockopt ? JSON.stringify(tls.echSockopt, null, 2) : '',
     rejectUnknownSni: tls.rejectUnknownSni || false, disableSystemRoot: tls.disableSystemRoot || false, useSystemCA: tls.useSystemCA || false,
     enableSessionResumption: tls.enableSessionResumption || false, masterKeyLog: tls.masterKeyLog || '',
-    fingerprint: clientSettings.fingerprint || '',
+    // fingerprint / echConfigList / verifyPeerCertByName / pinnedPeerCertSha256 现为
+    // tlsSettings 顶层字段；旧库数据可能存在 settings[0] 里（xray 从不支持，读取兜底）
+    fingerprint: tls.fingerprint || clientSettings.fingerprint || '',
     _certMode: certMode, _certId: '', _certName: '',
     _certificateFile: stripPrefix(cert.certificateFile || ''), _keyFile: stripPrefix(cert.keyFile || ''),
     _certificateContent: (cert.certificate || []).join('\n'), _keyContent: (cert.key || []).join('\n'),
     _certUsage: cert.usage || 'encipherment', _buildChain: cert.buildChain || false,
     _ocspStapling: cert.ocspStapling || 3600, _oneTimeLoading: cert.oneTimeLoading || false,
-    echServerKeys: tls.echServerKeys || '', echConfigList: clientSettings.echConfigList || '',
+    echServerKeys: tls.echServerKeys || '', echConfigList: tls.echConfigList || clientSettings.echConfigList || '',
+    _verifyPeerCertByName: tls.verifyPeerCertByName || clientSettings.verifyPeerCertByName || '',
+    _pinnedPeerCertSha256: tls.pinnedPeerCertSha256 || clientSettings.pinnedPeerCertSha256 || '',
   }
 }
 
@@ -4700,13 +4717,14 @@ function buildInbound(ib, isApiCall = false) {
       if (tls.enableSessionResumption) tlsSettings.enableSessionResumption = true
       if (tls.masterKeyLog) tlsSettings.masterKeyLog = tls.masterKeyLog
       if (tls.echServerKeys) tlsSettings.echServerKeys = tls.echServerKeys
-      // Client params in settings array
-      const settingsObj = {}
-      if (tls.fingerprint) settingsObj.fingerprint = tls.fingerprint
-      if (tls.echConfigList) settingsObj.echConfigList = tls.echConfigList
-      if (tls._verifyPeerCertByName) settingsObj.verifyPeerCertByName = tls._verifyPeerCertByName
-      if (tls._pinnedPeerCertSha256) settingsObj.pinnedPeerCertSha256 = tls._pinnedPeerCertSha256
-      if (Object.keys(settingsObj).length) tlsSettings.settings = [settingsObj]
+      // xray 的 tlsSettings 没有 settings 子对象：fingerprint / echConfigList /
+      // verifyPeerCertByName / pinnedPeerCertSha256 都是顶层字段。实测 26.11.9 对
+      // settings 数组里的这些字段静默忽略，写进去等于没配。
+      if (tls.fingerprint) tlsSettings.fingerprint = tls.fingerprint
+      if (tls.echConfigList) tlsSettings.echConfigList = tls.echConfigList
+      if (tls._verifyPeerCertByName) tlsSettings.verifyPeerCertByName = tls._verifyPeerCertByName
+      const pinnedSha = normalizePinnedSha256(tls._pinnedPeerCertSha256)
+      if (pinnedSha) tlsSettings.pinnedPeerCertSha256 = pinnedSha
       // Certificates with ../../../ prefix
       const hasCert = (tls._certMode === 'file' && (tls._certificateFile || tls._keyFile)) || (tls._certMode === 'content' && (tls._certificateContent || tls._keyContent))
       if (hasCert) {

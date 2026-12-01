@@ -230,7 +230,7 @@
               </el-form-item>
               <el-collapse>
                 <el-collapse-item :title="t('singbox.protocol.endpoint.masque.dialSection')">
-                  <EndpointDialFields :model="rf" />
+                  <EndpointDialFields :model="rf" :server-id="serverId" />
                 </el-collapse-item>
               </el-collapse>
               <el-form-item :label="t('singbox.protocol.endpoint.name')">
@@ -510,7 +510,7 @@
               </el-form-item>
               <el-collapse>
                 <el-collapse-item :title="t('singbox.protocol.endpoint.masque.dialSection')">
-                  <EndpointDialFields :model="rf" />
+                  <EndpointDialFields :model="rf" :server-id="serverId" />
                 </el-collapse-item>
               </el-collapse>
             </template>
@@ -732,7 +732,7 @@
               </el-form-item>
               <el-collapse>
                 <el-collapse-item :title="t('singbox.protocol.endpoint.masque.dialSection')">
-                  <EndpointDialFields :model="rf" />
+                  <EndpointDialFields :model="rf" :server-id="serverId" />
                 </el-collapse-item>
               </el-collapse>
               <el-form-item :label="t('singbox.protocol.endpoint.name')">
@@ -1084,10 +1084,10 @@
                 </el-collapse-item>
                 <el-collapse-item :title="t('singbox.protocol.endpoint.masque.dialSection')">
                   <el-form-item :label="t('singbox.outboundBase.detour')">
-                    <el-input v-model="rf.detour" :placeholder="t('singbox.protocol.endpoint.masque.detourHint')" />
+                    <DetourSelect v-model="rf.detour" :server-id="serverId" :exclude-tag="rf.tag" />
                   </el-form-item>
                   <el-form-item :label="t('singbox.listen.bindInterface')">
-                    <el-input v-model="rf.bind_interface" />
+                    <InterfaceSelect v-model="rf.bind_interface" :server-id="serverId" />
                   </el-form-item>
                   <el-form-item :label="t('singbox.outboundBase.inet4BindAddress')">
                     <el-input v-model="rf.inet4_bind_address" placeholder="0.0.0.0" />
@@ -1229,7 +1229,7 @@
                     <el-switch v-model="rf.disable_tcp_keep_alive" />
                   </el-form-item>
                   <el-form-item :label="t('singbox.outboundBase.detour')">
-                    <el-input v-model="rf.detour" :placeholder="t('singbox.protocol.endpoint.masque.detourHint')" />
+                    <DetourSelect v-model="rf.detour" :server-id="serverId" :exclude-tag="rf.tag" />
                   </el-form-item>
                 </el-collapse-item>
               </el-collapse>
@@ -1525,6 +1525,7 @@
               </el-form-item>
               <el-form-item :label="t('protoCenter.tls.pinnedPeerCertSha256') || 'Pinned Peer Cert SHA256'">
                 <el-input v-model="rf.tls_certificate_public_key_sha256" type="textarea" :rows="2" :placeholder="t('protoCenter.tls.pinnedPeerCertSha256Placeholder')" />
+                <el-button size="small" style="margin-top:4px" @click="openPinnedProbe(rf)">{{ t('protoCenter.tls.pinnedProbeBtn') }}</el-button>
               </el-form-item>
               <el-form-item :label="t('singbox.protocol.endpoint.ovpn.tlsClientCert')">
                 <el-input v-model="rf.tls_client_certificate" type="textarea" :rows="3" />
@@ -1647,6 +1648,7 @@
         </div>
       </template>
     </el-dialog>
+    <TlsCertProbe ref="tlsProbeRef" />
   </div>
 </template>
 
@@ -1663,8 +1665,11 @@ import MobileCards from '../../../components/MobileCards.vue'
 import { useIsMobile } from '../../../composables/useIsMobile'
 import { buildEndpoint, parseEndpoint, endpointDefaultsForType, ENDPOINT_TYPES, ENDPOINT_TYPE_LABELS, IFACE_NAME_MAX_LEN } from './singbox/utils/singboxEndpointBuild'
 import EndpointDialFields from './singbox/endpoints/EndpointDialFields.vue'
+import DetourSelect from './singbox/common/DetourSelect.vue'
+import InterfaceSelect from './singbox/common/InterfaceSelect.vue'
 import EndpointListenFields from './singbox/endpoints/EndpointListenFields.vue'
 import { prefetchFreePort, takeFreePort } from './utils/freePort'
+import TlsCertProbe from './common/TlsCertProbe.vue'
 
 const props = defineProps({ data: Array, serverId: Number })
 const emitFn = defineEmits(['update', 'saved'])
@@ -1672,6 +1677,14 @@ const { t } = useI18n()
 
 const nodeBase = computed(() => `/node-servers/${props.serverId}`)
 const form = reactive([])
+
+// TLS 对端证书探测：masque-client 的 tls_certificate_public_key_sha256 只匹配叶子公钥
+const tlsProbeRef = ref(null)
+function openPinnedProbe(rf) {
+  tlsProbeRef.value.open({ address: rf.server, port: rf.server_port, sni: rf.tls_server_name }, (result) => {
+    rf.tls_certificate_public_key_sha256 = result.leafPubkeySha256Base64 || ''
+  })
+}
 const { paged: epPaged, page: epPage, pageSize: epSize, total: epTotal } = useClientPagination(computed(() => form), { pageKey: 'sbEpPage', pageSizeKey: 'sbEpSize' })
 const { isMobile } = useIsMobile()
 

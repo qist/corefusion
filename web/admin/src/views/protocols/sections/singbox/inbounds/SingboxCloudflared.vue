@@ -56,10 +56,10 @@
     <!-- Control Dialer -->
     <el-divider content-position="left">{{ t('singbox.protocol.cloudflared.controlDialer') }}</el-divider>
     <el-form-item :label="t('singbox.protocol.cloudflared.detour')">
-      <el-input v-model="model._cfdControlDetour" @change="emit" />
+      <DetourSelect v-model="model._cfdControlDetour" :server-id="serverId" @change="emit" />
     </el-form-item>
     <el-form-item :label="t('singbox.protocol.cloudflared.bindInterface')">
-      <el-input v-model="model._cfdControlBindInterface" @change="emit" />
+      <InterfaceSelect v-model="model._cfdControlBindInterface" :server-id="serverId" @change="emit" />
     </el-form-item>
     <el-form-item :label="t('singbox.protocol.cloudflared.routingMark')">
       <el-input-number v-model="model._cfdControlRoutingMark" :min="0" style="width:100%" @change="emit" />
@@ -101,10 +101,10 @@
     <!-- Tunnel Dialer -->
     <el-divider content-position="left">{{ t('singbox.protocol.cloudflared.tunnelDialer') }}</el-divider>
     <el-form-item :label="t('singbox.protocol.cloudflared.detour')">
-      <el-input v-model="model._cfdTunnelDetour" @change="emit" />
+      <DetourSelect v-model="model._cfdTunnelDetour" :server-id="serverId" @change="emit" />
     </el-form-item>
     <el-form-item :label="t('singbox.protocol.cloudflared.bindInterface')">
-      <el-input v-model="model._cfdTunnelBindInterface" @change="emit" />
+      <InterfaceSelect v-model="model._cfdTunnelBindInterface" :server-id="serverId" @change="emit" />
     </el-form-item>
     <el-form-item :label="t('singbox.protocol.cloudflared.routingMark')">
       <el-input-number v-model="model._cfdTunnelRoutingMark" :min="0" style="width:100%" @change="emit" />
@@ -156,8 +156,10 @@
 // 注意: cloudflared 入站不需要 listen_port（连接由 Cloudflare 边缘发起）
 // 通用 Listen 由容器层提供
 import { useI18n } from 'vue-i18n'
+import DetourSelect from '../common/DetourSelect.vue'
+import InterfaceSelect from '../common/InterfaceSelect.vue'
 const { t } = useI18n()
-const props = defineProps({ model: { type: Object, required: true } })
+const props = defineProps({ model: { type: Object, required: true }, serverId: { type: Number, default: 0 } })
 const emitFn = defineEmits(['update'])
 function emit() { emitFn('update') }
 

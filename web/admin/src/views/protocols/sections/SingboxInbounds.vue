@@ -269,7 +269,7 @@
             </template>
             <el-divider content-position="left">{{ t('xrayIn.advancedListen') }}</el-divider>
             <el-form-item :label="t('xrayIn.detour')">
-              <el-input v-model="rf.detour" placeholder="direct" />
+              <DetourSelect v-model="rf.detour" :server-id="serverId" :exclude-tag="rf.tag" />
               <div class="hint">{{ t('protoHint.inbounds.detour') }}</div>
             </el-form-item>
             <el-row :gutter="12">
@@ -557,6 +557,7 @@ import SingboxUsers from './singbox/common/SingboxUsers.vue'
 import SingboxTransport from './singbox/common/SingboxTransport.vue'
 import SingboxTls from './singbox/common/SingboxTls.vue'
 import SingboxMultiplex from './singbox/common/SingboxMultiplex.vue'
+import DetourSelect from './singbox/common/DetourSelect.vue'
 // 仅含协议专属设置的协议组件（其余协议的全部参数都由通用 tab 提供，无需专属组件）
 import SingboxShadowsocks from './singbox/inbounds/SingboxShadowsocks.vue'
 import SingboxHysteria2 from './singbox/inbounds/SingboxHysteria2.vue'

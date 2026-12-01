@@ -64,6 +64,7 @@ import (
 	warpHandler "corefusion/internal/api/handlers/warp"
 	xrayControlHandler "corefusion/internal/api/handlers/xraycontrol"
 	xrayStatsHandler "corefusion/internal/api/handlers/xraystats"
+	toolsHandler "corefusion/internal/api/handlers/tools"
 	"corefusion/internal/api/middleware"
 	"corefusion/internal/api/response"
 	"corefusion/internal/app/embed"
@@ -3626,6 +3627,9 @@ func NewWithFullConfig(database *gorm.DB, jwtSecret string, webPath string, data
 				superAdminBackups.POST("/:id/upload-s3", backupsH.UploadToS3)
 				superAdminBackups.POST("/:id/upload-webdav", backupsH.UploadToWebDAV)
 			}
+
+			// TLS 对端证书指纹探测（pinnedPeerCertSha256 / sing-box certificate_*_sha256 一键生成）
+			protected.POST("/tools/tls-cert-hash", middleware.RequireRole(domainuser.RoleAdmin), toolsHandler.New().ProbeCertHash)
 
 			// System — admin for config/management; the most destructive
 			// operations (system update/rollback/restart/migrate, db migrate,

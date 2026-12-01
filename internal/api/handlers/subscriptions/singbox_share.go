@@ -1,6 +1,9 @@
 package subscriptions
 
 import (
+	"encoding/base64"
+	"encoding/binary"
+	"encoding/pem"
 	"fmt"
 	"log"
 	"strconv"
@@ -405,7 +408,70 @@ func singboxToXrayStreamSettings(config map[string]interface{}) map[string]inter
 			}
 		}
 	}
+
+	// ECH：入站启用了 ECH 且密钥非空时，把公开的 ECHConfigList（base64）放进 tlsSettings，
+	// 供分享链接（ech= 参数）/ 各订阅格式（sing-box tls.ech、mihomo ech-opts、xray
+	// tlsSettings.echConfigList）取用。公开配置优先读编辑器生成时保存的 _tlsEchConfigPublic
+	//（PEM ECH CONFIGS，渲染核心配置时剥离）；没有时由 ech.key（PEM ECH KEYS，块内含
+	// Config 字段）推导，老数据也能带上公开配置。
+	if ech, ok := tlsCfg["ech"].(map[string]interface{}); ok && ech != nil {
+		if on, has := ech["enabled"].(bool); !has || on {
+			b64 := echConfigListBase64(getString(config, "_tlsEchConfigPublic", ""))
+			if b64 == "" {
+				if keyPEM := strings.Join(getStringSlice(ech, "key"), "\n"); keyPEM != "" {
+					b64 = echConfigListBase64(keyPEM)
+				}
+			}
+			if b64 != "" {
+				tlsSettings["echConfigList"] = b64
+			}
+		}
+	}
 	return ss
+}
+
+// echConfigListBase64 从 ECH 相关 PEM（ECH CONFIGS 或 ECH KEYS）提取 ECHConfigList
+// 的 base64(std)。ECH KEYS 的二进制结构与 sing-box UnmarshalECHKeys 一致：
+// 重复 { u16 私钥长度, 私钥, u16 配置长度, 配置 }，Config 顺序拼接即 ECHConfigList。
+func echConfigListBase64(pemText string) string {
+	rest := []byte(pemText)
+	var configList []byte
+	for len(rest) > 0 {
+		var block *pem.Block
+		block, rest = pem.Decode(rest)
+		if block == nil {
+			break
+		}
+		switch block.Type {
+		case "ECH CONFIGS":
+			configList = append(configList, block.Bytes...)
+		case "ECH KEYS":
+			raw := block.Bytes
+			for len(raw) >= 2 {
+				privLen := int(binary.BigEndian.Uint16(raw[:2]))
+				if len(raw) < 2+privLen {
+					break
+				}
+				raw = raw[2+privLen:]
+				if len(raw) < 2 {
+					break
+				}
+				cfgLen := int(binary.BigEndian.Uint16(raw[:2]))
+				if len(raw) < 2+cfgLen {
+					break
+				}
+				// ECH KEYS 里的 Config 字段本身带有 u16 长度前缀，且这个前缀就是
+				// ECHConfigList 的列表长度（00 46 + fe 0d ...），必须一起拼回去；
+				// 只取后面的 70 字节会得到缺前缀的非法 ECHConfigList（实测踩坑）。
+				configList = append(configList, raw[:2+cfgLen]...)
+				raw = raw[2+cfgLen:]
+			}
+		}
+	}
+	if len(configList) == 0 {
+		return ""
+	}
+	return base64.StdEncoding.EncodeToString(configList)
 }
 
 func setIfNotEmpty(m map[string]interface{}, key, val string) {

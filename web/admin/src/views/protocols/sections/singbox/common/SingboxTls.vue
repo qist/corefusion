@@ -87,10 +87,20 @@
       </el-form-item>
       <template v-if="model._tlsEchEnabled">
         <el-form-item :label="t('singbox.tls.echKey')">
-          <el-input v-model="model._tlsEchKey" type="textarea" :rows="2" :placeholder="t('singbox.tls.echKeyHint')" @change="emit" />
+          <el-input v-model="model._tlsEchKey" type="textarea" :rows="3" :placeholder="t('singbox.tls.echKeyHint')" @change="emit" />
+          <div style="margin-top:4px">
+            <el-button size="small" type="primary" @click="generateEchKeypair">{{ t('singbox.tls.generate') }}</el-button>
+          </div>
         </el-form-item>
         <el-form-item :label="t('singbox.tls.echKeyPath')">
           <el-input v-model="model._tlsEchKeyPath" placeholder="/path/to/ech.key" @change="emit" />
+        </el-form-item>
+        <el-form-item :label="t('singbox.tls.echConfigPublic')">
+          <el-input v-model="model._tlsEchConfigPublic" type="textarea" :rows="3" readonly />
+          <div style="display:flex;gap:8px;margin-top:4px">
+            <el-button size="small" @click="copyEchConfig">{{ t('singbox.tls.copy') }}</el-button>
+            <div class="hint" style="margin:0">{{ t('singbox.tls.echConfigPublicHint') }}</div>
+          </div>
         </el-form-item>
       </template>
       <!-- 客户端 uTLS 指纹（fp）：sing-box 入站没有 utls 字段，值存内部字段 _utlsFingerprint，
@@ -617,6 +627,23 @@ onMounted(() => {
 })
 
 // 用 sing-box generate reality-keypair 生成（服务端只需 private_key，public_key 给客户端/分享用）
+// ECH：sing-box generate ech-keypair <plain_server_name>（服务端密钥 + 公开 ECHConfigList）
+async function generateEchKeypair() {
+  const sni = String(props.model._tlsServerName || '').trim()
+  if (!sni) {
+    ElMessage.warning(t('singbox.tls.echNeedServerName'))
+    return
+  }
+  try {
+    const data = await client.post(`/node-servers/${props.serverId}/binaries/ech-keypair`, { server_name: sni })
+    props.model._tlsEchKey = data?.echKeys || ''
+    props.model._tlsEchConfigPublic = data?.echConfig || ''
+    props.model._tlsEchEnabled = true
+    emit()
+    ElMessage.success(t('singbox.tls.keypairGenerated'))
+  } catch { /* client 拦截器已提示错误 */ }
+}
+
 async function genRealityKey() {
   if (securityMode.value !== 'reality') onSecurityChange('reality')
   try {
@@ -634,10 +661,17 @@ async function genRealityKey() {
 }
 
 function copyPublicKey() {
-  const pk = props.model._realityPublicKey || ''
-  if (!pk) { ElMessage.warning(t('singbox.tls.generateKeyFirst')); return }
+  copyToClipboard(String(props.model._realityPublicKey || ''), t('singbox.tls.generateKeyFirst'))
+}
+
+function copyEchConfig() {
+  copyToClipboard(String(props.model._tlsEchConfigPublic || ''), t('singbox.tls.generateKeyFirst'))
+}
+
+function copyToClipboard(text, emptyWarning) {
+  if (!text) { ElMessage.warning(emptyWarning); return }
   const ta = document.createElement('textarea')
-  ta.value = pk
+  ta.value = text
   document.body.appendChild(ta)
   ta.select()
   try { document.execCommand('copy'); ElMessage.success(t('singbox.tls.copied')) } catch { ElMessage.error(t('singbox.users.copyError')) }

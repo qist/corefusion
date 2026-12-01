@@ -57,6 +57,7 @@ import (
 	subendHandler "corefusion/internal/api/handlers/subendpoint"
 	subsHandler "corefusion/internal/api/handlers/subscriptions"
 	systemHandler "corefusion/internal/api/handlers/system"
+	toolsHandler "corefusion/internal/api/handlers/tools"
 	trafficHandler "corefusion/internal/api/handlers/traffic"
 	twofaHandler "corefusion/internal/api/handlers/twofa"
 	usersHandler "corefusion/internal/api/handlers/users"
@@ -64,7 +65,6 @@ import (
 	warpHandler "corefusion/internal/api/handlers/warp"
 	xrayControlHandler "corefusion/internal/api/handlers/xraycontrol"
 	xrayStatsHandler "corefusion/internal/api/handlers/xraystats"
-	toolsHandler "corefusion/internal/api/handlers/tools"
 	"corefusion/internal/api/middleware"
 	"corefusion/internal/api/response"
 	"corefusion/internal/app/embed"
@@ -3155,6 +3155,8 @@ func NewWithFullConfig(database *gorm.DB, jwtSecret string, webPath string, data
 				nodeServersGroup.POST("/:id/binaries/mldsa65-key", nodeServerH.GenerateMldsa65Key)
 				nodeServersGroup.POST("/:id/binaries/wg-key", nodeServerH.GenerateWgKey)
 				nodeServersGroup.POST("/:id/binaries/ech-generate", nodeServerH.GenerateEchKeys)
+				// sing-box ECH：generate ech-keypair（ECH CONFIGS 公开配置 + ECH KEYS 服务端密钥）
+				nodeServersGroup.POST("/:id/binaries/ech-keypair", nodeServerH.GenerateEchKeypair)
 				nodeServersGroup.POST("/:id/binaries/vlessenc", nodeServerH.GenerateVlessEnc)
 				nodeServersGroup.GET("/:id/binaries/interfaces", nodeServerH.ListInterfaces)
 

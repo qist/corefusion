@@ -293,3 +293,52 @@ func TestMihomoTransportName(t *testing.T) {
 		}
 	}
 }
+
+// ECH：服务端入站启用 ECH 后，订阅的 sing-box / xray / mihomo 三种产物都要把
+// 公开配置带给客户端（sing-box 要 PEM ECH CONFIGS，xray 要 base64，mihomo 透传 ech-opts）。
+func TestECHInSubscriptionFormats(t *testing.T) {
+	const echB64 = "AEb+DQBCAAAgACBNAUAMb9tfGiJwzCa0A7mmwNz1Fr5Ex6CRVNKdUEVkMgAMAAEAAQABAAIAAQADAAtleGFtcGxlLmNvbQAA"
+	node := Node{
+		Protocol: "vless", TLS: true, ServerName: "example.com",
+		Extra: map[string]interface{}{"ech-opts": map[string]interface{}{"enable": true, "config": echB64}},
+	}
+
+	// sing-box 客户端
+	ob := renderFirstOutbound(t, node)
+	tlsCfg, _ := ob["tls"].(map[string]interface{})
+	ech, _ := tlsCfg["ech"].(map[string]interface{})
+	configLines, _ := ech["config"].([]interface{})
+	if ech["enabled"] != true || len(configLines) == 0 {
+		t.Fatalf("sing-box tls.ech 缺失: %v", tlsCfg)
+	}
+	if got, _ := configLines[0].(string); !strings.HasPrefix(got, "-----BEGIN ECH CONFIGS-----") {
+		t.Fatalf("sing-box ech.config 必须是 PEM ECH CONFIGS，得到 %q", got)
+	}
+
+	// xray 客户端（tlsSettings.echConfigList 收 base64）
+	data, err := (&XrayFormatter{}).Format([]Node{node})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var xrayCfg struct {
+		Outbounds []struct {
+			StreamSettings struct {
+				TLSSettings struct {
+					ECHConfigList string `json:"echConfigList"`
+				} `json:"tlsSettings"`
+			} `json:"streamSettings"`
+		} `json:"outbounds"`
+	}
+	if err := json.Unmarshal(data, &xrayCfg); err != nil {
+		t.Fatal(err)
+	}
+	if got := xrayCfg.Outbounds[0].StreamSettings.TLSSettings.ECHConfigList; got != echB64 {
+		t.Fatalf("xray echConfigList = %q, want %q", got, echB64)
+	}
+
+	// mihomo 客户端（ech-opts 由 renderExtra 透传）
+	mihomo := NodeToMihomoProxy(node)
+	if !strings.Contains(mihomo, "ech-opts:") || !strings.Contains(mihomo, echB64) {
+		t.Fatalf("mihomo 缺 ech-opts:\n%s", mihomo)
+	}
+}

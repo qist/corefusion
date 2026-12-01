@@ -466,10 +466,14 @@ export function buildInbound(ib) {
         tls.client_certificate_public_key_sha256 = String(ib._tlsClientCertPubKeySha256).split('\n').map(s => s.trim()).filter(Boolean)
       }
       // ECH（InboundECHOptions：enabled/key/key_path）
-      if (ib._tlsEchEnabled) {
+      // sing-box 实测：ech.enabled=true 但 key/key_path 都空 → "missing ECH keys" 入站起不来。
+      // 只有启用且密钥/密钥路径非空时才下发 ech 配置。
+      const echKey = String(ib._tlsEchKey || '').trim()
+      const echKeyPath = String(ib._tlsEchKeyPath || '').trim()
+      if (ib._tlsEchEnabled && (echKey || echKeyPath)) {
         tls.ech = { enabled: true }
-        if (ib._tlsEchKey) tls.ech.key = String(ib._tlsEchKey).split('\n').map(s => s.trim()).filter(Boolean)
-        if (ib._tlsEchKeyPath) tls.ech.key_path = ib._tlsEchKeyPath
+        if (echKey) tls.ech.key = echKey.split('\n').map(s => s.trim()).filter(Boolean)
+        if (echKeyPath) tls.ech.key_path = echKeyPath
       }
     }
     out.tls = tls
@@ -622,6 +626,9 @@ export function buildInbound(ib) {
   // 「自动添加到 SNI」开关（与 xray 同一口径）：控制后端是否把 REALITY 的
   // server_name 自动派生到 Caddy/Nginx 的 443 SNI 分流。内部字段，运行前剥离。
   out._autoSni = ib._autoSni !== false
+  // ECH 公开配置（ECH CONFIGS PEM）：生成密钥对时一并保存，供订阅分享下发。
+  // 不是 sing-box 入站字段，核心渲染时按 "_" 前缀剥离，只留在配置库里。
+  out._tlsEchConfigPublic = ib._tlsEchConfigPublic || ''
   return out
 }
 

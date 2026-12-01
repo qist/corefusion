@@ -3,6 +3,7 @@ package formatter
 import (
 	"encoding/base64"
 	"encoding/json"
+	"encoding/pem"
 	"fmt"
 	"net/url"
 	"strconv"
@@ -228,6 +229,16 @@ func (f *SingBoxFormatter) Format(nodes []Node) ([]byte, error) {
 			if alpn := extraStringList(node.Extra["alpn"]); len(alpn) > 0 {
 				tls["alpn"] = alpn
 			}
+			// ECH：服务端入站启用了 ECH 时把公开配置下发给客户端。sing-box 的
+			// ech.config 要求 PEM "ECH CONFIGS" 块（parseECHClientConfig 用 pem.Decode，
+			// 裸 base64 会报 invalid ECH configs pem）——从 extra 里的 base64 还原成 PEM。
+			if ech, ok := node.Extra["ech-opts"].(map[string]interface{}); ok {
+				if b64, _ := ech["config"].(string); b64 != "" {
+					if pemStr := echConfigsPEM(b64); pemStr != "" {
+						tls["ech"] = map[string]interface{}{"enabled": true, "config": strings.Split(pemStr, "\n")}
+					}
+				}
+			}
 			if pk, ok := realityOpts["public-key"].(string); ok && pk != "" {
 				reality := map[string]interface{}{"enabled": true, "public_key": pk}
 				if sid, ok := realityOpts["short-id"].(string); ok && sid != "" {
@@ -413,8 +424,6 @@ var xrayRequireTLS = map[string]bool{
 	"masque": true,
 }
 
-// extraFingerprint 取客户端 uTLS 指纹：内部构造写 client-fingerprint（mihomo 口径），
-// 外部节点可能写 fingerprint。
 // extraStringField 依次取 Extra 里第一个非空字符串（不同来源的键名不一致）。
 func extraStringField(extra map[string]interface{}, keys ...string) string {
 	for _, k := range keys {
@@ -423,6 +432,16 @@ func extraStringField(extra map[string]interface{}, keys ...string) string {
 		}
 	}
 	return ""
+}
+
+// echConfigsPEM 把 base64(std) 的 ECHConfigList 还原成 sing-box 要求的
+// "ECH CONFIGS" PEM 块（多行 base64）。解析失败返回空串。
+func echConfigsPEM(b64 string) string {
+	raw, err := base64.StdEncoding.DecodeString(strings.TrimSpace(b64))
+	if err != nil || len(raw) == 0 {
+		return ""
+	}
+	return strings.TrimSpace(string(pem.EncodeToMemory(&pem.Block{Type: "ECH CONFIGS", Bytes: raw})))
 }
 
 func extraFingerprint(extra map[string]interface{}) string {
@@ -811,6 +830,12 @@ func (f *XrayFormatter) Format(nodes []Node) ([]byte, error) {
 			}
 			if alpn := extraStringList(node.Extra["alpn"]); len(alpn) > 0 {
 				tlsSettings["alpn"] = alpn
+			}
+			// ECH：xray 客户端 tlsSettings.echConfigList 直接收 base64(std) 的 ECHConfigList
+			if ech, ok := node.Extra["ech-opts"].(map[string]interface{}); ok {
+				if b64, _ := ech["config"].(string); b64 != "" {
+					tlsSettings["echConfigList"] = b64
+				}
 			}
 			streamSettings["tlsSettings"] = tlsSettings
 		}

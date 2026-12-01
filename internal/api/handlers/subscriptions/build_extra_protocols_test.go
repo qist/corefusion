@@ -48,3 +48,37 @@ func TestBuildExtraProtocolSpecificFields(t *testing.T) {
 		}
 	})
 }
+
+// ECH：sing-box 入站启用 ECH 且保存了密钥时，订阅必须拿到公开的 ECHConfigList。
+// 覆盖两条路径：编辑器保存的 _tlsEchConfigPublic（PEM ECH CONFIGS），以及只有
+// ech.key（PEM ECH KEYS）时从密钥里推导 Config 字段的历史数据。
+func TestECHSubscriptionPropagation(t *testing.T) {
+	const configPEM = "-----BEGIN ECH CONFIGS-----\nAEb+DQBCAAAgACBNAUAMb9tfGiJwzCa0A7mmwNz1Fr5Ex6CRVNKdUEVkMgAMAAEA\nAQABAAIAAQADAAtleGFtcGxlLmNvbQAA\n-----END ECH CONFIGS-----\n"
+	const keysPEM = "-----BEGIN ECH KEYS-----\nACDoVS0jeWyoaZz6GuOhAgmvfdeFLVw4QaJ1ts7iekoyLABG/g0AQgAAIAAgTQFA\nDG/bXxoicMwmtAO5psDc9Ra+RMegkVTSnVBFZDIADAABAAEAAQACAAEAAwALZXhh\nbXBsZS5jb20AAA==\n-----END ECH KEYS-----\n"
+
+	wantB64 := echConfigListBase64(configPEM)
+	if wantB64 == "" {
+		t.Fatal("ECH CONFIGS PEM 无法提取")
+	}
+	if got := echConfigListBase64(keysPEM); got != wantB64 {
+		t.Fatalf("从 ECH KEYS 推导的 ECHConfigList 与 ECH CONFIGS 不一致:\n got %s\nwant %s", got, wantB64)
+	}
+
+	inbound := map[string]interface{}{
+		"type": "vless",
+		"tls": map[string]interface{}{
+			"enabled":     true,
+			"server_name": "example.com",
+			"ech":         map[string]interface{}{"enabled": true, "key": []interface{}{keysPEM}},
+		},
+	}
+	ss := singboxToXrayStreamSettings(inbound)
+	if got := getString(getMap(ss, "tlsSettings"), "echConfigList", ""); got != wantB64 {
+		t.Fatalf("归一后 tlsSettings.echConfigList = %q, want %q", got, wantB64)
+	}
+	extra := buildExtra(map[string]interface{}{}, ss, "vless")
+	echOpts, ok := extra["ech-opts"].(map[string]interface{})
+	if !ok || echOpts["enable"] != true || echOpts["config"] != wantB64 {
+		t.Fatalf("buildExtra ech-opts = %v", extra["ech-opts"])
+	}
+}

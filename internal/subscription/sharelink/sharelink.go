@@ -1134,6 +1134,11 @@ func setSecurityParams(params url.Values, ss map[string]interface{}, security st
 		if sni := getString(tls, "serverName", ""); sni != "" {
 			params.Set("sni", sni)
 		}
+		// ECH：服务端入站启用了 ECH 时把公开 ECHConfigList（base64）随链接下发，
+		// xray 系客户端读 ech= 参数，缺它客户端只会做普通 TLS 握手 → 连不上。
+		if echList := getString(tls, "echConfigList", ""); echList != "" {
+			params.Set("ech", echList)
+		}
 	case "reality":
 		params.Set("security", "reality")
 		// REALITY 的 ALPN 也要下发（v2ray 系客户端会按它做 TLS 握手，

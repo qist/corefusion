@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/rand"
 	"encoding/base64"
+	"encoding/pem"
 	"errors"
 	"fmt"
 	"io"
@@ -1932,6 +1933,54 @@ func (h *Handler) GenerateEchKeys(c *gin.Context) {
 		"echServerKeys": strings.TrimSpace(lines[3]),
 	}
 	response.OK(c, result)
+}
+
+// GenerateEchKeypair handles POST /api/v1/node-servers/:id/binaries/ech-keypair.
+// 用 sing-box generate ech-keypair <plain_server_name> 生成服务端 ECH 密钥对：
+// 返回 ECH CONFIGS（公开配置，发布 DNS HTTPS 记录 / 随订阅下发）与
+// ECH KEYS（入站 tls.ech.key 用，sing-box 要求 PEM 块格式）。
+func (h *Handler) GenerateEchKeypair(c *gin.Context) {
+	id, err := strconv.ParseInt(c.Param("id"), 10, 64)
+	if err != nil {
+		response.BadRequest(c, "INVALID_ID", "invalid server ID")
+		return
+	}
+	var req struct {
+		ServerName string `json:"server_name" binding:"required"`
+	}
+	if err := c.ShouldBindJSON(&req); err != nil {
+		response.BadRequest(c, "INVALID_BODY", "server_name is required")
+		return
+	}
+	output, err := h.svc.ExecuteBinaryRawOutput(c.Request.Context(), id, "singbox", "generate", "ech-keypair", req.ServerName)
+	if err != nil {
+		response.InternalError(c, "EXEC_FAILED", err.Error())
+		return
+	}
+	var configPEM, keysPEM []byte
+	rest := []byte(output)
+	for {
+		var block *pem.Block
+		block, rest = pem.Decode(rest)
+		if block == nil {
+			break
+		}
+		normalized := pem.EncodeToMemory(&pem.Block{Type: block.Type, Bytes: block.Bytes})
+		switch block.Type {
+		case "ECH CONFIGS":
+			configPEM = normalized
+		case "ECH KEYS":
+			keysPEM = normalized
+		}
+	}
+	if len(configPEM) == 0 || len(keysPEM) == 0 {
+		response.InternalError(c, "ECH_GENERATE_FAILED", "invalid ech-keypair output")
+		return
+	}
+	response.OK(c, gin.H{
+		"echConfig": string(configPEM),
+		"echKeys":   string(keysPEM),
+	})
 }
 
 // GenerateVlessEnc handles POST /api/v1/node-servers/:id/binaries/vlessenc.

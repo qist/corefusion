@@ -4305,6 +4305,12 @@ func buildExtra(config, ss map[string]interface{}, protocol string) map[string]i
 				extra["client-fingerprint"] = fp
 			}
 			extra["skip-cert-verify"] = getBool(tls, "allowInsecure")
+			// ECH：归一层（singboxToXrayStreamSettings）把入站公开的 ECHConfigList
+			// 放进 tlsSettings.echConfigList（base64）。mihomo 直接透传 ech-opts；
+			// sing-box / xray 格式在各自 Formatter 里消费。
+			if echList := getString(tls, "echConfigList", ""); echList != "" {
+				extra["ech-opts"] = map[string]interface{}{"enable": true, "config": echList}
+			}
 		}
 	} else if security == "reality" {
 		// 统一取参（兼容 publicKey/shortId 扁平写法与 xray 25+ 的 settings[0].password 写法）。

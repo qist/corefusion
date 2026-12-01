@@ -65,6 +65,7 @@
             :is="getProtocolComp(rf.type)"
             :key="rf.type"
             :model="rf"
+            :server-id="['selector','urltest'].includes(rf.type) ? serverId : undefined"
             @update="noop"
           />
         </el-tab-pane>

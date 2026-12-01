@@ -20,7 +20,10 @@
     <el-divider content-position="left">{{ t('singbox.protocol.shadowsocks.destinations') }}</el-divider>
     <div class="hint" style="margin-bottom:6px">{{ t('singbox.protocol.shadowsocks.managedHint') }}</div>
     <el-form-item v-if="hasDestinations" :label="t('singbox.users.password')">
-      <el-input v-model="model.password" placeholder="2022-blake3-... PSK" show-password @change="emit" />
+      <div style="display:flex;gap:8px;flex:1">
+        <el-input v-model="model.password" placeholder="2022-blake3-... PSK" show-password @change="emit" />
+        <el-button size="small" @click="model.password = generateShadowsocksKey(model.method); emit()">{{ t('singbox.tls.generate') }}</el-button>
+      </div>
     </el-form-item>
     <div v-for="(d, i) in (model.destinations || [])" :key="i" class="dest-row">
       <el-input v-model="d.name" :placeholder="t('singbox.protocol.shadowsocks.destinationName')" @change="emit" />
@@ -39,6 +42,7 @@
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { generateKey } from '../utils/singboxDefaults'
+import { generateShadowsocksKey } from '../../utils/credentials'
 const { t } = useI18n()
 const props = defineProps({ model: { type: Object, required: true } })
 const emitFn = defineEmits(['update'])

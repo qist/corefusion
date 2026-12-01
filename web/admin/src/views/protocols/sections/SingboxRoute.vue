@@ -329,13 +329,19 @@
           <el-collapse>
             <el-collapse-item :title="t('singboxRoute.hint.legacyGeo')">
               <el-form-item :label="t('singboxRoute.geosite')">
-                <el-input v-model="rf._geosite" type="textarea" :rows="2" :placeholder="t('singboxRoute.oneCodePerLine')" />
+                <el-select :model-value="lines(rf._geosite)" multiple filterable allow-create default-first-option style="width:100%" :placeholder="t('singboxRoute.oneCodePerLine')" @update:model-value="rf._geosite = ($event || []).join('\n')">
+                  <el-option v-for="code in GEO_SITE_CODES" :key="code" :label="code" :value="code" />
+                </el-select>
               </el-form-item>
               <el-form-item :label="t('singboxRoute.geoip')">
-                <el-input v-model="rf._geoip" type="textarea" :rows="2" :placeholder="t('singboxRoute.oneCodePerLine')" />
+                <el-select :model-value="lines(rf._geoip)" multiple filterable allow-create default-first-option style="width:100%" :placeholder="t('singboxRoute.oneCodePerLine')" @update:model-value="rf._geoip = ($event || []).join('\n')">
+                  <el-option v-for="code in GEO_IP_CODES" :key="code" :label="code" :value="code" />
+                </el-select>
               </el-form-item>
               <el-form-item :label="t('singboxRoute.sourceGeoip')">
-                <el-input v-model="rf._sourceGeoip" type="textarea" :rows="2" :placeholder="t('singboxRoute.oneCodePerLine')" />
+                <el-select :model-value="lines(rf._sourceGeoip)" multiple filterable allow-create default-first-option style="width:100%" :placeholder="t('singboxRoute.oneCodePerLine')" @update:model-value="rf._sourceGeoip = ($event || []).join('\n')">
+                  <el-option v-for="code in GEO_IP_CODES" :key="code" :label="code" :value="code" />
+                </el-select>
               </el-form-item>
             </el-collapse-item>
           </el-collapse>
@@ -593,6 +599,14 @@ function showAddRule() { editIdx.value = -1; resetForm(); dlg.value = true }
 function lines(v) {
   return v ? String(v).split('\n').map(s => s.trim()).filter(Boolean) : []
 }
+
+// legacy geosite/geoip 字段的常用代码（与 XrayRouting 同口径）；
+// allow-create 保留手输任意代码的能力，存储仍是每行一个。
+const GEO_SITE_CODES = [
+  'geosite:cn', 'geosite:geolocation-cn', 'geosite:google', 'geosite:github',
+  'geosite:telegram', 'geosite:openai', 'geosite:netflix', 'geosite:category-ads-all',
+]
+const GEO_IP_CODES = ['geoip:cn', 'geoip:us', 'geoip:telegram', 'geoip:private', 'geoip:!cn']
 // 逗号分隔 → 数组
 function commas(v) {
   return v ? String(v).split(',').map(s => s.trim()).filter(Boolean) : []

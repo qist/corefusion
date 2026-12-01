@@ -878,7 +878,7 @@
                 </el-collapse-item>
 
                 <el-collapse-item :title="t('singbox.protocol.endpoint.masque.listenSection')">
-                  <EndpointListenFields :model="rf" />
+                  <EndpointListenFields :model="rf" :server-id="serverId" />
                 </el-collapse-item>
 
                 <el-collapse-item :title="t('singbox.protocol.endpoint.ovpn.push') || 'Push Settings'">
@@ -1284,7 +1284,10 @@
                 <el-input v-model="p._allowedIPsStr" :placeholder="'0.0.0.0/0, ::/0'" />
               </el-form-item>
               <el-form-item :label="t('singbox.protocol.wireguard.preSharedKey') || 'Pre-shared Key'">
-                <el-input v-model="p.pre_shared_key" show-password />
+                <div style="display:flex;gap:8px;flex:1">
+                  <el-input v-model="p.pre_shared_key" show-password />
+                  <el-button size="small" @click="p.pre_shared_key = generatePsk()">{{ t('singbox.tls.generate') }}</el-button>
+                </div>
               </el-form-item>
               <el-form-item :label="t('singbox.protocol.wireguard.keepAlive')">
                 <el-input-number v-model="p.persistent_keepalive_interval" :min="0" />
@@ -1669,6 +1672,7 @@ import DetourSelect from './singbox/common/DetourSelect.vue'
 import InterfaceSelect from './singbox/common/InterfaceSelect.vue'
 import EndpointListenFields from './singbox/endpoints/EndpointListenFields.vue'
 import { prefetchFreePort, takeFreePort } from './utils/freePort'
+import { generatePsk } from './utils/credentials'
 import TlsCertProbe from './common/TlsCertProbe.vue'
 
 const props = defineProps({ data: Array, serverId: Number })

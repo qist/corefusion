@@ -104,7 +104,7 @@
 
           <el-collapse style="margin-top:12px">
             <el-collapse-item :title="t('singbox.protocol.endpoint.masque.listenSection')">
-              <EndpointListenFields :model="it" />
+              <EndpointListenFields :model="it" :server-id="serverId" />
             </el-collapse-item>
           </el-collapse>
         </el-form>

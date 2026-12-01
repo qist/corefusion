@@ -4,10 +4,14 @@
       <el-input v-model="model.tag" :placeholder="t('singbox.outboundGroup.tagPlaceholder')" @change="emit" />
     </el-form-item>
     <el-form-item :label="t('singbox.obProtocol.outbounds')">
-      <el-input v-model="model._outboundsStr" :placeholder="t('singbox.outboundGroup.outboundsPlaceholder')" @change="emit" />
+      <el-select :model-value="memberTags" multiple filterable allow-create default-first-option style="width:100%" :placeholder="t('singbox.outboundGroup.outboundsPlaceholder')" @update:model-value="model._outboundsStr = ($event || []).join(',') ; emit()">
+        <el-option v-for="tag in outbounds" :key="tag" :label="tag" :value="tag" />
+      </el-select>
     </el-form-item>
     <el-form-item v-if="model.type === 'selector'" :label="t('singbox.obProtocol.default')">
-      <el-input v-model="model.default" :placeholder="t('singbox.outboundGroup.default')" @change="emit" />
+      <el-select :model-value="model.default || ''" filterable allow-create clearable style="width:100%" :placeholder="t('singbox.outboundGroup.default')" @update:model-value="model.default = $event ; emit()">
+        <el-option v-for="tag in outbounds" :key="tag" :label="tag" :value="tag" />
+      </el-select>
     </el-form-item>
     <template v-if="model.type === 'urltest'">
       <el-form-item :label="t('singbox.obProtocol.url')">
@@ -32,11 +36,20 @@
 
 <script setup>
 // selector / urltest 出站（组类型专属设置）
+import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { cachedOutboundTags, loadOutboundTags } from '../utils/useOutboundTags'
 const { t } = useI18n()
-defineProps({ model: { type: Object, required: true } })
+const props = defineProps({ model: { type: Object, required: true }, serverId: { type: Number, default: 0 } })
 const emitFn = defineEmits(['update'])
 function emit() { emitFn('update') }
+
+// 成员与默认出口从本节点出站/端点 tag 里选，allow-create 保留手填能力。
+const outbounds = ref(cachedOutboundTags(props.serverId))
+const memberTags = computed(() =>
+  String(props.model._outboundsStr || '').split(/[,\s]+/).map(s => s.trim()).filter(Boolean)
+)
+onMounted(() => loadOutboundTags(props.serverId).then(tags => { outbounds.value = tags }))
 </script>
 
 <style scoped>

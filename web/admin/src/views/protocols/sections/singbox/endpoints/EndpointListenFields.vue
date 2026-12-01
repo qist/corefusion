@@ -1,7 +1,8 @@
 <template>
   <el-form label-width="150px" label-position="left" size="small">
     <el-form-item :label="t('singbox.listen.bindInterface')">
-      <el-input v-model="model.bind_interface" />
+      <InterfaceSelect v-if="serverId" v-model="model.bind_interface" :server-id="serverId" />
+      <el-input v-else v-model="model.bind_interface" />
     </el-form-item>
     <el-form-item :label="t('singbox.listen.routingMark')">
       <el-input-number v-model="model.routing_mark" :min="0" />
@@ -32,15 +33,18 @@
       <el-switch v-model="model.udp_fragment" />
     </el-form-item>
     <el-form-item :label="t('singbox.outboundBase.detour')">
-      <el-input v-model="model.detour" :placeholder="t('singbox.outboundBase.detourHint')" />
+      <DetourSelect v-if="serverId" v-model="model.detour" :server-id="serverId" />
+      <el-input v-else v-model="model.detour" :placeholder="t('singbox.outboundBase.detourHint')" />
     </el-form-item>
   </el-form>
 </template>
 
 <script setup>
 import { useI18n } from 'vue-i18n'
+import DetourSelect from '../common/DetourSelect.vue'
+import InterfaceSelect from '../common/InterfaceSelect.vue'
 const { t } = useI18n()
-defineProps({ model: { type: Object, required: true } })
+defineProps({ model: { type: Object, required: true }, serverId: { type: Number, default: 0 } })
 </script>
 
 <style scoped>

@@ -116,7 +116,10 @@
         <el-input v-model="model._hy2RealmServerUrl" placeholder="https://realm.example.com" @change="emit" />
       </el-form-item>
       <el-form-item :label="t('singbox.protocol.hysteria2.realmToken')">
-        <el-input v-model="model._hy2RealmToken" @change="emit" />
+        <div style="display:flex;gap:8px;flex:1">
+          <el-input v-model="model._hy2RealmToken" @change="emit" />
+          <el-button size="small" @click="model._hy2RealmToken = generatePsk(); emit()">{{ t('singbox.tls.generate') }}</el-button>
+        </div>
       </el-form-item>
       <el-form-item :label="t('singbox.protocol.hysteria2.realmId')">
         <el-input v-model="model._hy2RealmId" @change="emit" />
@@ -159,6 +162,7 @@
 // Hysteria2 协议专属设置（通用 Listen/Users/TLS 由容器层提供）
 import { useI18n } from 'vue-i18n'
 import { generatePassword } from '../utils/singboxDefaults'
+import { generatePsk } from '../../utils/credentials'
 const { t } = useI18n()
 const props = defineProps({ model: { type: Object, required: true } })
 const emitFn = defineEmits(['update'])

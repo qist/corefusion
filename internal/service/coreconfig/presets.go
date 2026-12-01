@@ -14,6 +14,9 @@ type regionPreset struct {
 	xrayIPs     []string
 	// sing-box：rule_set tag → 本地 srs 文件。
 	ruleSets []presetRuleSet
+	// sing-box：与 xray 的 regexp: 等价的 TLD 兜底规则。
+	// 必须与 rule_set 规则分开：sing-box 跨字段是 AND，同字段列表才是 OR。
+	domainRegexes []string
 }
 
 type presetRuleSet struct {
@@ -29,6 +32,7 @@ var regionPresets = map[string]regionPreset{
 			{Tag: "geosite-cn", File: "geosite-cn.srs"},
 			{Tag: "geoip-cn", File: "geoip-cn.srs"},
 		},
+		domainRegexes: []string{".*\\.cn$"},
 	},
 	"ir": {
 		xrayDomains: []string{"ext:geosite_IR.dat:ir", "regexp:.*\\.ir$", "regexp:.*\\.xn--mgba3a4f16a$"},
@@ -37,6 +41,7 @@ var regionPresets = map[string]regionPreset{
 			{Tag: "geosite-ir", File: "geosite-ir.srs"},
 			{Tag: "geoip-ir", File: "geoip-ir.srs"},
 		},
+		domainRegexes: []string{".*\\.ir$", ".*\\.xn--mgba3a4f16a$"},
 	},
 	"ru": {
 		xrayDomains: []string{
@@ -48,6 +53,7 @@ var regionPresets = map[string]regionPreset{
 			{Tag: "geosite-category-ru", File: "geosite-category-ru.srs"},
 			{Tag: "geoip-ru", File: "geoip-ru.srs"},
 		},
+		domainRegexes: []string{".*\\.ru$", ".*\\.su$", ".*\\.xn--p1ai$"},
 	},
 }
 
@@ -174,6 +180,19 @@ func (s *Service) importSingboxRegionRoute(ctx context.Context, serverID int64, 
 		})
 		added++
 	}
+
+	// 再补 xray 里 regexp: 的等价 TLD 兜底规则。
+	// 不能塞进上面的 rule_set 规则：sing-box 跨字段是 AND，同字段列表才是 OR。
+	if len(preset.domainRegexes) > 0 && !ruleListContains(rules, "domain_regex", preset.domainRegexes[0]) {
+		regexes := make([]string, 0, len(preset.domainRegexes))
+		regexes = append(regexes, preset.domainRegexes...)
+		rules = append(rules, map[string]interface{}{
+			"domain_regex": regexes,
+			"outbound":     outboundTag,
+		})
+		added++
+	}
+
 	route["rules"] = rules
 
 	data, err := json.Marshal(route)

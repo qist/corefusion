@@ -1151,7 +1151,7 @@ export default {
       "chainRules": "กฎเส้นทางแบบลูกโซ่",
       "chainBalancers": "โหลดบาลานเซอร์แบบลูกโซ่",
       "regionImport": "นำเข้าเส้นทางระดับภูมิภาค",
-      "regionImportHint": "นำเขตกฎเส้นทาง CN / RU / IR ตามต้องการ ระบบจะสร้างและเชื่อมต่อ outbound โดยอัตโนมัติ",
+      "regionImportHint": "นำเข้ากฎเส้นทาง CN / RU / IR ตามต้องการ เลือก outbound ที่มีอยู่ได้ และจะสร้าง/ใช้ WARP เมื่อเลือกเท่านั้น",
       "regionCN": "จีนแผ่นดินใหญ่",
       "regionRU": "รัสเซีย",
       "regionIR": "อิหร่าน",

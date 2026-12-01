@@ -500,9 +500,9 @@
     <el-dialog v-model="regionDlg" :title="t('protoCenter.routing.regionImportTitle', { region: regionLabel })" width="460">
       <el-form label-width="120px" label-position="left">
         <el-form-item :label="t('protoCenter.routing.outbound')">
-          <el-select v-model="regionOutbound" style="width:100%">
-            <el-option :label="t('protoCenter.routing.regionOutboundDirect')" value="direct" />
-            <el-option label="WARP (WireGuard)" value="warp" />
+          <el-select v-model="regionOutbound" style="width:100%" filterable>
+            <el-option v-for="tag in regionOutboundTags" :key="tag" :label="regionTagLabel(tag)" :value="tag" />
+            <el-option label="WARP (WireGuard) · 新建/复用" value="warp" />
           </el-select>
           <div class="hint">{{ t('protoCenter.routing.regionOutboundHint') }}</div>
         </el-form-item>
@@ -524,7 +524,7 @@ import PaginationBar from '../../../components/PaginationBar.vue'
 import LangFlag from '../../../components/LangFlag.vue'
 const { t } = useI18n()
 const props = defineProps({ data: Object, coreType: String, serverId: Number, fullConfig: Object })
-const emitFn = defineEmits(['update'])
+const emitFn = defineEmits(['update', 'saved'])
 
 const form = reactive({
   final: 'direct', auto_detect_interface: true,
@@ -1223,7 +1223,17 @@ async function loadChainProxy() {
 const regionDlg = ref(false)
 const regionTarget = ref('cn')
 const regionOutbound = ref('direct')
+const regionOutboundTags = ref(['direct', 'block'])
 const regionImporting = ref(false)
+function regionTagLabel(tag) { return tag === 'direct' ? t('protoCenter.routing.regionOutboundDirect') : tag }
+async function loadRegionOutboundTags() {
+  try {
+    const res = await client.get(`/node-servers/${props.serverId}/routing-presets/outbound-tags`, { params: { core_type: props.coreType || 'singbox' } })
+    regionOutboundTags.value = res?.tags?.length ? res.tags : outboundTags.value
+  } catch {
+    regionOutboundTags.value = outboundTags.value
+  }
+}
 // 显式列出三个 key（不要 'region' + 大写拼接：i18n 审计无法识别动态键）。
 const regionLabel = computed(() => {
   switch (regionTarget.value) {
@@ -1234,10 +1244,11 @@ const regionLabel = computed(() => {
   }
 })
 
-function openRegionImport(region) {
+async function openRegionImport(region) {
   regionTarget.value = region
   regionOutbound.value = 'direct'
   regionDlg.value = true
+  await loadRegionOutboundTags()
 }
 
 async function confirmRegionImport() {
@@ -1263,12 +1274,14 @@ async function confirmRegionImport() {
 }
 
 // 导入后重新读取整段 route（含新增的 rule_set 定义），并通知父组件同步。
+// 这里不能走普通 emit()：route 仍有 Save 按钮，普通 update 不会回写
+// fullConfig，切走再切回会显示导入前的旧规则。
 async function reloadRouteSection() {
   try {
     const full = await client.get(`/node-servers/${props.serverId}/protocols/${props.coreType || 'singbox'}`)
     applyRouteData(full?.route || {})
     await loadTags()
-    emit()
+    emitFn('saved', build())
   } catch (e) {
     console.warn('reload route section failed:', e)
   }

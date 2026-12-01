@@ -1910,7 +1910,7 @@ const PROTOCOL_COMPS = {
 function getProtocolComp(protocol) { return PROTOCOL_COMPS[protocol] || null }
 const { t } = useI18n()
 const props = defineProps({ data: Array, coreType: String, serverId: Number })
-defineEmits(['update'])
+const emitFn = defineEmits(['update', 'saved'])
 
 // Helper to build node-server-scoped API paths
 const nodeBase = computed(() => `/node-servers/${props.serverId}`)
@@ -5624,12 +5624,13 @@ async function loadInbounds() {
       return { ...parsed, _id: item.id, _enabled: item.enabled }
     })
   } catch { form.value = [] }
+  emit()
   // 列表刷新（保存后 / 重载）也要回显证书关联：证书列表可能已经在内存里，
   // 不重新匹配的话 parseInbound 的 _certId 一直是空 → 再打开编辑下拉又空着。
   matchCertIds()
 }
 
-function emit() { /* no longer needed, saves directly to API */ }
+function emit() { emitFn('saved', form.value) }
 
 onMounted(() => {
   // ⚠ 这两件事都会让 `form.value` / `certList` 就绪 ✓，而它们是并发的 ✗ ——

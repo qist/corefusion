@@ -1151,7 +1151,7 @@ export default {
       "chainRules": "Aturan Perutean Berantai",
       "chainBalancers": "Penyeimbang Beban Berantai",
       "regionImport": "Impor Rute Regional",
-      "regionImportHint": "Impor aturan perutean CN / RU / IR sesuai kebutuhan; outbound dibuat dan ditautkan otomatis",
+      "regionImportHint": "Impor aturan perutean CN / RU / IR sesuai kebutuhan; pilih outbound yang sudah ada; WARP hanya dibuat/digunakan ulang saat dipilih",
       "regionCN": "Tiongkok Daratan",
       "regionRU": "Rusia",
       "regionIR": "Iran",

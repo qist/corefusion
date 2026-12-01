@@ -573,7 +573,7 @@ import SingboxHttpMixed from './singbox/inbounds/SingboxHttpMixed.vue'
 import SingboxTrojan from './singbox/inbounds/SingboxTrojan.vue'
 
 const props = defineProps({ data: Array, coreType: String, serverId: Number, serverInfo: { type: Object, default: () => ({}) } })
-const emitFn = defineEmits(['update'])
+const emitFn = defineEmits(['update', 'saved'])
 
 const form = reactive([])
 const { paged: inbPaged, page: inbPage, pageSize: inbSize, total: inbTotal } = useClientPagination(computed(() => form), { pageKey: 'sbInbPage', pageSizeKey: 'sbInbSize' })
@@ -1341,14 +1341,15 @@ async function loadInbounds() {
       }
     }
   }
+  emit()
 }
 
 function sync() {
   loadInbounds()
 }
 
-// emit is now a no-op — saves go directly to the API
-function emit() {}
+// emit is now a parent-cache sync signal — saves go directly to the API
+function emit() { emitFn('saved', form) }
 
 // Restart sing-box core to apply config changes
 async function restartCore() {

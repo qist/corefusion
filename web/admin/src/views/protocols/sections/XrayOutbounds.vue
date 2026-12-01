@@ -1159,6 +1159,7 @@ import { genOutboundTag } from './utils/nodeNaming'
 import { notifyXrayRuntimeApplyFailure } from '../../../utils/xrayRuntime'
 const { t } = useI18n()
 const props = defineProps({ data: Array, coreType: String, serverId: Number })
+const emitFn = defineEmits(['update', 'saved'])
 
 // Helper to build node-server-scoped API paths
 const nodeBase = computed(() => `/node-servers/${props.serverId}`)
@@ -1981,6 +1982,7 @@ async function loadOutbounds() {
       } catch (e) { console.error('parseOutbound error:', e, item); return null }
     }).filter(Boolean)
   } catch (e) { console.error('loadOutbounds error:', e); form.value = [] }
+  emit()
 }
 
 function genEmail() {
@@ -2003,7 +2005,7 @@ function showEdit(ob) {
   dlg.value = true
 }
 
-function emit() { /* no-op, saves via API on dialog confirm */ }
+function emit() { emitFn('saved', form.value) }
 
 async function saveOutbound() {
   const outbound = buildOutbound(rf)

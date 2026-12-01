@@ -1149,7 +1149,7 @@ export default {
       chainRules: '链式路由规则',
       chainBalancers: '链式负载均衡器',
       regionImport: '导入地区路由',
-      regionImportHint: '按需导入 CN / RU / IR 路由规则，导入时自动创建并关联出站',
+      regionImportHint: '按需导入 CN / RU / IR 路由规则，可选择节点已有出口；选择 WARP 时才创建/复用出站',
       regionCN: '中国大陆',
       regionRU: '俄罗斯',
       regionIR: '伊朗',

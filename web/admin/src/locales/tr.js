@@ -1151,7 +1151,7 @@ export default {
       "chainRules": "Zincir yönlendirme kuralları",
       "chainBalancers": "Zincirli yük dengeleyici",
       "regionImport": "Bölgesel Rotaları İçe Aktar",
-      "regionImportHint": "CN / RU / IR yönlendirme kurallarını isteğe göre içe aktarın; giden bağlantı otomatik oluşturulur ve ilişkilendirilir",
+      "regionImportHint": "CN / RU / IR yönlendirme kurallarını isteğe göre içe aktarın; mevcut bir giden bağlantı seçin, WARP yalnızca seçildiğinde oluşturulur/kullanılır",
       "regionCN": "Anakara Çin",
       "regionRU": "Rusya",
       "regionIR": "İran",

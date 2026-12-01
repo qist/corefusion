@@ -1548,6 +1548,7 @@ async function saveSNISettings() {
     // 设置变更必须重建 Caddyfile，否则默认后端/端口只改了 DB（与 nginx 侧一致）。
     await applyConfig()
     ElMessage.success(t('common.success'))
+    await fetchSNISettings()
   } catch (e) { ElMessage.error(t('common.failed')) }
 }
 
@@ -2076,8 +2077,8 @@ async function saveWAFConfig() {
   try {
     await client.put(`${apiBase.value}/waf/config`, { proxy_type: 'caddy', content: wafConfigContent.value })
     ElMessage.success(t('common.success'))
-    parseWAFConfigForm()
     await applyConfig()
+    await fetchWAFConfig()
   } catch { ElMessage.error(t('common.failed')) }
 }
 
@@ -2327,8 +2328,29 @@ async function saveSiteWAFConfig() {
     await client.put(`${apiBase.value}/waf/domain-config`, { content })
     ElMessage.success(t('common.success'))
     siteWAFVisible.value = false
+    await fetchSites()
   } catch { ElMessage.error(t('common.failed')) }
 }
+
+// 同一组件实例可能被复用到另一个节点：先清掉旧节点状态，再整体重拉。
+watch(() => props.serverId, () => {
+  proxyInfo.value = {}
+  guardian.value = {}
+  allSites.value = []
+  certificates.value = []
+  inbounds.value = []
+  wafConfigContent.value = ''
+  wafRules.value = []
+  fetchProxyInfo()
+  fetchPanelConfig()
+  fetchSites()
+  fetchCertificates()
+  fetchSNISettings()
+  fetchInbounds()
+  fetchWAFConfig()
+  fetchWAFRules()
+  fetchWAFStatus()
+})
 
 onMounted(() => {
   fetchProxyInfo()

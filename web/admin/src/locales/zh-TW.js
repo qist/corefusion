@@ -1151,7 +1151,7 @@ export default {
       "chainRules": "鏈式路由規則",
       "chainBalancers": "鏈式負載平衡器",
       "regionImport": "匯入地區路由",
-      "regionImportHint": "按需匯入 CN / RU / IR 路由規則，匯入時自動建立並關聯出站",
+      "regionImportHint": "按需匯入 CN / RU / IR 路由規則，可選擇節點已有出口；選擇 WARP 時才建立/復用出站",
       "regionCN": "中國大陸",
       "regionRU": "俄羅斯",
       "regionIR": "伊朗",

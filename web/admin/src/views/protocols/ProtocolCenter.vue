@@ -73,7 +73,7 @@
               </el-button>
               <!-- endpoints 与 inbounds/outbounds 一样由各自的编辑器直接落库（endpoint_configs / inbound_configs），
                    这里再保存会把列表整份写回 core_configs 的文档段 → 与端点表重复并在运行时复活已停用端点 -->
-              <div v-if="activeSection !== '_preview' && activeSection !== 'inbounds' && activeSection !== 'outbounds' && activeSection !== 'routing' && activeSection !== 'endpoints'">
+              <div v-if="activeSection !== '_preview' && !isSelfSavingSection(activeSection)">
                 <el-button size="small" @click="resetSection">{{ t('common.reset') }}</el-button>
                 <el-button size="small" type="primary" :loading="saving" @click="saveSection">{{ t('common.save') }}</el-button>
               </div>
@@ -83,13 +83,14 @@
           <component
             v-if="getComp(activeSection)"
             :is="getComp(activeSection)"
-            :key="selectedCore + '/' + activeSection"
+            :key="serverId + '/' + selectedCore + '/' + activeSection"
             :data="secData"
             :core-type="selectedCore"
             :server-id="serverId"
             :section-key="activeSection"
             :full-config="fullConfig"
             @update="onUpdate"
+            @saved="onSectionSaved"
           />
           <!-- Fallback JSON -->
           <el-input v-else v-model="secJson" type="textarea" :rows="14" @change="onJsonChange" />
@@ -210,6 +211,12 @@ const COMPS = {
   singbox: {log:SingboxLog,dns:SingboxDns,ntp:SingboxNtp,route:SingboxRoute,inbounds:SingboxInbounds,outbounds:SingboxOutbounds,endpoints:SingboxEndpoints,services:SingboxServices,certificate:SingboxJsonSection,certificate_providers:SingboxJsonSection,http_clients:SingboxJsonSection,network_namespaces:SingboxJsonSection,experimental:SingboxExperimental,_preview:JsonPreview},
 }
 
+// 这些段由组件自己 PUT 落库，协议中心不显示 Save/Reset 按钮。
+// 它们 emit('update') 后必须同步回写 fullConfig，否则切走再切回时
+// switchSection() 会从初次加载的旧对象重建表单（只有整页刷新才看到新值）。
+const SELF_SAVING_SECTIONS = ['inbounds', 'outbounds', 'routing', 'endpoints']
+function isSelfSavingSection(k) { return SELF_SAVING_SECTIONS.includes(k) }
+
 const selectedCore = ref('')
 // 顶层 section 选择与 URL query 双向同步（刷新后恢复到原 section）。
 // 子标签（inbounds/outbounds 等）本就用 useQueryState 记忆，这里补齐父级 section，
@@ -312,6 +319,24 @@ function switchSection(k){
 function onUpdate(d){
   secOutput.value=d
   secData.value=d
+  // 自保存段不经过 saveSection()，那里没有 fullConfig 回写；这里补上，
+  // 避免 fullConfig 长期停留在 loadConfig() 首次读取的旧副本。
+  if (isSelfSavingSection(activeSection.value)) {
+    if (d === null) delete fullConfig.value[activeSection.value]
+    else fullConfig.value[activeSection.value] = d
+  }
+  secJson.value=d===null?'null (disabled)':JSON.stringify(d,null,2)
+}
+// 子组件直接写库并自行回读后发出的事件（如地区导入）。这类数据没经过
+// saveSection()，必须在这里刷新权威副本；同时清掉 secOutput，避免之后点
+// 保存时把导入前的旧 normalized 输出重新写回去。
+function onSectionSaved(d){
+  secOutput.value=undefined
+  secData.value=d
+  if (activeSection.value && activeSection.value !== '_preview') {
+    if (d === null) delete fullConfig.value[activeSection.value]
+    else fullConfig.value[activeSection.value] = d
+  }
   secJson.value=d===null?'null (disabled)':JSON.stringify(d,null,2)
 }
 function onJsonChange(v){try{secData.value=JSON.parse(v);secOutput.value=undefined}catch{}}

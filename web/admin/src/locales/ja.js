@@ -1151,7 +1151,7 @@ export default {
       "chainRules": "チェーンルーティングルール",
       "chainBalancers": "チェーンロードバランサー",
       "regionImport": "地域ルートのインポート",
-      "regionImportHint": "CN / RU / IR のルーティングルールを必要に応じてインポートします。アウトバウンドは自動で作成・関連付けされます",
+      "regionImportHint": "CN / RU / IR のルーティングルールを必要に応じてインポートします。既存のアウトバウンドを選択でき、WARP 選択時のみ作成・再利用されます",
       "regionCN": "中国本土",
       "regionRU": "ロシア",
       "regionIR": "イラン",

@@ -1151,7 +1151,7 @@ export default {
       "chainRules": "체인 라우팅 규칙",
       "chainBalancers": "체인 로드 밸런서",
       "regionImport": "지역 경로 가져오기",
-      "regionImportHint": "CN / RU / IR 라우팅 규칙을 필요할 때 가져오며, 아웃바운드가 자동으로 생성되고 연결됩니다",
+      "regionImportHint": "CN / RU / IR 라우팅 규칙을 필요할 때 가져오며, 기존 아웃바운드를 선택할 수 있고 WARP는 선택할 때만 생성/재사용됩니다",
       "regionCN": "중국 본토",
       "regionRU": "러시아",
       "regionIR": "이란",

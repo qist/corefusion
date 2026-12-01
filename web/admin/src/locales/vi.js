@@ -1151,7 +1151,7 @@ export default {
       "chainRules": "Quy tắc định tuyến chuỗi",
       "chainBalancers": "Bộ cân bằng tải chuỗi",
       "regionImport": "Nhập tuyến theo khu vực",
-      "regionImportHint": "Nhập quy tắc định tuyến CN / RU / IR khi cần; outbound được tạo và liên kết tự động",
+      "regionImportHint": "Nhập quy tắc định tuyến CN / RU / IR khi cần; có thể chọn outbound có sẵn, chỉ tạo/dùng lại WARP khi được chọn",
       "regionCN": "Trung Quốc đại lục",
       "regionRU": "Nga",
       "regionIR": "Iran",

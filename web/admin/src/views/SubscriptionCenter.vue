@@ -143,7 +143,7 @@
 
       <!-- Billing Templates -->
       <el-tab-pane :label="t('subscription.billingTemplates')" name="billingTemplates">
-        <SubscriptionBillingTemplates />
+        <SubscriptionBillingTemplates :key="activeTab + '/billingTemplates'" />
       </el-tab-pane>
 
     </el-tabs>

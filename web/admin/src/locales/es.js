@@ -1151,7 +1151,7 @@ export default {
       "chainRules": "Reglas de enrutamiento en cadena",
       "chainBalancers": "Balanceador de carga en cadena",
       "regionImport": "Importar rutas regionales",
-      "regionImportHint": "Importa reglas de enrutamiento CN / RU / IR bajo demanda; la salida se crea y vincula automáticamente",
+      "regionImportHint": "Importa reglas de enrutamiento CN / RU / IR bajo demanda; elige una salida existente; WARP solo se crea/reutiliza si se selecciona",
       "regionCN": "China continental",
       "regionRU": "Rusia",
       "regionIR": "Irán",

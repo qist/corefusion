@@ -3,6 +3,7 @@ package coreconfig
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"strings"
 	"testing"
 
@@ -157,8 +158,8 @@ func TestImportRegionRouteSingboxRuleSets(t *testing.T) {
 	if err != nil {
 		t.Fatalf("import ru: %v", err)
 	}
-	if added != 1 {
-		t.Fatalf("sing-box 地区规则应合并为 1 条，got %d", added)
+	if added != 2 {
+		t.Fatalf("sing-box 地区导入应加 2 条（rule_set+TLD 正则），got %d", added)
 	}
 
 	route := sectionMap(t, svc, "singbox", "route")
@@ -184,19 +185,32 @@ func TestImportRegionRouteSingboxRuleSets(t *testing.T) {
 	}
 
 	rules, _ := route["rules"].([]interface{})
-	var ruRule map[string]interface{}
+	var ruRule, ruRegexRule map[string]interface{}
 	for _, item := range rules {
 		m, _ := item.(map[string]interface{})
-		if m != nil && m["outbound"] == "warp-wg" {
+		if m == nil || m["outbound"] != "warp-wg" {
+			continue
+		}
+		if _, ok := m["rule_set"].([]interface{}); ok {
 			ruRule = m
+		}
+		if _, ok := m["domain_regex"].([]interface{}); ok {
+			ruRegexRule = m
 		}
 	}
 	if ruRule == nil {
-		t.Fatalf("缺少指向 warp-wg 的 sing-box 规则: %v", rules)
+		t.Fatalf("缺少指向 warp-wg 的 sing-box rule_set 规则: %v", rules)
 	}
 	tagsInRule, _ := ruRule["rule_set"].([]interface{})
 	if len(tagsInRule) != 2 {
-		t.Errorf("RU 规则应引用两个 rule_set，got %v", tagsInRule)
+		t.Errorf("RU rule_set 规则应引用两个 rule_set，got %v", tagsInRule)
+	}
+	if ruRegexRule == nil {
+		t.Fatalf("缺少 RU TLD 正则规则: %v", rules)
+	}
+	regexes, _ := ruRegexRule["domain_regex"].([]interface{})
+	if len(regexes) != 3 || !strings.Contains(fmt.Sprint(regexes), ".*\\.ru$") {
+		t.Errorf("RU TLD 正则数量/内容不对: %v", regexes)
 	}
 
 	// 幂等
@@ -206,6 +220,45 @@ func TestImportRegionRouteSingboxRuleSets(t *testing.T) {
 	}
 	if again != 0 {
 		t.Errorf("重复导入应为 0，got %d", again)
+	}
+}
+
+func TestImportRegionRouteSingboxCNAddsTldRegex(t *testing.T) {
+	svc := newPresetTestService(t)
+	ctx := context.Background()
+
+	added, err := svc.ImportRegionRoute(ctx, 1, "singbox", "cn", "direct")
+	if err != nil {
+		t.Fatalf("import cn: %v", err)
+	}
+	if added != 2 {
+		t.Fatalf("CN 应加 rule_set + TLD 正则两条，got %d", added)
+	}
+
+	route := sectionMap(t, svc, "singbox", "route")
+	rules, _ := route["rules"].([]interface{})
+	var ruleSetRule, regexRule map[string]interface{}
+	for _, item := range rules {
+		m, _ := item.(map[string]interface{})
+		if m == nil || m["outbound"] != "direct" {
+			continue
+		}
+		if _, ok := m["rule_set"].([]interface{}); ok {
+			ruleSetRule = m
+		}
+		if _, ok := m["domain_regex"].([]interface{}); ok {
+			regexRule = m
+		}
+	}
+	if ruleSetRule == nil {
+		t.Fatalf("缺少 CN rule_set 规则: %v", rules)
+	}
+	if regexRule == nil {
+		t.Fatalf("缺少 CN TLD 正则规则: %v", rules)
+	}
+	regexes, _ := regexRule["domain_regex"].([]interface{})
+	if len(regexes) != 1 || regexes[0] != ".*\\.cn$" {
+		t.Fatalf("CN TLD 正则不对: %v", regexes)
 	}
 }
 

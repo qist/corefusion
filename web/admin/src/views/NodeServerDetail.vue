@@ -225,42 +225,42 @@
 
       <!-- 节点安全体检（只读） -->
       <el-tab-pane :label="t('nodeCheckup.tab')" name="checkup">
-        <NodeCheckupTab :server-id="serverId" />
+        <NodeCheckupTab :server-id="serverId" :key="activeTab + '/checkup'" />
       </el-tab-pane>
 
       <!-- Protocol Config Tab -->
       <el-tab-pane :label="t('menu.protoCenter')" name="protocols">
-        <ProtocolCenter :server-id="serverId" />
+        <ProtocolCenter :server-id="serverId" :key="activeTab + '/protocols'" />
       </el-tab-pane>
 
       <!-- Proxy Management Tab -->
       <el-tab-pane :label="t('menu.proxy')" name="proxy">
-        <ProxyManagement :server-id="serverId" :is-local="server?.is_local || false" />
+        <ProxyManagement :server-id="serverId" :is-local="server?.is_local || false" :key="activeTab + '/proxy'" />
       </el-tab-pane>
 
       <!-- Core Process Tab (merged: binary management + process control + guardian) -->
       <el-tab-pane :label="t('service.tabs.process')" name="process">
-        <CoreProcessTab :server-id="serverId" />
+        <CoreProcessTab :server-id="serverId" :key="activeTab + '/process'" />
       </el-tab-pane>
 
       <!-- Core Traffic Tab (per node: monthly trend + realtime rate) -->
       <el-tab-pane :label="t('dashboard.coreTraffic')" name="traffic">
-        <CoreTrafficTab :server-id="serverId" />
+        <CoreTrafficTab :server-id="serverId" :key="activeTab + '/traffic'" />
       </el-tab-pane>
 
       <!-- WARP Tab (per node) -->
       <el-tab-pane :label="t('service.tabs.warp')" name="warp">
-        <WarpTab :server-id="serverId" />
+        <WarpTab :server-id="serverId" :key="activeTab + '/warp'" />
       </el-tab-pane>
 
       <!-- Direct Domains Tab (per node) -->
       <el-tab-pane :label="t('nodeServer.directDomains')" name="shareDomain">
-        <ShareDomainTab :server-id="serverId" />
+        <ShareDomainTab :server-id="serverId" :key="activeTab + '/shareDomain'" />
       </el-tab-pane>
 
       <!-- Certificates Tab -->
       <el-tab-pane :label="t('rateLimit.tabLabel')" name="rateLimit">
-        <RateLimitTab :server-id="serverId" />
+        <RateLimitTab :server-id="serverId" :key="activeTab + '/rateLimit'" />
       </el-tab-pane>
       <el-tab-pane :label="t('menu.certificates')" name="certs">
         <div style="padding:20px">
@@ -637,6 +637,9 @@ const activeTab = useQueryState('tab', 'overview')
 // 标签页常驻挂载：切回「直连域名」时刷新探测结果/池健康，避免看到旧数据。
 function onTabChange(name) {
   if (name === 'shareDomain') notifyCfipRefresh()
+  // 常驻 tab 里也有内联数据：切回概览/证书时同步刷新，避免只靠子组件 key。
+  if (name === 'overview') loadServer()
+  if (name === 'certs') { loadCerts(); loadAllCerts() }
 }
 const server = ref(null)
 const certificates = ref([])

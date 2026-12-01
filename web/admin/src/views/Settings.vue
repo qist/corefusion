@@ -1348,7 +1348,7 @@ const timezones = TIMEZONES
 
 async function fetchPanelConfig() { try { const d = await client.get('/system/panel-config'); if (d) { panelForm.value = { ...panelForm.value, ...d, tls_cert_id: d.tls_cert_id || '' }; syncPanelCertSelection() } } catch (e) { ElMessage.error(t('common.failed')) } }
 async function fetchEnvConfig() { try { const d = await client.get('/system/env-config'); if (d) envForm.value = { ...envForm.value, ...d } } catch (e) { ElMessage.error(t('common.failed')) } }
-async function saveEnvConfig() { envSaving.value = true; try { await client.put('/system/env-config', envForm.value); ElMessage.success(t('common.success')) } catch (e) { ElMessage.error(t('common.failed')) } finally { envSaving.value = false } }
+async function saveEnvConfig() { envSaving.value = true; try { await client.put('/system/env-config', envForm.value); ElMessage.success(t('common.success')); await fetchEnvConfig() } catch (e) { ElMessage.error(t('common.failed')) } finally { envSaving.value = false } }
 async function fetchNotifyConfig() { try { const d = await client.get('/system/notification-config'); if (d) notifyForm.value = { ...notifyForm.value, ...d } } catch (e) { ElMessage.error(t('common.failed')) } }
 async function fetchCertificates() { try { const d = await client.get('/certificates', { params: { limit: 100, offset: 0 } }); certificates.value = d.items || []; syncPanelCertSelection() } catch (e) { ElMessage.error(t('common.failed')) } }
 async function fetchTemplates() { try { templates.value = await client.get('/system/notification-templates') || [] } catch (e) { ElMessage.error(t('common.failed')) } }
@@ -1400,6 +1400,7 @@ async function savePanelConfig() {
   try {
     await client.put('/system/panel-config', panelForm.value)
     ElMessage.success(t('common.success'))
+    await fetchPanelConfig()
     // 面板模式只在启动时读取，变更需重启面板生效（设计 §4.4）
     if (panelForm.value.mode !== prevMode) ElMessage.warning(t('settings.panel.modeRestartHint'), { duration: 6000 })
   } catch (e) { ElMessage.error(t('common.failed')) } finally { panelSaving.value = false }
@@ -1595,6 +1596,7 @@ async function saveMonitorConfig() {
       ]
     })
     ElMessage.success(t('settings.monitor.saved'))
+    await fetchMonitorConfig()
   } catch (e) { ElMessage.error(t('common.failed')) } finally { monitorSaving.value = false }
 }
 
@@ -1955,7 +1957,7 @@ async function handleUploadWebDAV() {
 
 // GitHub acceleration
 async function fetchGitHubConfig() { try { const d = await client.get('/system/github-config'); if (d) githubForm.value = { ...githubForm.value, ...d } } catch (e) { ElMessage.error(t('common.failed')) } }
-async function saveGitHubConfig() { githubSaving.value = true; try { await client.put('/system/github-config', githubForm.value); ElMessage.success(t('common.success')) } catch (e) { ElMessage.error(t('common.failed')) } finally { githubSaving.value = false } }
+async function saveGitHubConfig() { githubSaving.value = true; try { await client.put('/system/github-config', githubForm.value); ElMessage.success(t('common.success')); await fetchGitHubConfig() } catch (e) { ElMessage.error(t('common.failed')) } finally { githubSaving.value = false } }
 
 // Self-unban config
 async function fetchSelfUnbanConfig() {
@@ -1983,6 +1985,7 @@ async function saveSelfUnbanConfig() {
       ]
     })
     ElMessage.success(t('common.success'))
+    await fetchSelfUnbanConfig()
   } catch (e) { ElMessage.error(t('common.failed')) } finally { selfUnbanSaving.value = false }
 }
 
@@ -2042,6 +2045,7 @@ async function saveIPBlacklist() {
       items: [{ key: 'panel.ip_blacklist', value: ipBlacklistForm.value.raw || '' }]
     })
     ElMessage.success(t('common.success'))
+    await fetchIPBlacklist()
   } catch (e) { ElMessage.error(t('common.failed')) } finally { ipBlacklistSaving.value = false }
 }
 async function regenerateJWTSecret() {
@@ -2117,6 +2121,7 @@ async function saveCurrencyConfig() {
       ]
     })
     ElMessage.success(t('common.success'))
+    await fetchCurrencyConfig()
   } catch (e) { ElMessage.error(t('common.failed')) } finally { currencySaving.value = false }
 }
 

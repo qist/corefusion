@@ -1149,7 +1149,7 @@ export default {
       chainRules: 'Chain Routing Rules',
       chainBalancers: 'Chain Balancers',
       regionImport: 'Import Regional Routes',
-      regionImportHint: 'Import CN / RU / IR routing rules on demand; the outbound is created and linked automatically',
+      regionImportHint: 'Import CN / RU / IR routing rules on demand; choose an existing outbound, and only create/reuse WARP when selected',
       regionCN: 'Mainland China',
       regionRU: 'Russia',
       regionIR: 'Iran',

@@ -1994,9 +1994,9 @@ func NewWithFullConfig(database *gorm.DB, jwtSecret string, webPath string, data
 			warpH.SetSyncHook(outboundSyncHook)
 			warpH.SetOutboundApplier(xrayApply)
 
-			// 路由地区预设导入（CN/RU/IR）：确保规则文件、按需创建 WARP/MASQUE 出站、
-			// 再写入核心路由段并同步配置。
-			routingPresetH := routingpresetHandler.NewHandler(coreConfigSvc, geoRuleSvcInst, warpSvcInst)
+			// 路由地区预设导入（CN/RU/IR）：确保规则文件、解析所选出站 tag、
+			// 再写入核心路由段并同步配置。只有显式选择 WARP/MASQUE 才会创建出站。
+			routingPresetH := routingpresetHandler.NewHandler(coreConfigSvc, geoRuleSvcInst, warpSvcInst, outboundConfigSvc, endpointConfigSvc)
 			routingPresetH.SetSyncHook(outboundSyncHook)
 
 			// NOTE: SyncData and traffic reset hooks are injected after
@@ -3299,7 +3299,8 @@ func NewWithFullConfig(database *gorm.DB, jwtSecret string, webPath string, data
 				nodeServersGroup.DELETE("/:id/outbound-configs/:cfgId", outboundCfgH.Delete)
 				nodeServersGroup.PUT("/:id/outbound-configs/reorder", outboundCfgH.Reorder)
 
-				// 路由地区预设导入（CN/RU/IR → 直连/WARP/MASQUE）
+				// 路由地区预设导入（CN/RU/IR → 可选取已存在出站，或显式创建 WARP/MASQUE）
+				nodeServersGroup.GET("/:id/routing-presets/outbound-tags", routingPresetH.OutboundTags)
 				nodeServersGroup.POST("/:id/routing-presets/import", routingPresetH.Import)
 
 				// Endpoint Configs (per node — WireGuard/Tailscale/OpenConnect/OpenVPN)

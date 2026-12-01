@@ -1830,8 +1830,8 @@ async function saveWAFConfig() {
   try {
     await client.put(`${apiBase.value}/waf/config`, { proxy_type: 'nginx', content: wafConfigContent.value })
     ElMessage.success(t('common.success'))
-    parseWAFConfigForm()
     await applyConfig()
+    await fetchWAFConfig()
   } catch { ElMessage.error(t('common.failed')) }
 }
 
@@ -2184,6 +2184,7 @@ async function saveSiteWAFConfig() {
     await client.put(`${apiBase.value}/waf/domain-config`, { content })
     ElMessage.success(t('common.success'))
     siteWAFVisible.value = false
+    await fetchSites()
   } catch { ElMessage.error(t('common.failed')) }
 }
 
@@ -2355,7 +2356,19 @@ watch(() => props.serverId, () => {
   proxyInfo.value = {}
   guardian.value = {}
   caddyRunning.value = false
+  inbounds.value = []
+  certificates.value = []
+  settings.value = {}
+  wafConfigContent.value = ''
+  wafRules.value = []
   fetchProxyInfo()
+  fetchSettings()
+  fetchSites()
+  fetchCertificates()
+  fetchInbounds()
+  fetchWAFConfig()
+  fetchWAFRules()
+  fetchWAFStatus()
 })
 
 async function saveGuardianConfig() {
@@ -2510,6 +2523,7 @@ async function saveSettings() {
     }, { params: { server_id: props.serverId } })
     await applyConfig()
     ElMessage.success(t('common.success'))
+    await fetchSettings()
   } catch (e) { ElMessage.error(t('common.failed')) }
 }
 

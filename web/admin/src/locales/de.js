@@ -1151,7 +1151,7 @@ export default {
       "chainRules": "Routingregeln der Proxy-Kette",
       "chainBalancers": "Load-Balancer der Proxy-Kette",
       "regionImport": "Regionale Routen importieren",
-      "regionImportHint": "CN-/RU-/IR-Routingregeln bei Bedarf importieren; das Outbound wird automatisch erstellt und verknüpft",
+      "regionImportHint": "CN-/RU-/IR-Routingregeln bei Bedarf importieren; vorhandenes Outbound auswählbar; WARP wird nur bei Auswahl erstellt/wiederverwendet",
       "regionCN": "Festlandchina",
       "regionRU": "Russland",
       "regionIR": "Iran",

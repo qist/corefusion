@@ -1667,7 +1667,7 @@ import EndpointListenFields from './singbox/endpoints/EndpointListenFields.vue'
 import { prefetchFreePort, takeFreePort } from './utils/freePort'
 
 const props = defineProps({ data: Array, serverId: Number })
-const emitFn = defineEmits(['update'])
+const emitFn = defineEmits(['update', 'saved'])
 const { t } = useI18n()
 
 const nodeBase = computed(() => `/node-servers/${props.serverId}`)
@@ -2096,7 +2096,7 @@ async function loadEndpoints() {
       loaded.add(parsed.tag)
     }
   }
-  emitFn('update', form.map(r => buildEndpoint(r)))
+  emitFn('saved', form.map(r => buildEndpoint(r)))
 }
 
 onMounted(() => {

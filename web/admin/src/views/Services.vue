@@ -3,19 +3,19 @@
     <h2 style="margin-bottom:20px">{{ t('service.title') }}</h2>
     <el-tabs v-model="activeTab" @tab-change="onTabChange">
       <el-tab-pane :label="t('service.tabs.shareDomain')" name="shareDomain">
-        <ShareDomainTab />
+        <ShareDomainTab :key="activeTab + '/shareDomain'" />
       </el-tab-pane>
       <el-tab-pane :label="t('service.tabs.cfip')" name="cfip">
-        <CFIPTab />
+        <CFIPTab :key="activeTab + '/cfip'" />
       </el-tab-pane>
       <el-tab-pane :label="t('proxy.wafGlobalRules')" name="waf">
-        <WafRulesTab />
+        <WafRulesTab :key="activeTab + '/waf'" />
       </el-tab-pane>
       <el-tab-pane :label="t('service.tabs.rules')" name="rules">
-        <RuleTab />
+        <RuleTab :key="activeTab + '/rules'" />
       </el-tab-pane>
       <el-tab-pane :label="t('externalNodes.title')" name="externalNodes">
-        <ExternalNodes />
+        <ExternalNodes :key="activeTab + '/externalNodes'" />
       </el-tab-pane>
     </el-tabs>
   </div>

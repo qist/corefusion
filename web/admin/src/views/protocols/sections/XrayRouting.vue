@@ -280,10 +280,10 @@
     <el-dialog v-model="regionDlg" :title="t('protoCenter.routing.regionImportTitle', { region: regionLabel })" width="460">
       <el-form label-width="120px" label-position="left">
         <el-form-item :label="t('protoCenter.routing.outbound')">
-          <el-select v-model="regionOutbound" style="width:100%">
-            <el-option :label="t('protoCenter.routing.regionOutboundDirect')" value="direct" />
-            <el-option label="WARP (WireGuard)" value="warp" />
-            <el-option label="WARP MASQUE" value="masque" />
+          <el-select v-model="regionOutbound" style="width:100%" filterable>
+            <el-option v-for="tag in regionOutboundTags" :key="tag" :label="regionTagLabel(tag)" :value="tag" />
+            <el-option label="WARP (WireGuard) · 新建/复用" value="warp" />
+            <el-option label="WARP MASQUE · 新建/复用" value="masque" />
           </el-select>
           <div class="hint">{{ t('protoCenter.routing.regionOutboundHint') }}</div>
         </el-form-item>
@@ -307,7 +307,7 @@ import LangFlag from '../../../components/LangFlag.vue'
 import { notifyXrayRuntimeApplyFailure } from '../../../utils/xrayRuntime'
 const { t } = useI18n()
 const props = defineProps({ data: Object, coreType: String, serverId: Number })
-const emitFn = defineEmits(['update'])
+const emitFn = defineEmits(['update', 'saved'])
 
 const nodeBase = computed(() => `/node-servers/${props.serverId}`)
 
@@ -518,7 +518,17 @@ function moveRule(r, dir) {
 const regionDlg = ref(false)
 const regionTarget = ref('cn')
 const regionOutbound = ref('direct')
+const regionOutboundTags = ref(['direct', 'blocked'])
 const regionImporting = ref(false)
+function regionTagLabel(tag) { return tag === 'direct' ? t('protoCenter.routing.regionOutboundDirect') : tag }
+async function loadRegionOutboundTags() {
+  try {
+    const res = await client.get(`${nodeBase.value}/routing-presets/outbound-tags`, { params: { core_type: props.coreType || 'xray' } })
+    regionOutboundTags.value = res?.tags?.length ? res.tags : activeOutboundTags.value
+  } catch {
+    regionOutboundTags.value = activeOutboundTags.value
+  }
+}
 // 显式列出三个 key（不要 'region' + 大写拼接：i18n 审计无法识别动态键，
 // CI 会判定 protoCenter.routing.region 缺失）。
 const regionLabel = computed(() => {
@@ -530,10 +540,11 @@ const regionLabel = computed(() => {
   }
 })
 
-function openRegionImport(region) {
+async function openRegionImport(region) {
   regionTarget.value = region
   regionOutbound.value = 'direct'
   regionDlg.value = true
+  await loadRegionOutboundTags()
 }
 
 async function confirmRegionImport() {
@@ -570,6 +581,9 @@ async function reloadRoutingSection() {
       enabled: b.enabled !== false,
     }))
     await loadTags()
+    // 地区导入由后端直接写库；这里只刷新了本组件表单，必须通知父组件
+    // 同步权威 fullConfig，否则切走再切回会从导入前的旧副本重建表单。
+    emitFn('saved', build())
   } catch (e) {
     console.warn('reload routing section failed:', e)
   }

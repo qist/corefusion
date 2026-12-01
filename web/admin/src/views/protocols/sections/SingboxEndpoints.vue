@@ -1490,7 +1490,10 @@
                 <el-input v-model="u.username" />
               </el-form-item>
               <el-form-item :label="t('singbox.protocol.endpoint.ovpn.password')">
-                <el-input v-model="u.password" show-password />
+                <div style="display:flex;gap:8px;flex:1">
+                  <el-input v-model="u.password" show-password />
+                  <el-button size="small" @click="u.password = generatePassword()">{{ t('singbox.tls.generate') }}</el-button>
+                </div>
               </el-form-item>
             </el-form>
           </div>
@@ -1603,7 +1606,10 @@
                 <el-input v-model="u.username" />
               </el-form-item>
               <el-form-item :label="t('singbox.protocol.endpoint.ovpn.password')">
-                <el-input v-model="u.password" show-password />
+                <div style="display:flex;gap:8px;flex:1">
+                  <el-input v-model="u.password" show-password />
+                  <el-button size="small" @click="u.password = generatePassword()">{{ t('singbox.tls.generate') }}</el-button>
+                </div>
               </el-form-item>
             </el-form>
           </div>
@@ -1672,7 +1678,7 @@ import DetourSelect from './singbox/common/DetourSelect.vue'
 import InterfaceSelect from './singbox/common/InterfaceSelect.vue'
 import EndpointListenFields from './singbox/endpoints/EndpointListenFields.vue'
 import { prefetchFreePort, takeFreePort } from './utils/freePort'
-import { generatePsk } from './utils/credentials'
+import { generatePassword, generatePsk } from './utils/credentials'
 import TlsCertProbe from './common/TlsCertProbe.vue'
 
 const props = defineProps({ data: Array, serverId: Number })
@@ -1941,7 +1947,7 @@ function addPeer() {
 
 function addOvpnUser() {
   if (!rf.users) rf.users = []
-  rf.users.push({ username: '', password: '' })
+  rf.users.push({ username: '', password: generatePassword() })
 }
 
 function addOvpnServer() {

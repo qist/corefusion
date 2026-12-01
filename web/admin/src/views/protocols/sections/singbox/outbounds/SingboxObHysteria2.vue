@@ -35,10 +35,7 @@
       </el-select>
     </el-form-item>
     <el-form-item v-if="model._hy2ObfsType" :label="t('singbox.obProtocol.obfsPassword')">
-      <div style="display:flex;gap:8px;flex:1">
-        <el-input v-model="model._hy2ObfsPassword" @change="emit" />
-        <el-button size="small" @click="model._hy2ObfsPassword = generatePassword(32); emit()">{{ t('singbox.tls.generate') }}</el-button>
-      </div>
+      <el-input v-model="model._hy2ObfsPassword" @change="emit" />
     </el-form-item>
     <template v-if="model._hy2ObfsType === 'gecko'">
       <el-form-item :label="t('singbox.obProtocol.obfsMinPacketSize')">
@@ -100,10 +97,7 @@
         <el-input v-model="model._hy2RealmServerUrl" placeholder="https://realm.example.com" @change="emit" />
       </el-form-item>
       <el-form-item :label="t('singbox.obProtocol.realmToken')">
-        <div style="display:flex;gap:8px;flex:1">
-          <el-input v-model="model._hy2RealmToken" @change="emit" />
-          <el-button size="small" @click="model._hy2RealmToken = generatePsk(); emit()">{{ t('singbox.tls.generate') }}</el-button>
-        </div>
+        <el-input v-model="model._hy2RealmToken" @change="emit" />
       </el-form-item>
       <el-form-item :label="t('singbox.obProtocol.realmId')">
         <el-input v-model="model._hy2RealmId" @change="emit" />
@@ -141,7 +135,6 @@
 // 注意：出站带宽字段是 up_mbps/down_mbps（up/down 是 v1 的字节格式字段）
 import { useI18n } from 'vue-i18n'
 import { generatePassword } from '../utils/singboxDefaults'
-import { generatePsk } from '../../utils/credentials'
 const { t } = useI18n()
 defineProps({ model: { type: Object, required: true } })
 const emitFn = defineEmits(['update'])

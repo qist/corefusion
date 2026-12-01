@@ -4,10 +4,7 @@
       <el-input v-model="model.user" placeholder="root" @change="emit" />
     </el-form-item>
     <el-form-item :label="t('singbox.obProtocol.password')">
-      <div style="display:flex;gap:8px;flex:1">
-        <el-input v-model="model.password" @change="emit" />
-        <el-button size="small" @click="model.password = generatePassword(); emit()">{{ t('singbox.users.generate') }}</el-button>
-      </div>
+      <el-input v-model="model.password" @change="emit" />
     </el-form-item>
     <el-form-item :label="t('singbox.obSsh.privateKey')">
       <el-input v-model="model.private_key" type="textarea" :rows="3" @change="emit" />
@@ -43,7 +40,6 @@
 // SSH 出站：option/ssh.go SSHOutboundOptions
 // 注意 server/server_port 由 Base tab 提供（SSH 已加入 OUTBOUND_SERVER_PROTOCOLS）
 import { useI18n } from 'vue-i18n'
-import { generatePassword } from '../utils/singboxDefaults'
 const { t } = useI18n()
 defineProps({ model: { type: Object, required: true } })
 const emitFn = defineEmits(['update'])

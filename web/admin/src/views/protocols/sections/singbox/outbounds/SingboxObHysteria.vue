@@ -16,10 +16,7 @@
       <el-input v-model="model.obfs" :placeholder="t('singbox.obProtocol.obfsHint')" @change="emit" />
     </el-form-item>
     <el-form-item :label="t('singbox.obProtocol.auth')">
-      <div style="display:flex;gap:8px;flex:1">
-        <el-input v-model="model.auth_str" type="textarea" :rows="2" @change="emit" />
-        <el-button size="small" @click="model.auth_str = generatePassword(32); emit()">{{ t('singbox.tls.generate') }}</el-button>
-      </div>
+      <el-input v-model="model.auth_str" type="textarea" :rows="2" @change="emit" />
     </el-form-item>
 
     <el-divider content-position="left">{{ t('singbox.obProtocol.portHopping') }}</el-divider>
@@ -58,7 +55,6 @@
 <script setup>
 // Hysteria v1 出站：option/hysteria.go HysteriaOutboundOptions
 import { useI18n } from 'vue-i18n'
-import { generatePassword } from '../utils/singboxDefaults'
 const { t } = useI18n()
 defineProps({ model: { type: Object, required: true } })
 const emitFn = defineEmits(['update'])

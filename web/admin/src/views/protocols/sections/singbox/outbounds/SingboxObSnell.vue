@@ -14,10 +14,7 @@
       </div>
     </el-form-item>
     <el-form-item :label="t('singbox.obProtocol.userkey')">
-      <div style="display:flex;gap:8px;flex:1">
-        <el-input v-model="model.userkey" :placeholder="t('singbox.obProtocol.userkeyHint')" @change="emit" />
-        <el-button size="small" @click="model.userkey = generateKey(); emit()">{{ t('singbox.users.generate') }}</el-button>
-      </div>
+      <el-input v-model="model.userkey" :placeholder="t('singbox.obProtocol.userkeyHint')" @change="emit" />
     </el-form-item>
     <el-form-item :label="t('singbox.obProtocol.reuse')">
       <el-switch v-model="model.reuse" @change="emit" />

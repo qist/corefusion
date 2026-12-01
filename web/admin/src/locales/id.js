@@ -605,6 +605,10 @@ export default {
     "customUserAgentPlaceholder": "User-Agent khusus"
   },
   "common": {
+      "theme": "Tema",
+      "themeLight": "Terang",
+      "themeDark": "Gelap",
+      "themeSystem": "Ikuti sistem",
     "listSeparator": ", ",
     "any": "Setiap",
     "defaultOption": "(Bawaan)",

@@ -605,6 +605,10 @@ export default {
     "customUserAgentPlaceholder": "özel User-Agent"
   },
   "common": {
+      "theme": "Tema",
+      "themeLight": "Açık",
+      "themeDark": "Koyu",
+      "themeSystem": "Sistemi takip et",
     "listSeparator": ", ",
     "any": "Herhangi",
     "defaultOption": "(Varsayılan)",

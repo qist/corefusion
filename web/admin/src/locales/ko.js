@@ -605,6 +605,10 @@ export default {
     "customUserAgentPlaceholder": "사용자 지정 User-Agent"
   },
   "common": {
+      "theme": "테마",
+      "themeLight": "라이트",
+      "themeDark": "다크",
+      "themeSystem": "시스템 설정 따르기",
     "listSeparator": ", ",
     "any": "어느",
     "defaultOption": "(기본)",

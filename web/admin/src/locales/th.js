@@ -605,6 +605,10 @@ export default {
     "customUserAgentPlaceholder": "User-Agent กำหนดเอง"
   },
   "common": {
+      "theme": "ธีม",
+      "themeLight": "สว่าง",
+      "themeDark": "มืด",
+      "themeSystem": "ตามระบบ",
     "listSeparator": ", ",
     "any": "ใดๆ",
     "defaultOption": "(ค่าเริ่มต้น)",

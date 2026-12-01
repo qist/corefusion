@@ -605,6 +605,10 @@ export default {
     "customUserAgentPlaceholder": "User-Agent personalizado"
   },
   "common": {
+      "theme": "Tema",
+      "themeLight": "Claro",
+      "themeDark": "Escuro",
+      "themeSystem": "Seguir o sistema",
     "listSeparator": ", ",
     "any": "Qualquer",
     "defaultOption": "(Padrão)",

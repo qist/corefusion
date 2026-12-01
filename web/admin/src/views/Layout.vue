@@ -20,8 +20,21 @@
       </div>
     </el-drawer>
     <el-container>
-      <el-header style="background:#fff;border-bottom:1px solid #e6e6e6;display:flex;align-items:center;justify-content:flex-end;gap:16px">
+      <el-header style="background:var(--el-bg-color);border-bottom:1px solid var(--el-border-color-light);display:flex;align-items:center;justify-content:flex-end;gap:16px">
         <el-icon v-if="isMobile" size="22" style="cursor:pointer;margin-right:auto" @click="drawerOpen=true"><Fold /></el-icon>
+        <el-dropdown @command="setTheme">
+          <span style="cursor:pointer;color:var(--el-text-color-regular);display:inline-flex;align-items:center;gap:6px">
+            <el-icon><component :is="themeIcon" /></el-icon>
+            {{ themeLabel }}
+          </span>
+          <template #dropdown>
+            <el-dropdown-menu>
+              <el-dropdown-item command="light">{{ t('common.themeLight') }}</el-dropdown-item>
+              <el-dropdown-item command="dark">{{ t('common.themeDark') }}</el-dropdown-item>
+              <el-dropdown-item command="system" divided>{{ t('common.themeSystem') }}</el-dropdown-item>
+            </el-dropdown-menu>
+          </template>
+        </el-dropdown>
         <el-dropdown @command="changeLocale">
           <span style="cursor:pointer;color:#409eff;display:inline-flex;align-items:center;gap:6px">
             <LangFlag v-if="currentLocale" :code="currentLocale.flag" :alt="currentLocale.name" />
@@ -48,7 +61,7 @@
           </template>
         </el-dropdown>
       </el-header>
-      <el-main style="background:#f5f7fa;padding:20px"><router-view :key="viewKey" /></el-main>
+      <el-main style="background:var(--el-fill-color-lighter);padding:20px"><router-view :key="viewKey" /></el-main>
     </el-container>
   </el-container>
 
@@ -174,6 +187,7 @@ import { useI18n } from 'vue-i18n'
 import { useAuthStore } from '../store/auth'
 import LangFlag from '../components/LangFlag.vue'
 import { setLocale, availableLocales } from '../locales'
+import { useTheme } from '../composables/useTheme'
 import { hasRole } from '../utils/permission'
 import QRCode from 'qrcode'
 import { getPasskeyStatus, listPasskeys, deletePasskey, passkeyRegisterBegin, passkeyRegisterFinish } from '../api/passkey'
@@ -212,6 +226,18 @@ const currentLocale = computed(() => availableLocales.find(l => l.code === local
 const currentLocaleName = computed(() => {
   const found = currentLocale.value
   return found ? found.name : locale.value
+})
+
+const { theme, setTheme } = useTheme()
+const themeLabel = computed(() => {
+  if (theme.value === 'light') return t('common.themeLight')
+  if (theme.value === 'dark') return t('common.themeDark')
+  return t('common.themeSystem')
+})
+const themeIcon = computed(() => {
+  if (theme.value === 'light') return 'Sunny'
+  if (theme.value === 'dark') return 'Moon'
+  return 'Monitor'
 })
 
 // 挂载时预取 2FA 状态，供下拉菜单动态显示「开启/关闭 2FA」。

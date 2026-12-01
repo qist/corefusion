@@ -62,7 +62,20 @@
         </el-form-item>
       </el-form>
 
-      <div style="text-align:center;margin-top:12px">
+      <div style="text-align:center;margin-top:12px;display:flex;justify-content:center;align-items:center;gap:16px;flex-wrap:wrap">
+        <el-dropdown @command="setTheme">
+          <span style="cursor:pointer;color:var(--el-text-color-regular);display:inline-flex;align-items:center;gap:6px">
+            <el-icon><component :is="themeIcon" /></el-icon>
+            {{ themeLabel }}
+          </span>
+          <template #dropdown>
+            <el-dropdown-menu>
+              <el-dropdown-item command="light">{{ t('common.themeLight') }}</el-dropdown-item>
+              <el-dropdown-item command="dark">{{ t('common.themeDark') }}</el-dropdown-item>
+              <el-dropdown-item command="system" divided>{{ t('common.themeSystem') }}</el-dropdown-item>
+            </el-dropdown-menu>
+          </template>
+        </el-dropdown>
         <el-dropdown @command="setLocale">
           <span style="cursor:pointer;color:#409eff;display:inline-flex;align-items:center;gap:6px">
             <LangFlag v-if="currentLocale" :code="currentLocale.flag" :alt="currentLocale.name" />
@@ -90,6 +103,7 @@ import { useI18n } from 'vue-i18n'
 import { useAuthStore } from '../store/auth'
 import LangFlag from '../components/LangFlag.vue'
 import { setLocale, availableLocales } from '../locales'
+import { useTheme } from '../composables/useTheme'
 import { getPasskeyStatus, passkeyLoginBegin, passkeyLoginFinish } from '../api/passkey'
 import { twofaStatusByUsername } from '../api/twofa'
 import { getCredential, hasWebAuthn } from '../utils/webauthn'
@@ -100,6 +114,18 @@ const authStore = useAuthStore()
 const loading = ref(false)
 const passkeyLoading = ref(false)
 const passkeyAvailable = ref(false)
+
+const { theme, setTheme } = useTheme()
+const themeLabel = computed(() => {
+  if (theme.value === 'light') return t('common.themeLight')
+  if (theme.value === 'dark') return t('common.themeDark')
+  return t('common.themeSystem')
+})
+const themeIcon = computed(() => {
+  if (theme.value === 'light') return 'Sunny'
+  if (theme.value === 'dark') return 'Moon'
+  return 'Monitor'
+})
 
 const form = reactive({ username: '' })
 const credential = ref('')
@@ -256,7 +282,7 @@ async function handlePasskeyLogin() {
 </script>
 
 <style scoped>
-.login-container { height:100vh; display:flex; align-items:center; justify-content:center; background:#f5f7fa; }
+.login-container { height:100vh; display:flex; align-items:center; justify-content:center; background:var(--el-fill-color-lighter); }
 .login-card { width:400px; }
 @media (max-width: 768px) {
   .login-container { height:auto; min-height:100vh; padding:24px 12px; align-items:flex-start; }

@@ -605,6 +605,10 @@ export default {
     "customUserAgentPlaceholder": "User-Agent سفارشی"
   },
   "common": {
+      "theme": "تم",
+      "themeLight": "روشن",
+      "themeDark": "تیره",
+      "themeSystem": "پیروی از سیستم",
     "listSeparator": "، ",
     "any": "هر",
     "defaultOption": "(پیش فرض)",

@@ -605,6 +605,10 @@ export default {
     "customUserAgentPlaceholder": "自訂 User-Agent"
   },
   "common": {
+      "theme": "主題",
+      "themeLight": "白色",
+      "themeDark": "黑色",
+      "themeSystem": "跟隨系統",
     "listSeparator": "，",
     "any": "不限",
     "defaultOption": "(預設)",

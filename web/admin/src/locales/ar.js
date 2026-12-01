@@ -605,6 +605,10 @@ export default {
     "customUserAgentPlaceholder": "User-Agent مخصص"
   },
   "common": {
+      "theme": "المظهر",
+      "themeLight": "فاتح",
+      "themeDark": "داكن",
+      "themeSystem": "اتباع النظام",
     "listSeparator": "، ",
     "any": "أي",
     "defaultOption": "(تقصير)",

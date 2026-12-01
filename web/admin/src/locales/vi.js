@@ -605,6 +605,10 @@ export default {
     "customUserAgentPlaceholder": "User-Agent tùy chỉnh"
   },
   "common": {
+      "theme": "Chủ đề",
+      "themeLight": "Sáng",
+      "themeDark": "Tối",
+      "themeSystem": "Theo hệ thống",
     "listSeparator": ", ",
     "any": "Bất kì",
     "defaultOption": "(Mặc định)",

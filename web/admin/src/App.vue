@@ -9,6 +9,10 @@ import { computed, watch, ref } from 'vue'
 import zhCn from 'element-plus/es/locale/lang/zh-cn'
 import enUs from 'element-plus/es/locale/lang/en'
 import i18n from './locales'
+import { useTheme } from './composables/useTheme'
+
+// App 挂载前初始化一次主题，保证任意首屏路由都吃到同一个浅/深色变量。
+useTheme()
 
 const lang = ref(i18n.global.locale.value)
 
@@ -25,6 +29,16 @@ const elLocale = computed(() => lang.value === 'en' ? enUs : zhCn)
 }
 body {
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+}
+
+/* 深浅主题：Element Plus 用 html.dark 切换；这里补齐页面基础色 */
+html.dark {
+  background: var(--el-bg-color);
+  color: var(--el-text-color-primary);
+}
+html.dark body {
+  background: var(--el-bg-color);
+  color: var(--el-text-color-primary);
 }
 
 /* WAF 配置表单：多语言长标签允许换行，避免与控件/提示文案重叠 */

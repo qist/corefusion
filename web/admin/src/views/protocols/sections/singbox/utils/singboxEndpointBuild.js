@@ -202,6 +202,24 @@ export function normalizeIfaceName(raw, fallback) {
 // 各端点类型的默认网卡名前缀：与 tag 前缀同族（见 onRemarkChange），一眼能看出
 // 这个接口是 WireGuard 还是 MASQUE/Tailscale。全部 ≤15 字节（含 6 位随机后缀），
 // 开启「使用系统网络集成」时可直接当内核接口名用。
+// 各端点类型的默认 tag 前缀（与 defaults 里各 case 的 tag 生成保持一致）：
+// 切换端点类型时用于判断「tag 是否还是机器生成的默认值」（是则随类型重新生成，
+// 用户手改过的保留）。
+export const TAG_PREFIX_BY_TYPE = {
+  wireguard: 'wg-ep-',
+  tailscale: 'ts-ep-',
+  openconnect: 'oc-ep-',
+  'openvpn-client': 'ovpn-c-',
+  'openvpn-server': 'ovpn-s-',
+  'masque-client': 'mq-c-',
+  'masque-server': 'mq-s-',
+}
+
+// defaultTagForType 生成某端点类型的默认 tag（与 defaults 同款）。
+export function defaultTagForType(type) {
+  return (TAG_PREFIX_BY_TYPE[type] || 'ep-') + randSuffix()
+}
+
 export const IFACE_PREFIX_BY_TYPE = {
   wireguard: 'wg-',
   tailscale: 'ts-',

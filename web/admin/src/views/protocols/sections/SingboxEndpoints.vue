@@ -1704,7 +1704,7 @@ import { useQueryState } from '../../../composables/useQueryState'
 import PaginationBar from '../../../components/PaginationBar.vue'
 import MobileCards from '../../../components/MobileCards.vue'
 import { useIsMobile } from '../../../composables/useIsMobile'
-import { buildEndpoint, parseEndpoint, endpointDefaultsForType, ENDPOINT_TYPES, ENDPOINT_TYPE_LABELS, IFACE_NAME_MAX_LEN } from './singbox/utils/singboxEndpointBuild'
+import { buildEndpoint, parseEndpoint, endpointDefaultsForType, defaultTagForType, TAG_PREFIX_BY_TYPE, ENDPOINT_TYPES, ENDPOINT_TYPE_LABELS, IFACE_NAME_MAX_LEN } from './singbox/utils/singboxEndpointBuild'
 import EndpointDialFields from './singbox/endpoints/EndpointDialFields.vue'
 import DetourSelect from './singbox/common/DetourSelect.vue'
 import InterfaceSelect from './singbox/common/InterfaceSelect.vue'
@@ -1712,6 +1712,7 @@ import EndpointListenFields from './singbox/endpoints/EndpointListenFields.vue'
 import { prefetchFreePort, takeFreePort } from './utils/freePort'
 import { generatePassword, generatePsk } from './utils/credentials'
 import { generateUsername } from './singbox/utils/singboxDefaults'
+import { genRemark } from './utils/nodeNaming'
 import TlsCertProbe from './common/TlsCertProbe.vue'
 import CertPathSelect from './singbox/common/CertPathSelect.vue'
 
@@ -1771,6 +1772,7 @@ async function showAdd() {
   // 新建对话框（表现为“新建还显示已创建端点的参数”）
   for (const k of Object.keys(rf)) delete rf[k]
   Object.assign(rf, endpointDefaultsForType('wireguard', takeFreePort(props.serverId)))
+  prevEndpointType.value = rf.type
   dlg.value = true
   // 自动生成 WireGuard 密钥对
   if (rf.type === 'wireguard') {
@@ -1848,10 +1850,23 @@ function showEdit(row) {
   const parsed = parseEndpoint(JSON.parse(JSON.stringify(row)))
   Object.assign(rf, parsed)
   rf._addressStr = Array.isArray(rf.address) ? rf.address.join(', ') : ''
+  prevEndpointType.value = rf.type
   dlg.value = true
 }
 
+// 当前编辑的端点类型（切换类型时用于判断 tag/备注是否还是上一类型的默认值）
+const prevEndpointType = ref('')
+// tag/备注仍是机器生成的默认值（未被用户手改）时才随类型重新生成
+function isDefaultTagFor(type, tag) {
+  const prefix = TAG_PREFIX_BY_TYPE[type]
+  return !!prefix && !!tag && tag.startsWith(prefix)
+}
+function isDefaultRemark(remark) {
+  return /^Node-[a-z0-9]{6}$/.test(String(remark || ''))
+}
+
 async function onTypeChange() {
+  const prevType = prevEndpointType.value
   const oldTag = rf.tag
   const oldRemark = rf._remark
   // 切类型 = 整套默认重置：先清空再赋值，避免上一类型的字段残留
@@ -1860,8 +1875,11 @@ async function onTypeChange() {
   for (const k of Object.keys(rf)) delete rf[k]
   rf.type = type
   Object.assign(rf, endpointDefaultsForType(type, takeFreePort(props.serverId)))
-  rf.tag = oldTag || rf.tag
-  rf._remark = oldRemark || rf._remark  // 原备注为空时保留新生成的默认备注
+  // 节点名称/标签：还是上一类型的**默认值**（未手改）→ 按新类型重新生成；
+  // 用户改过的保留。否则会出现 "OpenVPN Server + wg-ep-xxx" 这种错位。
+  rf.tag = isDefaultTagFor(prevType, oldTag) ? defaultTagForType(type) : (oldTag || rf.tag)
+  rf._remark = isDefaultRemark(oldRemark) ? genRemark() : (oldRemark || rf._remark)
+  prevEndpointType.value = type
   // 切换到 WireGuard 时自动生成密钥对
   if (rf.type === 'wireguard' && !rf.private_key) {
     try {

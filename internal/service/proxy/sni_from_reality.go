@@ -153,6 +153,10 @@ func singboxSNIRules(cfg entity.InboundConfig, doc map[string]interface{}) []der
 // 也留条目，否则 ECH 客户端会落到 default。与 server_name 相同（未做内外
 // 分离）时不派生，避免无意义的重复条目。
 func singboxECHRule(cfg entity.InboundConfig, doc, tlsCfg map[string]interface{}) []derivedSNIRule {
+	// UDP 承载的协议（hysteria/hysteria2/tuic/wireguard）不走 TCP SNI 分流。
+	if udpBasedProtocol(doc["type"].(string)) {
+		return nil
+	}
 	ech, _ := tlsCfg["ech"].(map[string]interface{})
 	if ech == nil {
 		return nil
@@ -202,10 +206,25 @@ func echPublicDomain(doc map[string]interface{}, realName string) string {
 	return pub
 }
 
+// udpBasedProtocol 返回该协议是否以 UDP 为承载：hysteria / hysteria2 / tuic 走
+// QUIC-over-UDP，wireguard 是 UDP 隧道。TCP 443 的 ssl_preread SNI 分流对它们
+// 无意义——两个核心的协议命名一致，按名字排除即可。
+func udpBasedProtocol(protocol string) bool {
+	switch strings.ToLower(strings.TrimSpace(protocol)) {
+	case "hysteria", "hysteria2", "tuic", "wireguard":
+		return true
+	}
+	return false
+}
+
 // echPublicSNIRule 从 xray 启用 ECH 的普通 TLS 入站派生「ECH 公共域名」转发
 // 规则。门控与 xray REALITY 一致：unix / 抽象 socket 或 acceptProxyProtocol
 // 必须前置；否则仅当 _autoSni=true（forceFront）时派生。
 func echPublicSNIRule(cfg entity.InboundConfig, doc, ss map[string]interface{}, forceFront bool) []derivedSNIRule {
+	// UDP 承载的协议（xray 的 hysteria 等）不走 TCP SNI 分流。
+	if udpBasedProtocol(cfg.Protocol) {
+		return nil
+	}
 	tls, _ := ss["tlsSettings"].(map[string]interface{})
 	if tls == nil {
 		return nil

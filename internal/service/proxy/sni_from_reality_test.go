@@ -297,3 +297,45 @@ func TestSNIRulesFromInboundEchPublicDomainSingboxNoKeySkips(t *testing.T) {
 		t.Fatalf("key 为空不应派生: %#v", rules)
 	}
 }
+
+// UDP 承载的协议（hysteria2 / tuic 等）：TCP 443 的 SNI 分流不适用，即使
+// 启用 ECH 且设置了公共域名也不派生（sing-box 与 xray 一致）。
+func TestSNIRulesFromInboundEchPublicDomainUdpProtocolSkips(t *testing.T) {
+	for _, proto := range []string{"hysteria2", "tuic", "hysteria"} {
+		var cfgRaw map[string]interface{}
+		var inbound entity.InboundConfig
+		if proto == "hysteria" {
+			cfgRaw = map[string]interface{}{
+				"protocol": "hysteria",
+				"streamSettings": map[string]interface{}{
+					"security": "tls",
+					"sockopt":  map[string]interface{}{"acceptProxyProtocol": true},
+					"tlsSettings": map[string]interface{}{
+						"serverName":    "speedtest.example.com",
+						"echServerKeys": "AAAA",
+					},
+				},
+				"_echPublicDomain": "mask-front.example.net",
+			}
+		} else {
+			cfgRaw = map[string]interface{}{
+				"type":        proto,
+				"listen_port": 49147,
+				"tls": map[string]interface{}{
+					"enabled":     true,
+					"server_name": "speedtest.example.com",
+					"ech": map[string]interface{}{
+						"enabled": true,
+						"key":     "AAAA",
+					},
+				},
+				"_echPublicDomain": "mask-front.example.net",
+			}
+		}
+		raw, _ := json.Marshal(cfgRaw)
+		inbound = entity.InboundConfig{Listen: "0.0.0.0", Port: 49147, Enabled: true, ConfigJSON: string(raw), Protocol: proto}
+		if rules := SNIRulesFromInbound(inbound); len(rules) != 0 {
+			t.Fatalf("%s 是 UDP 承载，不应派生: %#v", proto, rules)
+		}
+	}
+}

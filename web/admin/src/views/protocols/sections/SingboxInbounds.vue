@@ -702,6 +702,13 @@ function showAdd() {
 function showEdit(row) {
   editIdx.value = form.indexOf(row)
   activeTab.value = 'basic'
+  // 先清空 + 回填默认值，再用行数据解析覆盖：rf 是复用的 reactive 对象，
+  // Object.assign 只覆盖 parsed 里存在的键——上一个编辑入站遗留、而当前入站
+  // 行里没有的键（如 _echPublicDomain / _echSniInject / _tlsEchConfigPublic）
+  // 会残留进编辑框，显示错数据，保存还会把残留值写进当前入站（数据错乱）。
+  // 与 showAdd / onTypeChange 同一套清空口径。
+  for (const k of Object.keys(rf)) delete rf[k]
+  Object.assign(rf, inboundDefaultsForType(row.type || 'vless', row.listen_port || row.port || 0))
   Object.assign(rf, parseInbound(JSON.parse(JSON.stringify(row))))
   // 带上自身 id：SNI 互斥比较时要排除自己（utils/sniUsage 按 id 判断）
   rf._id = row._id ?? row.id ?? null

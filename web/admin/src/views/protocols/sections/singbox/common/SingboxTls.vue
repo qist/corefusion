@@ -85,14 +85,17 @@
       <el-form-item :label="t('singbox.tls.ech')">
         <el-switch v-model="model._tlsEchEnabled" @change="emit" />
       </el-form-item>
+      <!-- 443 SNI 分流显式开关：普通 TLS 没生成 ECH 也可以开启——开启后真实 SNI
+           写入 443 分流，配置了 ECH 公共域名时一并写入；关闭/未开启都不添加。
+           UDP 承载协议（QUIC）不走 443 TCP 分流，不展示开关。 -->
+      <el-form-item v-if="!udpBasedTls" :label="t('singbox.tls.echSniInject')">
+        <el-switch v-model="model._echSniInject" @change="emit" />
+        <div class="hint">{{ t('singbox.tls.echSniInjectHint') }}</div>
+      </el-form-item>
       <template v-if="model._tlsEchEnabled">
         <el-form-item :label="t('singbox.tls.echPublicDomain')">
           <el-input v-model="model._echPublicDomain" :placeholder="model._tlsServerName || t('singbox.tls.echPublicDomainPlaceholder')" @change="emit" />
           <div class="hint">{{ t('singbox.tls.echPublicDomainHint') }}</div>
-        </el-form-item>
-        <el-form-item :label="t('singbox.tls.echSniInject')">
-          <el-switch v-model="model._echSniInject" @change="emit" />
-          <div class="hint">{{ t('singbox.tls.echSniInjectHint') }}</div>
         </el-form-item>
         <el-form-item :label="t('singbox.tls.echKey')">
           <el-input v-model="model._tlsEchKey" type="textarea" :rows="3" :placeholder="t('singbox.tls.echKeyHint')" @change="emit" />
@@ -362,6 +365,12 @@ const securityMode = computed(() => {
   if (props.model._tlsEnabled) return 'tls'
   return 'none'
 })
+
+// UDP 承载协议（hysteria/hysteria2/tuic/wireguard）走 QUIC/UDP，443 的 TCP SNI
+// 分流对它无意义：后端永不派生，前端也不展示「加入 443 SNI 分流」开关（避免误导）。
+const udpBasedTls = computed(() =>
+  ['hysteria', 'hysteria2', 'tuic', 'wireguard'].includes(String(props.model?.type || '').toLowerCase())
+)
 
 // 加载证书列表
 async function loadCertificates() {

@@ -675,6 +675,12 @@ export function parseInbound(ib) {
   o._tlsEchEnabled = ib.tls?.ech?.enabled || false
   o._tlsEchKey = (ib.tls?.ech?.key || []).join('\n')
   o._tlsEchKeyPath = ib.tls?.ech?.key_path || ''
+  // ECH 公共域名 / 注入开关 / ECHConfig 公开配置：必须**显式归一**，不能只靠
+  // {...ib} 展开——没配过 ECH 的入站行里没有这些键，展开后编辑框会残留上一个
+  // 编辑入站的值（显示错数据，保存还会把残留值写进当前入站）。
+  o._echPublicDomain = String(ib._echPublicDomain || '').trim()
+  o._echSniInject = ib._echSniInject === true
+  o._tlsEchConfigPublic = ib._tlsEchConfigPublic || ''
   o._tlsCertPath = ib.tls?.certificate_path || ''
   o._tlsKeyPath = ib.tls?.key_path || ''
   // 证书来源：老数据没有 _tlsCertMode 时按 tls.certificate/key 内嵌内容推断

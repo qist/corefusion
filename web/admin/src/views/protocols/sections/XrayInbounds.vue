@@ -664,12 +664,12 @@
                   <el-input v-model="rf._echPublicDomain" :placeholder="rf.streamSettings.tls.serverName || t('protoCenter.tls.echPublicDomainPlaceholder')" @change="emit" />
                   <div class="hint">{{ t('protoCenter.tls.echPublicDomainHint') }}</div>
                 </el-form-item>
-                <el-form-item :label="t('protoCenter.tls.echSniInject')">
+                <el-form-item v-if="!udpBasedProtocols.includes(rf.protocol)" :label="t('protoCenter.tls.echSniInject')">
                   <el-switch v-model="rf._echSniInject" @change="onEchSniInjectChange" />
                   <div class="hint">{{ t('protoCenter.tls.echSniInjectHint') }}</div>
                   <div v-if="rf._echSniInject && !rf.sockopt?.acceptProxyProtocol" class="hint" style="color:#e6a23c">{{ t('protoCenter.tls.echSniNeedProxyProtocol') }}</div>
                 </el-form-item>
-                <el-form-item v-if="rf._echSniInject" :label="t('protoCenter.tls.sniPPVersion')">
+                <el-form-item v-if="rf._echSniInject && !udpBasedProtocols.includes(rf.protocol)" :label="t('protoCenter.tls.sniPPVersion')">
                   <el-select v-model="rf._sniPPVersion" @change="emit" style="width:220px">
                     <el-option label="v2" value="v2" />
                     <el-option label="v1" value="v1" />
@@ -3754,6 +3754,10 @@ function onEchSniInjectChange(val) {
   emit()
 }
 
+// UDP 承载协议（hysteria/hysteria2/tuic/wireguard）走 QUIC/UDP，443 的 TCP SNI
+// 分流对它无意义：后端永不派生，前端也不展示「加入 443 SNI 分流」开关（避免误导）。
+const udpBasedProtocols = ['hysteria', 'hysteria2', 'tuic', 'wireguard']
+
 async function generateEchKeys(rf) {
   try {
     // public_name 用「ECH 公共域名」（留空=真实 SNI，旧行为）——做了内外分离时
@@ -5177,6 +5181,11 @@ function showAdd() {
   rf._portHopInterface = d._portHopInterface
   rf._fwAllow = false
   rf._certBind = null
+  // 新建不得继承上一个入站的 ECH / SNI 派生状态（rf 是共享 reactive 对象）。
+  rf._echPublicDomain = d._echPublicDomain || ''
+  rf._echSniInject = d._echSniInject === true
+  rf._sniPPVersion = d._sniPPVersion === 'v1' || d._sniPPVersion === 'v2' ? d._sniPPVersion : ''
+  rf._echSniAutoPP = d._echSniAutoPP === true
   activeTab.value = 'basic'
   dlg.value = true
   loadFirewallStatus()
@@ -5221,6 +5230,12 @@ function showEdit(i) {
   rf._listenType = ib._listenType || 'tcp'
   rf._socketPath = ib._socketPath || ''
   rf._socketPerm = ib._socketPerm || '0666'
+  // ECH / SNI 派生内部字段必须逐项带回：rf 是共享 reactive 对象，漏拷会把
+  // 上一个入站的开关/公共域名残留到当前编辑框（回显错，保存还会覆盖落库值）。
+  rf._echPublicDomain = ib._echPublicDomain || ''
+  rf._echSniInject = ib._echSniInject === true
+  rf._sniPPVersion = ib._sniPPVersion === 'v1' || ib._sniPPVersion === 'v2' ? ib._sniPPVersion : ''
+  rf._echSniAutoPP = ib._echSniAutoPP === true
   rf.settings = JSON.parse(JSON.stringify(ib.settings || {}))
   rf.streamSettings = JSON.parse(JSON.stringify(ib.streamSettings || {}))
   rf.sniffing = JSON.parse(JSON.stringify(ib.sniffing || { enabled: false, destOverride: ['http', 'tls'], routeOnly: false }))

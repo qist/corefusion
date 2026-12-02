@@ -1659,6 +1659,13 @@ function startPanelUpdatePolling() {
       await refreshPanelJobs()
       if (!panelCurrentJob.value) {
         stopPanelUpdatePolling()
+        // 升级/回滚完成后必须整页重载：浏览器的 SPA 仍在跑旧 JS、旧内存数据，
+        // 不重载就会表现为「数据被记忆了、没重新加载」。index.html 带 no-cache，
+        // 重载会拿到新 hash 的前端资源。jobs 按 id DESC 返回，[0] 即最新任务。
+        if (panelJobs.value[0]?.status === 'success') {
+          window.location.reload()
+          return
+        }
         loadPanelUpdates()
       }
     } catch {

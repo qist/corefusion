@@ -124,6 +124,9 @@ func ConvertsV2Ray(buf []byte) ([]map[string]any, error) {
 			if alpn := query.Get("alpn"); alpn != "" {
 				anytls["alpn"] = strings.Split(alpn, ",")
 			}
+			if ech := query.Get("ech"); ech != "" {
+				anytls["ech-opts"] = map[string]any{"enable": true, "config": ech}
+			}
 			proxies = append(proxies, anytls)
 
 		case "hysteria2", "hy2":
@@ -771,6 +774,11 @@ func handleVShareLink(names map[string]int, u *url.URL, scheme string, proxy map
 		}
 		if pcs := query.Get("pcs"); pcs != "" {
 			proxy["fingerprint"] = pcs
+		}
+		// ECH：分享链接的 ech= 参数（base64 ECHConfigList）→ mihomo 的 ech-opts。
+		// mihomo 订阅是从分享链接转换来的，缺这步 mihomo 订阅永远不带 ECH。
+		if ech := query.Get("ech"); ech != "" {
+			proxy["ech-opts"] = map[string]any{"enable": true, "config": ech}
 		}
 	}
 	if sni := query.Get("sni"); sni != "" {

@@ -3,6 +3,7 @@ package sharelink
 import (
 	"encoding/base64"
 	"encoding/json"
+	"net/url"
 	"strings"
 	"testing"
 
@@ -437,5 +438,37 @@ func TestGenerateLinkOmitsAllowInsecure(t *testing.T) {
 	})
 	if strings.Contains(link, "allowInsecure") {
 		t.Errorf("链接不应再输出 allowInsecure: %s", link)
+	}
+}
+
+// 只填了 echServerKeys（xray tls ech 生成、没有 echConfigList）的入站，
+// 分享链接也要带上 ech= 公开配置（从 ECH KEYS 里推导）。
+func TestGenerateECHFromServerKeys(t *testing.T) {
+	const serverKeys = "ACAmi7QFv0WNK8fPKIHsWS6tNskdv7GBjogKlLBqkpDFhQBe/g0AWgAAIAAgy0KIq4o5D1IKMHHBwKkw2Fu+MJ+dY8HpKRlveTqNYy8AJAABAAEAAQACAAEAAwACAAEAAgACAAIAAwADAAEAAwACAAMAAwALZXhhbXBsZS5jb20AAA=="
+	const wantConfig = "AF7+DQBaAAAgACDLQoirijkPUgowccHAqTDYW74wn51jwekpGW95Oo1jLwAkAAEAAQABAAIAAQADAAIAAQACAAIAAgADAAMAAQADAAIAAwADAAtleGFtcGxlLmNvbQAA"
+	link := Generate(Node{
+		Tag:      "ech-test",
+		Protocol: "vless",
+		Host:     "1.2.3.4",
+		Port:     443,
+		Settings: map[string]interface{}{
+			"clients":    []interface{}{map[string]interface{}{"id": "00000000-0000-0000-0000-000000000001", "email": "a@b.c"}},
+			"encryption": "none",
+		},
+		StreamSettings: map[string]interface{}{
+			"network":  "raw",
+			"security": "tls",
+			"tlsSettings": map[string]interface{}{
+				"serverName":    "example.com",
+				"echServerKeys": serverKeys,
+			},
+		},
+	})
+	u, err := url.Parse(link)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := u.Query().Get("ech"); got != wantConfig {
+		t.Fatalf("分享链接 ech= = %q, want %q\n%s", got, wantConfig, link)
 	}
 }

@@ -4,6 +4,7 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
+	"strings"
 	"testing"
 )
 
@@ -146,5 +147,22 @@ func TestParseXHTTPExtraDownloadSettings(t *testing.T) {
 	}
 	if reuse, _ := ds["reuse-settings"].(map[string]any); reuse["max-concurrency"] != "8-16" {
 		t.Errorf("reuse-settings 映射错误: %#v", ds)
+	}
+}
+
+// 分享链接的 ech= 参数要转成 mihomo 的 ech-opts（mihomo 订阅由链接转换而来，
+// 缺这步 mihomo 订阅永远不带 ECH）。
+func TestVlessLinkECHToMihomo(t *testing.T) {
+	link := "vless://00000000-0000-0000-0000-000000000001@1.2.3.4:443?security=tls&sni=example.com&ech=AEb%2BDQBCAAAgACBNAUAMb9tfGiJwzCa0A7mmwNz1Fr5Ex6CRVNKdUEVkMgAMAAEAAQABAAIAAQADAAtleGFtcGxlLmNvbQAA#ech-test"
+	proxies, err := ConvertsV2Ray([]byte(link))
+	if err != nil || len(proxies) == 0 {
+		t.Fatalf("转换失败: %v", err)
+	}
+	opts, ok := proxies[0]["ech-opts"].(map[string]any)
+	if !ok || opts["enable"] != true {
+		t.Fatalf("ech-opts 缺失: %v", proxies[0])
+	}
+	if cfg, _ := opts["config"].(string); !strings.HasPrefix(cfg, "AEb+DQBC") {
+		t.Fatalf("ech-opts.config = %q", cfg)
 	}
 }

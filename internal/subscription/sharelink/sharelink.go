@@ -2,7 +2,10 @@ package sharelink
 
 import (
 	"encoding/base64"
+	"encoding/binary"
+	"encoding/hex"
 	"encoding/json"
+	"encoding/pem"
 	"fmt"
 	"math/rand"
 	"net/url"
@@ -79,6 +82,15 @@ func generateAnyTLSLink(n Node) string {
 	}
 	if alpn := getStringSlice(tls, "alpn"); len(alpn) > 0 {
 		params.Set("alpn", strings.Join(alpn, ","))
+	}
+	// ECH：anytls 走 TLS，ech= 与 vless/trojan 同口径（公开配置，只填了
+	// echServerKeys 的入站从密钥推导）。
+	echList := getString(tls, "echConfigList", "")
+	if echList == "" {
+		echList = ECHConfigListB64(getString(tls, "echServerKeys", ""))
+	}
+	if echList != "" {
+		params.Set("ech", echList)
 	}
 
 	// 规范里 host 与查询串之间带一个 '/'：anytls://letmein@example.com/?sni=...
@@ -1136,7 +1148,12 @@ func setSecurityParams(params url.Values, ss map[string]interface{}, security st
 		}
 		// ECH：服务端入站启用了 ECH 时把公开 ECHConfigList（base64）随链接下发，
 		// xray 系客户端读 ech= 参数，缺它客户端只会做普通 TLS 握手 → 连不上。
-		if echList := getString(tls, "echConfigList", ""); echList != "" {
+		// 只填了 echServerKeys（xray tls ech 生成）的入站从密钥里推导公开配置。
+		echList := getString(tls, "echConfigList", "")
+		if echList == "" {
+			echList = ECHConfigListB64(getString(tls, "echServerKeys", ""))
+		}
+		if echList != "" {
 			params.Set("ech", echList)
 		}
 	case "reality":
@@ -1356,4 +1373,61 @@ func serializeFinalMask(fm map[string]interface{}) string {
 	}
 	b, _ := json.Marshal(data)
 	return string(b)
+}
+
+// ECHConfigListB64 从 ECH 相关配置提取 ECHConfigList 的 base64(std)。
+// 接受 PEM（ECH CONFIGS / ECH KEYS，sing-box generate ech-keypair 的输出）与
+// 裸 base64 / hex（xray `tls ech` 的 ECH server keys）。ECH KEYS 的二进制结构
+// 与 sing-box UnmarshalECHKeys 一致：重复 { u16 私钥长度, 私钥, u16 配置长度, 配置 }；
+// Config 字段自带 u16 列表长度前缀（即 ECHConfigList 的长度），必须一起拼接。
+func ECHConfigListB64(pemText string) string {
+	rawInput := strings.TrimSpace(pemText)
+	if rawInput == "" {
+		return ""
+	}
+	input := []byte(rawInput)
+	if !strings.Contains(rawInput, "-----BEGIN") {
+		if decoded, err := base64.StdEncoding.DecodeString(rawInput); err == nil {
+			input = pem.EncodeToMemory(&pem.Block{Type: "ECH KEYS", Bytes: decoded})
+		} else if decoded, err := hex.DecodeString(rawInput); err == nil {
+			input = pem.EncodeToMemory(&pem.Block{Type: "ECH KEYS", Bytes: decoded})
+		} else {
+			return ""
+		}
+	}
+	var configList []byte
+	rest := input
+	for len(rest) > 0 {
+		var block *pem.Block
+		block, rest = pem.Decode(rest)
+		if block == nil {
+			break
+		}
+		switch block.Type {
+		case "ECH CONFIGS":
+			configList = append(configList, block.Bytes...)
+		case "ECH KEYS":
+			raw := block.Bytes
+			for len(raw) >= 2 {
+				privLen := int(binary.BigEndian.Uint16(raw[:2]))
+				if len(raw) < 2+privLen {
+					break
+				}
+				raw = raw[2+privLen:]
+				if len(raw) < 2 {
+					break
+				}
+				cfgLen := int(binary.BigEndian.Uint16(raw[:2]))
+				if len(raw) < 2+cfgLen {
+					break
+				}
+				configList = append(configList, raw[:2+cfgLen]...)
+				raw = raw[2+cfgLen:]
+			}
+		}
+	}
+	if len(configList) == 0 {
+		return ""
+	}
+	return base64.StdEncoding.EncodeToString(configList)
 }

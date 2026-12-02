@@ -1395,6 +1395,9 @@
         <!-- ========== TLS Tab - OpenVPN Server ========== -->
         <el-tab-pane v-if="rf.type === 'openvpn-server'" :label="t('singbox.protocol.endpoint.oc.tls')" name="ovpn-srv-tls">
           <el-form label-width="170px" label-position="left" size="small">
+            <el-form-item :label="t('singbox.tls.selectCert')">
+              <CertPathSelect v-model="ovpnCertId" :cert-path="rf.tls_certificate_path" :key-path="rf.tls_key_path" @select="onOvpnCertSelect" />
+            </el-form-item>
             <el-form-item :label="t('singbox.protocol.endpoint.ovpn.tlsCert')">
               <el-input v-model="rf.tls_certificate" type="textarea" :rows="3" />
             </el-form-item>
@@ -1549,6 +1552,9 @@
 
             <!-- 服务端 -->
             <template v-else>
+              <el-form-item :label="t('singbox.tls.selectCert')">
+                <CertPathSelect v-model="masqueCertId" :cert-path="rf.tls_certificate_path" :key-path="rf.tls_key_path" @select="onMasqueCertSelect" />
+              </el-form-item>
               <el-form-item :label="t('singbox.protocol.endpoint.ovpn.tlsCert')">
                 <el-input v-model="rf.tls_certificate" type="textarea" :rows="3" />
               </el-form-item>
@@ -1680,6 +1686,7 @@ import EndpointListenFields from './singbox/endpoints/EndpointListenFields.vue'
 import { prefetchFreePort, takeFreePort } from './utils/freePort'
 import { generatePassword, generatePsk } from './utils/credentials'
 import TlsCertProbe from './common/TlsCertProbe.vue'
+import CertPathSelect from './singbox/common/CertPathSelect.vue'
 
 const props = defineProps({ data: Array, serverId: Number })
 const emitFn = defineEmits(['update', 'saved'])
@@ -1948,6 +1955,29 @@ function addPeer() {
 function addOvpnUser() {
   if (!rf.users) rf.users = []
   rf.users.push({ username: '', password: generatePassword() })
+}
+
+// 端点服务端 TLS：从证书中心选择 → 回填 cert/key 路径（与入站 TLS 同口径）
+const ovpnCertId = ref('')
+const masqueCertId = ref('')
+function onOvpnCertSelect(cert) {
+  if (cert) {
+    rf.tls_certificate_path = cert.fullchain_path || cert.cert_path || ''
+    rf.tls_key_path = cert.key_path || ''
+  } else {
+    rf.tls_certificate_path = ''
+    rf.tls_key_path = ''
+  }
+}
+function onMasqueCertSelect(cert) {
+  if (cert) {
+    rf.tls_certificate_path = cert.fullchain_path || cert.cert_path || ''
+    rf.tls_key_path = cert.key_path || ''
+    if (cert.domain && !rf.tls_server_name) rf.tls_server_name = cert.domain
+  } else {
+    rf.tls_certificate_path = ''
+    rf.tls_key_path = ''
+  }
 }
 
 function addOvpnServer() {

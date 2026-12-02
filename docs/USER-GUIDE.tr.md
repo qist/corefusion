@@ -881,8 +881,10 @@ istek asla bu konuma ulaşmaz; abonelik hâlâ indirilir ancak düğüm bağlanm
 
 ### 6.3.2 SNI tabanlı yönlendirme (nginx ve Caddy)
 
-Ön TLS katmanı `:443` üzerindeki bağlantıları ClientHello SNI'sına göre böler: protokol merkezindeki REALITY
-girişleri kuralları otomatik türetir, kurallar «Proxy yönetimi → SNI» altında elle de yazılabilir. İki proxy de alan adına göre
+Ön TLS katmanı `:443` üzerindeki bağlantıları ClientHello SNI'sına göre böler: REALITY girişleri kuralları yalnızca
+«SNI'ye otomatik ekle» etkinleştirildikten sonra, normal TLS girişleri ise «443 SNI yönlendirmesine otomatik ekle»
+etkinleştirildikten sonra türetir (kapalı veya ayarlanmamış olduğunda hiçbir şey türetilmez; UDP tabanlı protokoller asla
+türetmez ve anahtarı göstermez), kurallar «Proxy yönetimi → SNI» altında elle de yazılabilir. İki proxy de alan adına göre
 böler; fark PROXY protocol kapsamındadır.
 
 | | nginx (stream) | Caddy (layer4) |
@@ -1072,7 +1074,10 @@ Proxy yönetimi, Caddy veya Nginx ters proxy'yi yapılandırır.
 - **subscription_forward**: abonelik yönlendirme kuralı
 - **SNI yönlendirme**: gelen bir TLS / REALITY kullandığında ve istemciler her zaman 443'e bağlandığında, panel aşağıdakileri türetir:
  ClientHello SNI'den 443 TCP yönlendirme kuralları (hem xray `streamSettings` hem de sing-box `tls.reality`);
- ön proxy yalnızca TCP'yi iletir ve TLS hala çekirdek içinde sonlandırılır
+ ön proxy yalnızca TCP'yi iletir ve TLS hala çekirdek içinde sonlandırılır. Türetme yalnızca gelen düzenleyicideki açık
+ anahtarı izler (REALITY: «SNI'ye otomatik ekle»; TLS: «443 SNI yönlendirmesine otomatik ekle» — ECH olmadan da
+ kullanılabilir); kapalı veya ayarlanmamış olduğunda hiçbir şey türetilmez ve UDP tabanlı protokoller
+ (hysteria/hysteria2/tuic/wireguard) asla türetmez ve anahtarı göstermez
 
 ---
 

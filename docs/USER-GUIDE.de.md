@@ -881,9 +881,11 @@ Füllen Sie **Reverse-Proxy-Pfad** unter „Zugriffsdomäne → Vorderseite TLS�
 
 ### 6.3.2 SNI-basiertes Routing (nginx vs. Caddy)
 
-Die vordere TLS-Schicht teilt Verbindungen auf `:443` anhand des ClientHello-SNI auf: REALITY-Eingänge im
-Protokollzentrum leiten Regeln automatisch ab, Regeln können auch manuell unter „Proxy-Verwaltung → SNI“ angelegt werden.
-Beide Proxys können nach Domäne aufteilen; der Unterschied liegt im Geltungsbereich des PROXY-Protokolls.
+Die vordere TLS-Schicht teilt Verbindungen auf `:443` anhand des ClientHello-SNI auf: REALITY-Eingänge leiten Regeln erst nach
+Aktivieren von „Automatisch zu SNI hinzufügen“ ab, normale TLS-Eingänge erst nach „Automatisch zur 443-SNI-Weiterleitung hinzufügen“
+(aus oder nicht gesetzt bedeutet: nichts wird abgeleitet; UDP-basierte Protokolle leiten nie ab und zeigen den Schalter nicht).
+Regeln können auch manuell unter „Proxy-Verwaltung → SNI“ angelegt werden. Beide Proxys können nach Domäne aufteilen; der
+Unterschied liegt im Geltungsbereich des PROXY-Protokolls.
 
 | | nginx (stream) | Caddy (layer4) |
 |---|---|---|
@@ -1072,7 +1074,10 @@ Die Proxy-Verwaltung konfiguriert den Reverse-Proxy Caddy oder Nginx.
 - **subscription_forward**: Abonnementweiterleitungsregel
 - **SNI-Routing**: Wenn ein eingehender Anruf TLS/REALITY verwendet und Clients sich immer über 443 verbinden, leitet das Panel ab
  443 TCP Routing-Regeln vom ClientHello SNI (sowohl xray `streamSettings` als auch sing-box `tls.reality`);
- Der Front-Proxy leitet nur TCP weiter und TLS wird weiterhin im Kern terminiert
+ Der Front-Proxy leitet nur TCP weiter und TLS wird weiterhin im Kern terminiert. Die Ableitung folgt nur dem expliziten
+ Schalter pro Eingang (REALITY: „Automatisch zu SNI hinzufügen“; TLS: „Automatisch zur 443-SNI-Weiterleitung hinzufügen“,
+ auch ohne ECH verfügbar); aus oder nicht gesetzt bedeutet, dass nichts abgeleitet wird, und UDP-basierte Protokolle
+ (hysteria/hysteria2/tuic/wireguard) leiten nie ab und zeigen den Schalter nicht
 
 ---
 

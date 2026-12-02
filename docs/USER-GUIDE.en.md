@@ -912,9 +912,10 @@ Fill **Reverse proxy path** under “Access domain → Front TLS”:
 
 ### 6.3.2 SNI-based routing (nginx vs Caddy)
 
-The front TLS layer splits connections on `:443` by the ClientHello SNI: REALITY inbounds under the protocol center derive rules
-automatically, and rules can also be written by hand under “Proxy management → SNI”. Both proxies can split by domain; the
-difference is the scope of PROXY protocol.
+The front TLS layer splits connections on `:443` by the ClientHello SNI: REALITY inbounds derive rules only after enabling
+“Auto-add to SNI”, and plain TLS inbounds only after enabling “Auto-add to 443 SNI routing” (disabled or unset means nothing is
+derived; UDP-based protocols never derive and hide the switch), and rules can also be written by hand under “Proxy management → SNI”.
+Both proxies can split by domain; the difference is the scope of PROXY protocol.
 
 | | nginx (stream) | Caddy (layer4) |
 |---|---|---|
@@ -1103,7 +1104,10 @@ Proxy management configures the Caddy or Nginx reverse proxy.
 - **subscription_forward**: subscription forwarding rule
 - **SNI routing**: when an inbound uses TLS / REALITY and clients always connect on 443, the panel derives
   443 TCP routing rules from the ClientHello SNI (both xray `streamSettings` and sing-box `tls.reality`);
-  the front proxy only forwards TCP and TLS is still terminated inside the core
+  the front proxy only forwards TCP and TLS is still terminated inside the core. Derivation follows only the explicit
+  per-inbound switch (REALITY: “Auto-add to SNI”; TLS: “Auto-add to 443 SNI routing”, available even without ECH);
+  disabled or unset means nothing is derived, and UDP-based protocols (hysteria/hysteria2/tuic/wireguard) never
+  derive and hide the switch
 
 ---
 

@@ -881,9 +881,10 @@ yêu cầu không bao giờ đến được vị trí đó — đăng ký vẫn 
 
 ### 6.3.2 Định tuyến dựa trên SNI (nginx so với Caddy)
 
-Lớp TLS phía trước chia kết nối trên `:443` theo SNI trong ClientHello: các inbound REALITY trong trung tâm
-giao thức tự sinh quy tắc, và cũng có thể viết tay trong «Quản lý proxy → SNI». Cả hai proxy đều chia theo tên miền; khác
-biệt nằm ở phạm vi của PROXY protocol.
+Lớp TLS phía trước chia kết nối trên `:443` theo SNI trong ClientHello: các inbound REALITY chỉ sinh quy tắc sau khi bật
+«Tự động thêm vào SNI», và inbound TLS thông thường sau khi bật «Tự động thêm vào định tuyến SNI 443» (khi tắt hoặc chưa đặt,
+không sinh quy tắc nào; các giao thức dựa trên UDP không bao giờ suy xuất và ẩn công tắc), và cũng có thể viết tay trong
+«Quản lý proxy → SNI». Cả hai proxy đều chia theo tên miền; khác biệt nằm ở phạm vi của PROXY protocol.
 
 | | nginx (stream) | Caddy (layer4) |
 |---|---|---|
@@ -1071,7 +1072,10 @@ Quản lý proxy định cấu hình proxy ngược Caddy hoặc Nginx.
 - **subscription_forward**: quy tắc chuyển tiếp đăng ký
 - **Định tuyến SNI**: khi một người đến sử dụng TLS / REALITY và các máy khách luôn kết nối trên 443, bảng điều khiển sẽ xuất phát
  443 quy tắc định tuyến TCP từ ClientHello SNI (cả xray `streamSettings` và sing-box `tls.reality`);
- proxy phía trước chỉ chuyển tiếp TCP và TLS vẫn bị chấm dứt bên trong lõi
+ proxy phía trước chỉ chuyển tiếp TCP và TLS vẫn bị chấm dứt bên trong lõi. Việc suy xuất chỉ tuân theo công tắc tường minh
+ trong trình chỉnh sửa inbound (REALITY: «Tự động thêm vào SNI»; TLS: «Tự động thêm vào định tuyến SNI 443» — khả dụng
+ ngay cả khi không có ECH); khi tắt hoặc chưa đặt, không suy xuất gì cả, và các giao thức dựa trên UDP
+ (hysteria/hysteria2/tuic/wireguard) không bao giờ suy xuất và ẩn công tắc
 
 ---
 

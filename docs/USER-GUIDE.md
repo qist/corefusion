@@ -898,7 +898,8 @@ cd /opt/corefusion
 
 ### 6.3.2 SNI 按域名分流（nginx / Caddy 差异）
 
-前置 TLS 在 `:443` 上按 ClientHello 的 SNI 把连接分给不同后端：协议中心里的 REALITY 入站会自动派生规则，
+前置 TLS 在 `:443` 上按 ClientHello 的 SNI 把连接分给不同后端：协议中心里的 REALITY 入站开启「自动添加到 SNI」、
+普通 TLS 入站开启「自动加入 443 SNI 分流」后才会派生规则（关闭或未开启都不派生；UDP 承载协议不派生也不显示开关），
 也可以在「代理管理 → SNI」里手写。两家代理都能按域名分流，差别在 PROXY protocol 的作用域。
 
 | | nginx (stream) | Caddy (layer4) |
@@ -1079,7 +1080,9 @@ cd /opt/corefusion
 - **portal_forward**：门户转发规则
 - **subscription_forward**：订阅转发规则
 - **SNI 分流**：入站为 TLS / REALITY 且客户端统一走 443 时，面板按 ClientHello 的 SNI 派生 443 TCP 分流规则
-  （xray 的 `streamSettings` 与 sing-box 的 `tls.reality` 都会识别），前置代理只做 TCP 转发，TLS 仍在核心内终结
+  （xray 的 `streamSettings` 与 sing-box 的 `tls.reality` 都会识别），前置代理只做 TCP 转发，TLS 仍在核心内终结。
+  派生只认入站编辑器里的显式开关（REALITY：「自动添加到 SNI」；TLS：「自动加入 443 SNI 分流」，没配 ECH 也可开启）；
+  关闭或未开启都不派生，UDP 承载协议（hysteria/hysteria2/tuic/wireguard）不派生也不显示开关
 
 ---
 

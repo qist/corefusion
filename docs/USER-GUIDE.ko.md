@@ -881,9 +881,10 @@ cd /opt/corefusion
 
 ### 6.3.2 SNI 기반 라우팅(nginx vs Caddy)
 
-프런트 TLS는 `:443`에서 ClientHello의 SNI로 연결을 분배합니다. 프로토콜 센터의 REALITY 인바운드는 규칙을
-자동 생성하며, 「프록시 관리 → SNI」에서 직접 작성할 수도 있습니다. 두 프록시 모두 도메인 단위 분배가 가능하지만
-PROXY protocol의 적용 범위가 다릅니다.
+프런트 TLS는 `:443`에서 ClientHello의 SNI로 연결을 분배합니다. 프로토콜 센터의 REALITY 인바운드는 「SNI에 자동 추가」를,
+일반 TLS 인바운드는 「443 SNI 라우팅에 자동 추가」를 활성화한 경우에만 규칙이 생성됩니다(비활성화 또는 미설정 시 생성되지 않으며,
+UDP 기반 프로토콜은 생성되지 않고 스위치도 표시되지 않습니다). 「프록시 관리 → SNI」에서 직접 작성할 수도 있습니다.
+두 프록시 모두 도메인 단위 분배가 가능하지만 PROXY protocol의 적용 범위가 다릅니다.
 
 | | nginx (stream) | Caddy (layer4) |
 |---|---|---|
@@ -1072,7 +1073,9 @@ rule 파일과 **Rules**가 일치 조건과 아웃바운드를 결정합니다.
 - **subscription_forward**: 구독 전달 규칙
 - **SNI 라우팅**: 인바운드가 TLS / REALITY를 사용하고 클라이언트가 항상 443에 연결하는 경우 패널은 다음을 파생합니다.
  ClientHello SNI(xray `streamSettings` 및 sing-box `tls.reality` 모두)의 443 TCP 라우팅 규칙;
- 전면 프록시는 TCP만 전달하고 TLS는 여전히 코어 내부에서 종료됩니다.
+ 전면 프록시는 TCP만 전달하고 TLS는 여전히 코어 내부에서 종료됩니다. 파생은 입장 편집기의 명시적 스위치만 따릅니다
+ (REALITY: 「SNI에 자동 추가」, TLS: 「443 SNI 라우팅에 자동 추가」— ECH 미설정 시에도 사용 가능). 비활성화 또는
+ 미설정 시 파생되지 않으며, UDP 기반 프로토콜(hysteria/hysteria2/tuic/wireguard)은 파생되지 않고 스위치도 표시되지 않습니다.
 
 ---
 

@@ -881,9 +881,11 @@ Isi **Jalur proxy terbalik** di bawah “Akses domain → Front TLS”:
 
 ### 6.3.2 Perutean berbasis SNI (nginx vs Caddy)
 
-Lapisan TLS depan membagi koneksi pada `:443` berdasarkan SNI ClientHello: inbound REALITY di pusat protokol
-menurunkan aturan secara otomatis, dan aturan juga bisa ditulis manual di «Manajemen proxy → SNI». Kedua proxy dapat membagi
-berdasarkan domain; bedanya ada pada cakupan PROXY protocol.
+Lapisan TLS depan membagi koneksi pada `:443` berdasarkan SNI ClientHello: inbound REALITY menurunkan aturan hanya setelah
+mengaktifkan «Tambah otomatis ke SNI», dan inbound TLS biasa setelah «Tambah otomatis ke perutean SNI 443» (mati atau tidak
+diatur berarti tidak ada yang diturunkan; protokol berbasis UDP tidak pernah menurunkan dan menyembunyikan sakelar), dan aturan
+juga bisa ditulis manual di «Manajemen proxy → SNI». Kedua proxy dapat membagi berdasarkan domain; bedanya ada pada cakupan
+PROXY protocol.
 
 | | nginx (stream) | Caddy (layer4) |
 |---|---|---|
@@ -1072,7 +1074,10 @@ Manajemen proksi mengonfigurasi proksi terbalik Caddy atau Nginx.
 - **subscription_forward**: aturan penerusan langganan
 - **Perutean SNI**: ketika masuk menggunakan TLS / REALITY dan klien selalu terhubung pada 443, panel akan diturunkan
  443 aturan perutean TCP dari ClientHello SNI (baik xray `streamSettings` dan sing-box `tls.reality`);
- proxy depan hanya meneruskan TCP dan TLS masih diakhiri di dalam inti
+ proxy depan hanya meneruskan TCP dan TLS masih diakhiri di dalam inti. Penurunan hanya mengikuti sakelar eksplisit di
+ editor inbound (REALITY: «Tambah otomatis ke SNI»; TLS: «Tambah otomatis ke perutean SNI 443», tersedia bahkan tanpa
+ ECH); mati atau tidak diatur berarti tidak ada yang diturunkan, dan protokol berbasis UDP (hysteria/hysteria2/tuic/wireguard)
+ tidak pernah diturunkan dan menyembunyikan sakelar
 
 ---
 

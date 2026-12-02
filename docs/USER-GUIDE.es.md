@@ -881,9 +881,11 @@ Complete **Ruta de proxy inverso** en “Dominio de acceso → Frontal TLS”:
 
 ### 6.3.2 Enrutamiento basado en SNI (nginx vs Caddy)
 
-La capa TLS frontal divide las conexiones en `:443` según el SNI del ClientHello: las entradas REALITY del centro de
-protocolos derivan reglas automáticamente y también se pueden escribir a mano en «Gestión de proxy → SNI». Ambos proxys pueden
-dividir por dominio; la diferencia está en el alcance de PROXY protocol.
+La capa TLS frontal divide las conexiones en `:443` según el SNI del ClientHello: las entradas REALITY derivan reglas solo tras
+activar «Añadir automáticamente a SNI», y las entradas TLS normales tras activar «Añadir automáticamente al enrutamiento SNI 443»
+(apagado o sin establecer, no se deriva nada; los protocolos basados en UDP nunca derivan ni muestran el interruptor), y también se
+pueden escribir a mano en «Gestión de proxy → SNI». Ambos proxys pueden dividir por dominio; la diferencia está en el alcance de
+PROXY protocol.
 
 | | nginx (stream) | Caddy (layer4) |
 |---|---|---|
@@ -1072,7 +1074,10 @@ La administración de proxy configura el proxy inverso Caddy o Nginx.
 - **subscription_forward**: regla de reenvío de suscripción
 - **Enrutamiento SNI**: cuando un entrante usa TLS / REALITY y los clientes siempre se conectan en 443, el panel deriva
  443 reglas de enrutamiento TCP de ClientHello SNI (tanto xray `streamSettings` como sing-box `tls.reality`);
- el proxy frontal solo reenvía TCP y TLS todavía termina dentro del núcleo
+ el proxy frontal solo reenvía TCP y TLS todavía termina dentro del núcleo. La derivación sigue solo el interruptor
+ explícito del editor de entradas (REALITY: «Añadir automáticamente a SNI»; TLS: «Añadir automáticamente al enrutamiento
+ SNI 443», disponible incluso sin ECH); apagado o sin establecer, no se deriva nada, y los protocolos basados en UDP
+ (hysteria/hysteria2/tuic/wireguard) nunca derivan ni muestran el interruptor
 
 ---
 

@@ -881,8 +881,9 @@ cd /opt/corefusion
 
 ### 6.3.2 SNI ベースのルーティング (nginx と Caddy)
 
-前置 TLS は `:443` 上で ClientHello の SNI ごとに接続を振り分けます。プロトコルセンターの REALITY 入站は
-ルールを自動生成し、「プロキシ管理 → SNI」で手動追加もできます。どちらのプロキシもドメイン単位で振り分けられますが、
+前置 TLS は `:443` 上で ClientHello の SNI ごとに接続を振り分けます。プロトコルセンターの REALITY 入站は「SNI へ自動追加」を、
+通常 TLS 入站は「443 SNI 振り分けへ自動追加」を有効化した場合にのみルールが生成され（無効または未設定の場合は何も生成されず、
+UDP ベースのプロトコルは生成されずスイッチも表示されません）、「プロキシ管理 → SNI」で手動追加もできます。どちらのプロキシもドメイン単位で振り分けられますが、
 PROXY protocol の適用範囲が異なります。
 
 | | nginx (stream) | Caddy (layer4) |
@@ -1072,7 +1073,9 @@ PROXY protocol の適用範囲が異なります。
 - **subscription_forward**: サブスクリプション転送ルール
 - **SNI ルーティング**: インバウンドが TLS / REALITY を使用し、クライアントが常に 443 で接続する場合、パネルは次のようになります。
  443 ClientHello SNI からの TCP ルーティング ルール (xray `streamSettings` と sing-box `tls.reality` の両方)。
- フロント プロキシは TCP のみを転送し、TLS は依然としてコア内で終端されます。
+ フロント プロキシは TCP のみを転送し、TLS は依然としてコア内で終端されます。派生は入站エディターの明示的なスイッチのみに
+ 従います（REALITY：「SNI へ自動追加」、TLS：「443 SNI 振り分けへ自動追加」— ECH 未設定でも有効化可能）。無効または
+ 未設定の場合は何も派生されず、UDP ベースのプロトコル（hysteria/hysteria2/tuic/wireguard）は派生されずスイッチも表示されません。
 
 ---
 

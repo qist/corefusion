@@ -881,9 +881,11 @@ Remplissez **Chemin du proxy inverse** sous « Domaine d'accès → Front TLS »
 
 ### 6.3.2 Routage basé sur SNI (nginx vs Caddy)
 
-La couche TLS frontale répartit les connexions sur `:443` selon le SNI du ClientHello : les entrées REALITY du centre
-de protocoles dérivent automatiquement les règles, et des règles peuvent aussi être écrites à la main dans « Gestion du proxy →
-SNI ». Les deux proxys savent répartir par domaine ; la différence tient à la portée du PROXY protocol.
+La couche TLS frontale répartit les connexions sur `:443` selon le SNI du ClientHello : les entrées REALITY ne dérivent des règles
+qu'après activation de « Ajout automatique à SNI », et les entrées TLS normales qu'après « Ajout automatique au routage SNI 443 »
+(désactivé ou non défini, rien n'est dérivé ; les protocoles basés sur UDP ne dérivent jamais et masquent le commutateur), et des
+règles peuvent aussi être écrites à la main dans « Gestion du proxy → SNI ». Les deux proxys savent répartir par domaine ; la
+différence tient à la portée du PROXY protocol.
 
 | | nginx (stream) | Caddy (layer4) |
 |---|---|---|
@@ -1072,7 +1074,10 @@ La gestion du proxy configure le proxy inverse Caddy ou Nginx.
 - **subscription_forward** : règle de transfert d'abonnement
 - **Routage SNI** : lorsqu'un entrant utilise TLS / REALITY et que les clients se connectent toujours sur 443, le panneau dérive
  443 règles de routage TCP de ClientHello SNI (à la fois xray `streamSettings` et sing-box `tls.reality`) ;
- le proxy frontal ne transmet que TCP et TLS se termine toujours à l'intérieur du noyau
+ le proxy frontal ne transmet que TCP et TLS se termine toujours à l'intérieur du noyau. La dérivation ne suit que le
+ commutateur explicite de l'éditeur d'entrées (REALITY : « Ajout automatique à SNI » ; TLS : « Ajout automatique au routage
+ SNI 443 », disponible même sans ECH) ; désactivé ou non défini, rien n'est dérivé, et les protocoles basés sur UDP
+ (hysteria/hysteria2/tuic/wireguard) ne dérivent jamais et masquent le commutateur
 
 ---
 

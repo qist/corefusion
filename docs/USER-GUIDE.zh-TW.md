@@ -906,7 +906,8 @@ cd /opt/corefusion
 
 ### 6.3.2 基於 SNI 的路由（nginx 與 Caddy）
 
-前端 TLS 在 `:443` 上依 ClientHello 的 SNI 將連線分給不同後端：協定中心裡的 REALITY 入站會自動衍生規則，
+前端 TLS 在 `:443` 上依 ClientHello 的 SNI 將連線分給不同後端：協定中心裡的 REALITY 入站開啟「自動加入 SNI」、
+普通 TLS 入站開啟「自動加入 443 SNI 分流」後才會衍生規則（關閉或未開啟都不衍生；UDP 承載協定不衍生也不顯示開關），
 也可以在「代理程式管理 → SNI」手動撰寫。兩個代理都能依網域分流，差別在 PROXY protocol 的作用範圍。
 
 | | nginx (stream) | Caddy (layer4) |
@@ -1093,7 +1094,9 @@ cd /opt/corefusion
 - **subscription_forward**：訂閱轉送規則
 - **SNI 路由**：當入站使用 TLS / REALITY 並且客戶端始終在 443 上連接時，面板派生
  443 TCP來自ClientHello SNI的路由規則（xray `streamSettings`和sing-box `tls.reality`）；
- 前端代理僅轉發TCP，TLS仍在核心內部終止
+ 前端代理僅轉發TCP，TLS仍在核心內部終止。衍生只認入站編輯器裡的顯式開關（REALITY：「自動加入 SNI」；
+ TLS：「自動加入 443 SNI 分流」，未配 ECH 也可開啟）；關閉或未開啟都不衍生，
+ UDP 承載協定（hysteria/hysteria2/tuic/wireguard）不衍生也不顯示開關
 
 ---
 

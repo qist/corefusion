@@ -6197,6 +6197,7 @@ export default {
       "realityNotSupported": "Giao thức hiện tại không hỗ trợ chế độ Reality",
       "maxTimeDiffPlaceholder": "7m",
       "keypairGenerated": "Đã tạo cặp khóa Reality",
+      "echKeypairGenerated": "Đã tạo cặp khóa ECH",
       "generateFailed": "Tạo thất bại: {msg}",
       "selectCert": "Chọn chứng chỉ",
       "selectCertPlaceholder": "Chọn từ trung tâm chứng chỉ",

@@ -698,7 +698,7 @@ async function generateEchKeypair() {
     props.model._tlsEchConfigPublic = data?.echConfig || ''
     props.model._tlsEchEnabled = true
     emit()
-    ElMessage.success(t('singbox.tls.keypairGenerated'))
+    ElMessage.success(t('singbox.tls.echKeypairGenerated'))
   } catch { /* client 拦截器已提示错误 */ }
 }
 

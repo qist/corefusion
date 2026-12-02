@@ -6197,6 +6197,7 @@ export default {
       "realityNotSupported": "現在のプロトコルはRealityモードに対応していません",
       "maxTimeDiffPlaceholder": "7m",
       "keypairGenerated": "Reality鍵ペアを生成しました",
+      "echKeypairGenerated": "ECH キーペアを生成しました",
       "generateFailed": "生成に失敗しました: {msg}",
       "selectCert": "証明書を選択",
       "selectCertPlaceholder": "証明書センターから選択",

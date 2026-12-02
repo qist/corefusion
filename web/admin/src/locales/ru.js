@@ -6197,6 +6197,7 @@ export default {
       "realityNotSupported": "Текущий протокол не поддерживает режим Reality",
       "maxTimeDiffPlaceholder": "7 мин",
       "keypairGenerated": "Пара ключей Reality создана",
+      "echKeypairGenerated": "Пара ключей ECH создана",
       "generateFailed": "Ошибка генерации: {msg}",
       "selectCert": "Выбрать сертификат",
       "selectCertPlaceholder": "Выбрать из центра сертификатов",

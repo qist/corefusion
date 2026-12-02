@@ -6197,6 +6197,7 @@ export default {
       "realityNotSupported": "پروتکل فعلی از حالت Reality پشتیبانی نمی‌کند",
       "maxTimeDiffPlaceholder": "7m",
       "keypairGenerated": "جفت‌کلید Reality تولید شد",
+      "echKeypairGenerated": "جفتکلید ECH تولید شد",
       "generateFailed": "خطا در تولید: {msg}",
       "selectCert": "انتخاب گواهی",
       "selectCertPlaceholder": "انتخاب از مرکز گواهی",

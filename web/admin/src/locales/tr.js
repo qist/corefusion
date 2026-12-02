@@ -6197,6 +6197,7 @@ export default {
       "realityNotSupported": "Geçerli protokol Reality modunu desteklemiyor",
       "maxTimeDiffPlaceholder": "7m",
       "keypairGenerated": "Reality anahtar çifti oluşturuldu",
+      "echKeypairGenerated": "ECH anahtar çifti oluşturuldu",
       "generateFailed": "Oluşturma başarısız: {msg}",
       "selectCert": "Sertifika seç",
       "selectCertPlaceholder": "Sertifika merkezinden seç",

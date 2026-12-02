@@ -6197,6 +6197,7 @@ export default {
       "realityNotSupported": "โปรโตคอลปัจจุบันไม่รองรับโหมด Reality",
       "maxTimeDiffPlaceholder": "7m",
       "keypairGenerated": "สร้างคู่กุญแจ Reality แล้ว",
+      "echKeypairGenerated": "สร้างคู่กุญแจ ECH แล้ว",
       "generateFailed": "สร้างไม่สำเร็จ: {msg}",
       "selectCert": "เลือกใบรับรอง",
       "selectCertPlaceholder": "เลือกจากศูนย์ใบรับรอง",

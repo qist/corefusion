@@ -6197,6 +6197,7 @@ export default {
       "realityNotSupported": "البروتوكول الحالي لا يدعم وضع Reality",
       "maxTimeDiffPlaceholder": "7m",
       "keypairGenerated": "تم توليد زوج مفاتيح Reality",
+      "echKeypairGenerated": "تم توليد زوج مفاتيح ECH",
       "generateFailed": "فشل التوليد: {msg}",
       "selectCert": "اختيار شهادة",
       "selectCertPlaceholder": "اختيار من مركز الشهادات",

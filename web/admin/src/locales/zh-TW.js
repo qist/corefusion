@@ -6197,6 +6197,7 @@ export default {
       "realityNotSupported": "目前協定不支援 Reality 模式",
       "maxTimeDiffPlaceholder": "7m",
       "keypairGenerated": "Reality 金鑰對已產生",
+      "echKeypairGenerated": "ECH 金鑰對已產生",
       "generateFailed": "產生失敗：{msg}",
       "selectCert": "選擇憑證",
       "selectCertPlaceholder": "從憑證中心選擇",

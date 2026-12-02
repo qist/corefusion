@@ -6197,6 +6197,7 @@ export default {
       "realityNotSupported": "현재 프로토콜에서는 Reality 모드를 지원하지 않습니다",
       "maxTimeDiffPlaceholder": "7분",
       "keypairGenerated": "Reality 키 쌍이 생성되었습니다",
+      "echKeypairGenerated": "ECH 키 쌍이 생성되었습니다",
       "generateFailed": "생성 실패: {msg}",
       "selectCert": "인증서 선택",
       "selectCertPlaceholder": "인증서 센터에서 선택",

@@ -6197,6 +6197,7 @@ export default {
       "realityNotSupported": "Le protocole actuel ne prend pas en charge le mode Reality",
       "maxTimeDiffPlaceholder": "7m",
       "keypairGenerated": "Paire de clés Reality générée",
+      "echKeypairGenerated": "Paire de clés ECH générée",
       "generateFailed": "Échec de la génération : {msg}",
       "selectCert": "Sélectionner un certificat",
       "selectCertPlaceholder": "Choisir depuis le centre de certificats",

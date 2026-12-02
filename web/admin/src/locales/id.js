@@ -6197,6 +6197,7 @@ export default {
       "realityNotSupported": "Protokol saat ini tidak mendukung mode Reality",
       "maxTimeDiffPlaceholder": "7 mnt",
       "keypairGenerated": "Pasangan kunci Reality telah dibuat",
+      "echKeypairGenerated": "Pasangan kunci ECH dibuat",
       "generateFailed": "Gagal membuat: {msg}",
       "selectCert": "Pilih sertifikat",
       "selectCertPlaceholder": "Pilih dari pusat sertifikat",

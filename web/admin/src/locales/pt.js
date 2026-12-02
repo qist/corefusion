@@ -1682,7 +1682,7 @@ export default {
       "sniPPVersionHint": "Versão do protocolo PROXY enviada ao backend deste inbound: v1 ou v2. Sem escolha, vale o comportamento anterior (acceptProxyProtocol marcado envia v1). Backends sing-box não suportam o protocolo PROXY e permanecem desligados.",
       "echSniNeedProxyProtocol": "Atenção: o frontend 443 envia um cabeçalho PROXY; acceptProxyProtocol deve ser ativado no sockopt abaixo ou o handshake do xray falha. Ao ativar esta chave, ele é ativado automaticamente.",
       "echSniInject": "Adicionar automaticamente ao roteamento SNI 443",
-      "echSniInjectHint": "Ao ativar, o domínio público ECH é adicionado automaticamente ao roteamento SNI da 443 (nginx e Caddy). Mantenha desligado para inbounds acessados diretamente pelos clientes.",
+      "echSniInjectHint": "O roteamento SNI da 443 segue apenas este interruptor explícito: ao ativar, o SNI real do inbound é gravado no roteamento SNI da 443 (nginx e Caddy), e o domínio público ECH configurado também é incluído; desligado ou não definido, nada é adicionado. Mantenha desligado para inbounds acessados diretamente pelos clientes.",
       "verifyClientCert": "Verificar certificado do cliente",
       "verifyClientCertHint": "Exigir certificado do cliente (mTLS)",
       "caCertSource": "Origem do certificado CA",
@@ -6235,7 +6235,7 @@ export default {
 
       "echPublicDomainHint": "Gravado na config ECH como public_name ao gerar o par de chaves. Se diferir do SNI real, clientes com ECH o apresentam como SNI externo em texto claro (o domínio real fica cifrado) e é adicionado automaticamente ao roteamento SNI da 443.",
       "echSniInject": "Adicionar automaticamente ao roteamento SNI 443",
-      "echSniInjectHint": "Ao ativar, o domínio público ECH é adicionado automaticamente ao roteamento SNI da 443 (nginx e Caddy). Mantenha desligado para inbounds acessados diretamente pelos clientes.",
+      "echSniInjectHint": "O roteamento SNI da 443 segue apenas este interruptor explícito: ao ativar, o SNI real do inbound é gravado no roteamento SNI da 443 (nginx e Caddy), e o domínio público ECH configurado também é incluído; desligado ou não definido, nada é adicionado. Mantenha desligado para inbounds acessados diretamente pelos clientes.",
       "echNeedServerName": "Informe o Server Name antes de gerar o par de chaves",
       "echKeyPath": "Caminho da chave ECH",
       "handshakeDetour": "Detour do handshake",

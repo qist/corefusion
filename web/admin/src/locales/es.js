@@ -1682,7 +1682,7 @@ export default {
       "sniPPVersionHint": "Versión del protocolo PROXY enviada al backend de este inbound: v1 o v2. Sin elección se aplica el comportamiento anterior (acceptProxyProtocol marcado envía v1). Los backends sing-box no soportan el protocolo PROXY y permanecen apagados.",
       "echSniNeedProxyProtocol": "Atención: el frontal 443 envía una cabecera PROXY; hay que activar acceptProxyProtocol en sockopt abajo o el handshake de xray falla. Al activar este interruptor se activa automáticamente.",
       "echSniInject": "Añadir automáticamente al enrutamiento SNI 443",
-      "echSniInjectHint": "Al activarlo, el dominio público ECH se añade automáticamente al enrutamiento SNI del 443 (nginx y Caddy). Mantenlo apagado para inbounds a los que los clientes acceden directamente.",
+      "echSniInjectHint": "El enrutamiento SNI del 443 solo sigue este interruptor explícito: al activarlo, el SNI real del inbound se escribe en el enrutamiento SNI del 443 (nginx y Caddy), y el dominio público ECH configurado también se incluye; apagado o sin establecer, no se añade nada. Mantenlo apagado para inbounds a los que los clientes acceden directamente.",
       "verifyClientCert": "Verificar certificado del cliente",
       "verifyClientCertHint": "Requerir que el cliente presente un certificado (mTLS)",
       "caCertSource": "Origen del certificado de CA",
@@ -6235,7 +6235,7 @@ export default {
 
       "echPublicDomainHint": "Se escribe en la config ECH como public_name al generar el par de claves. Si difiere del SNI real, los clientes con ECH lo presentan como SNI exterior en claro (el dominio real queda cifrado) y se añade automáticamente al enrutamiento SNI del 443.",
       "echSniInject": "Añadir automáticamente al enrutamiento SNI 443",
-      "echSniInjectHint": "Al activarlo, el dominio público ECH se añade automáticamente al enrutamiento SNI del 443 (nginx y Caddy). Mantenlo apagado para inbounds a los que los clientes acceden directamente.",
+      "echSniInjectHint": "El enrutamiento SNI del 443 solo sigue este interruptor explícito: al activarlo, el SNI real del inbound se escribe en el enrutamiento SNI del 443 (nginx y Caddy), y el dominio público ECH configurado también se incluye; apagado o sin establecer, no se añade nada. Mantenlo apagado para inbounds a los que los clientes acceden directamente.",
       "echNeedServerName": "Indique Server Name antes de generar el par de claves",
       "echKeyPath": "Ruta de la clave ECH",
       "handshakeDetour": "Detour del handshake",

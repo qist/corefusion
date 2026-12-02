@@ -1682,7 +1682,7 @@ export default {
       "sniPPVersionHint": "Versi protokol PROXY yang dikirim ke backend inbound ini: v1 atau v2. Bila tidak dipilih, perilaku lama berlaku (acceptProxyProtocol dicentang mengirim v1). Backend sing-box tidak mendukung protokol PROXY dan selalu mati.",
       "echSniNeedProxyProtocol": "Perhatian: frontend 443 mengirim header PROXY; acceptProxyProtocol di sockopt bawah harus aktif atau handshake xray gagal. Mengaktifkan sakelar ini akan mengaktifkannya otomatis.",
       "echSniInject": "Tambah otomatis ke perutean SNI 443",
-      "echSniInjectHint": "Saat diaktifkan, domain publik ECH otomatis ditambahkan ke perutean SNI 443 (nginx maupun Caddy). Biarkan mati untuk inbound yang diakses klien secara langsung.",
+      "echSniInjectHint": "Perutean SNI 443 hanya mengikuti sakelar eksplisit ini: saat diaktifkan, SNI asli inbound ditulis ke perutean SNI 443 (nginx maupun Caddy), dan domain publik ECH yang dikonfigurasi juga disertakan; saat mati atau tidak diatur, tidak ada yang ditambahkan. Biarkan mati untuk inbound yang diakses klien secara langsung.",
       "verifyClientCert": "Verifikasi Sertifikat Klien",
       "verifyClientCertHint": "Wajibkan klien memberikan sertifikat (mTLS)",
       "caCertSource": "Sumber Sertifikat CA",
@@ -6235,7 +6235,7 @@ export default {
 
       "echPublicDomainHint": "Ditulis ke config ECH sebagai public_name saat membuat pasangan kunci. Jika berbeda dari SNI nyata, klien yang mendukung ECH memakainya sebagai SNI luar teks-jelas (domain nyata tetap terenkripsi) dan otomatis ditambahkan ke perutean SNI di 443.",
       "echSniInject": "Tambah otomatis ke perutean SNI 443",
-      "echSniInjectHint": "Saat diaktifkan, domain publik ECH otomatis ditambahkan ke perutean SNI 443 (nginx maupun Caddy). Biarkan mati untuk inbound yang diakses klien secara langsung.",
+      "echSniInjectHint": "Perutean SNI 443 hanya mengikuti sakelar eksplisit ini: saat diaktifkan, SNI asli inbound ditulis ke perutean SNI 443 (nginx maupun Caddy), dan domain publik ECH yang dikonfigurasi juga disertakan; saat mati atau tidak diatur, tidak ada yang ditambahkan. Biarkan mati untuk inbound yang diakses klien secara langsung.",
       "echNeedServerName": "Isi Server Name sebelum membuat pasangan kunci",
       "echKeyPath": "Jalur kunci ECH",
       "handshakeDetour": "Detour handshake",

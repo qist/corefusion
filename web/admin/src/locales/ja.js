@@ -1682,7 +1682,7 @@ export default {
       "sniPPVersionHint": "この inbound のバックエンドへ送る PROXY プロトコルのバージョン：v1 または v2。未選択なら従来動作（acceptProxyProtocol チェック時は v1）。sing-box バックエンドは PROXY プロトコル非対応のため常にオフです。",
       "echSniNeedProxyProtocol": "注意：443 のフロントエンドは PROXY ヘッダーを送ります。下の sockopt で acceptProxyProtocol を有効にしないと xray のハンドシェイクが失敗します。このスイッチをONにすると自動で有効になります。",
       "echSniInject": "443 SNI 振り分けへ自動追加",
-      "echSniInjectHint": "有効にすると、ECH 公開ドメインが 443 の SNI 振り分けへ自動追加されます（nginx と Caddy の両方）。クライアントが直接接続する inbound ではオフのままにしてください。",
+      "echSniInjectHint": "SNI振り分けはこの明示的なスイッチのみに従います：有効にすると、inbound の実際の SNI が 443 の SNI 振り分けへ書き込まれ（nginx と Caddy の両方）、ECH 公開ドメインを設定していればそれも併せて追加されます。無効または未設定の場合は何も追加されません。クライアントが直接接続する inbound ではオフのままにしてください。",
       "verifyClientCert": "クライアント証明書を検証",
       "verifyClientCertHint": "クライアント証明書の提示を要求します（mTLS）",
       "caCertSource": "CA証明書のソース",
@@ -6235,7 +6235,7 @@ export default {
 
       "echPublicDomainHint": "キーペア生成時に ECHConfig の public_name として書き込まれます。実際の SNI と異なる場合、ECH 対応クライアントは外層の平文 SNI としてこれを使い（実ドメインは暗号化），443 の SNI 振り分けへ自動追加されます。",
       "echSniInject": "443 SNI 振り分けへ自動追加",
-      "echSniInjectHint": "有効にすると、ECH 公開ドメインが 443 の SNI 振り分けへ自動追加されます（nginx と Caddy の両方）。クライアントが直接接続する inbound ではオフのままにしてください。",
+      "echSniInjectHint": "SNI振り分けはこの明示的なスイッチのみに従います：有効にすると、inbound の実際の SNI が 443 の SNI 振り分けへ書き込まれ（nginx と Caddy の両方）、ECH 公開ドメインを設定していればそれも併せて追加されます。無効または未設定の場合は何も追加されません。クライアントが直接接続する inbound ではオフのままにしてください。",
       "echNeedServerName": "鍵ペアを生成する前に Server Name を入力してください",
       "echKeyPath": "ECH キーパス",
       "handshakeDetour": "ハンドシェイク Detour",

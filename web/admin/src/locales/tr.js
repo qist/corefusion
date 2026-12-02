@@ -1682,7 +1682,7 @@ export default {
       "sniPPVersionHint": "Bu inbound'in arka ucuna gönderilen PROXY protokol sürümü: v1 veya v2. Seçilmezse eski davranış uygulanır (acceptProxyProtocol işaretliyse v1 gönderilir). sing-box arka uçları PROXY protokolünü desteklemez ve her zaman kapalıdır.",
       "echSniNeedProxyProtocol": "Dikkat: 443 ön uç PROXY başlığı gönderir; aşağıdaki sockopt içinde acceptProxyProtocol açık olmazsa xray el sıkışması başarısız olur. Bu anahtarı açmak bunu otomatik etkinleştirir.",
       "echSniInject": "443 SNI yönlendirmesine otomatik ekle",
-      "echSniInjectHint": "Etkinleştirildiğinde ECH genel alan adı 443 SNI yönlendirmesine otomatik eklenir (nginx ve Caddy). İstemcilerin doğrudan bağlandığı inbound'ler için kapalı tutun.",
+      "echSniInjectHint": "443 SNI yönlendirmesi yalnızca bu açık anahtarı izler: Etkinleştirildiğinde, inbound'in gerçek SNI'si 443 SNI yönlendirmesine yazılır (hem nginx hem Caddy) ve yapılandırılmış ECH genel alan adı da dahil edilir; kapalı veya ayarlanmamış olduğunda hiçbir şey eklenmez. İstemcilerin doğrudan bağlandığı inbound'ler için kapalı tutun.",
       "verifyClientCert": "İstemci sertifikasını doğrula",
       "verifyClientCertHint": "İstemcinin sertifika sunmasını zorunlu kıl (mTLS)",
       "caCertSource": "CA sertifikası kaynağı",
@@ -6235,7 +6235,7 @@ export default {
 
       "echPublicDomainHint": "Anahtar çifti üretilirken ECH yapılandırmasına public_name olarak yazılır. Gerçek SNI'den farklıysa, ECH destekleyen istemciler bunu dış düz metin SNI olarak kullanır (gerçek alan adı şifreli kalır) ve 443 SNI yönlendirmesine otomatik eklenir.",
       "echSniInject": "443 SNI yönlendirmesine otomatik ekle",
-      "echSniInjectHint": "Etkinleştirildiğinde ECH genel alan adı 443 SNI yönlendirmesine otomatik eklenir (nginx ve Caddy). İstemcilerin doğrudan bağlandığı inbound'ler için kapalı tutun.",
+      "echSniInjectHint": "443 SNI yönlendirmesi yalnızca bu açık anahtarı izler: Etkinleştirildiğinde, inbound'in gerçek SNI'si 443 SNI yönlendirmesine yazılır (hem nginx hem Caddy) ve yapılandırılmış ECH genel alan adı da dahil edilir; kapalı veya ayarlanmamış olduğunda hiçbir şey eklenmez. İstemcilerin doğrudan bağlandığı inbound'ler için kapalı tutun.",
       "echNeedServerName": "Anahtar çiftini oluşturmadan önce Server Name girin",
       "echKeyPath": "ECH anahtar yolu",
       "handshakeDetour": "El sıkışma Detour",

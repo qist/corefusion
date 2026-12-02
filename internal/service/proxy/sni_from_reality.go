@@ -24,39 +24,29 @@ type derivedSNIRule struct {
 	FromSingbox bool
 }
 
-// SNIRulesFromInbound 从「被前置 SNI 代理承载的 REALITY 入站」派生 SNI 规则。
+// SNIRulesFromInbound 从「被前置 SNI 代理承载的 REALITY / TLS 入站」派生 SNI 规则。
 //
-// 为什么必须派生：REALITY 的 TLS 握手在 xray 里完成，nginx/caddy 无法解密，
-// 只能在 443 按 ClientHello 的 SNI 做 **TCP 分流**。所以入站
-// `realitySettings.serverNames` 里的**每一个**域名都必须在 SNI map 里有对应条目，
-// 否则客户端随机挑到未映射的域名就会落到 `default`（通常是 fallback 入站），
-// 表现为「同一个节点时通时不通」——线上 `aiml.apple.com` 缺映射就是这么炸的。
+// 背景：REALITY 的 TLS 握手在核心里完成，nginx/caddy 无法解密，只能在 443 按
+// ClientHello 的 SNI 做 **TCP 分流**——所以开启开关的 REALITY 入站，
+// serverNames 里的**每一个**域名都必须有对应条目，否则客户端随机挑到未映射的
+// 域名就会落到 `default`（通常是 fallback 入站），表现为「同一个节点时通时
+// 不通」——线上 `aiml.apple.com` 缺映射就是这么炸的。
 //
-// 只对**需要前置代理**的入站派生：
-//   - listen 是 unix socket（`/…`）或抽象 socket（`@…`）：客户端根本连不到；
-//   - 或 `sockopt.acceptProxyProtocol=true`：必须由 nginx/caddy 补 PROXY 头；
-//   - 或入站显式开启了「自动添加到 SNI」（顶层内部字段 `_autoSni=true`）。
-//
-// 直连监听 `0.0.0.0:port`（且不要求 PROXY 头、也没开自动 SNI）的入站客户端能直接连，
-// 不该被 nginx 抢走。`_autoSni=false` 是显式关闭：即使监听 unix socket 也不派生，
-// 由用户自己维护 SNI 站点。
+// 派生**只认显式开关**，一律不做自动推断（不一股脑派生到前置代理）：
+//   - REALITY 入站（xray 与 sing-box 同口径）：顶层内部字段 `_autoSni=true`
+//     （前端「自动添加到 SNI」开关）才把 serverNames / server_name 派生为 443
+//     分流条目；关闭或未开启都不派生。
+//   - 普通 TLS 入站（xray 与 sing-box 同口径）：`_echSniInject=true`（前端
+//     「自动加入 443 SNI 分流」开关）才派生真实 SNI；配置了 ECH 且公共域名与
+//     真实 SNI 不同时，公共域名一并派生。没生成 ECH 也可以开启开关。
+//   - UDP 承载协议（hysteria/hysteria2/tuic/wireguard）走 QUIC/UDP，443 的 TCP
+//     SNI 分流无意义，永不派生（前端也不展示开关）。
 func SNIRulesFromInbound(cfg entity.InboundConfig) []derivedSNIRule {
 	if !cfg.Enabled {
 		return nil
 	}
 	var doc map[string]interface{}
 	if err := json.Unmarshal([]byte(cfg.ConfigJSON), &doc); err != nil {
-		return nil
-	}
-	// 「自动添加到 SNI」开关（前端 Reality 入口，随 config_json 落库，
-	// 运行配置渲染前由 coreconfig.CleanInboundFields 剥离）。
-	// 老数据没有这个字段时保持原行为（按 listen/sockopt 推断）。
-	autoSni, hasAutoSni := true, false
-	if raw, ok := doc["_autoSni"]; ok {
-		hasAutoSni = true
-		autoSni, _ = raw.(bool)
-	}
-	if hasAutoSni && !autoSni {
 		return nil
 	}
 	ss, _ := doc["streamSettings"].(map[string]interface{})
@@ -69,9 +59,7 @@ func SNIRulesFromInbound(cfg entity.InboundConfig) []derivedSNIRule {
 		return nil
 	}
 	if sec, _ := ss["security"].(string); !strings.EqualFold(sec, "reality") {
-		// 普通 TLS 入站：REALITY 派生不适用。开关（_echSniInject）管两条目：
-		// 开启 → 真实 SNI 与 ECH 公共域名一起注入；关闭 → 都不注入（直连
-		// 入站不该被凭空加 443 条目）。
+		// 普通 TLS 入站：只认「自动加入 443 SNI 分流」显式开关（见 tlsEchSNIRules）。
 		return tlsEchSNIRules(cfg, doc, ss)
 	}
 	reality, _ := ss["realitySettings"].(map[string]interface{})
@@ -82,10 +70,14 @@ func SNIRulesFromInbound(cfg entity.InboundConfig) []derivedSNIRule {
 	if len(names) == 0 {
 		return nil
 	}
-	// 显式开启自动 SNI 时，即使没勾 acceptProxyProtocol 也把入站当作前置承载
-	// （Caddy/Nginx 只做 TCP 分流、不补 PROXY 头）。
-	target, needsFront := inboundSNITarget(cfg, ss, hasAutoSni && autoSni)
-	if !needsFront || target == "" {
+	// REALITY 只认「自动添加到 SNI」显式开关：关闭/未开启都不派生。
+	if doc["_autoSni"] != true {
+		return nil
+	}
+	// 开关开启即视为前置承载（Caddy/Nginx 只做 TCP 分流；是否补 PROXY 头按
+	// 入站勾选的 acceptProxyProtocol）。
+	target, _ := inboundSNITarget(cfg, ss, true)
+	if target == "" {
 		return nil
 	}
 	proxyProtocol := inboundNeedsProxyProtocol(ss)
@@ -116,11 +108,9 @@ func SNIRulesFromInbound(cfg entity.InboundConfig) []derivedSNIRule {
 // sing-box 的 REALITY 同样在核心内完成 TLS 握手，前置代理只能按 SNI 做 TCP
 // 分流；它的服务名是单个 `tls.server_name`（不是 xray 的 serverNames 列表）。
 //
-// 与 xray 的差别：xray 只在「必须走前置」（unix socket / acceptProxyProtocol）
-// 时派生，而 sing-box 完全没有 proxy_protocol 能力，只要它在直连端口监听，
-// 443 上的同名 SNI 就该转到这个端口，客户端才能「统一用 443」访问。
-// 生成的规则一律 ProxyProtocol=false；节点 nginx 若全局开了 proxy_protocol，
-// 调用方会跳过这些规则（见 NginxManager.withDerivedSNISites）。
+// 与 xray REALITY 同口径：只认「自动添加到 SNI」显式开关（`_autoSni=true`），
+// 关闭或未开启都不派生。生成的规则一律 ProxyProtocol=false；节点 nginx 若全局
+// 开了 proxy_protocol，调用方会跳过这些规则（见 NginxManager.withDerivedSNISites）。
 func singboxSNIRules(cfg entity.InboundConfig, doc map[string]interface{}) []derivedSNIRule {
 	tlsCfg, _ := doc["tls"].(map[string]interface{})
 	if tlsCfg == nil {
@@ -138,6 +128,10 @@ func singboxSNIRules(cfg entity.InboundConfig, doc map[string]interface{}) []der
 		// 协议不支持 REALITY 时（前端会拦住）配置里可能只是残留字段，跳过。
 		if proto, _ := doc["type"].(string); singboxRealityProtocol(proto) {
 			if name, _ := tlsCfg["server_name"].(string); strings.TrimSpace(name) != "" {
+				// REALITY 只认「自动添加到 SNI」显式开关：关闭/未开启都不派生。
+				if doc["_autoSni"] != true {
+					return nil
+				}
 				if target := singboxListenTarget(cfg); target != "" {
 					return []derivedSNIRule{{
 						Domain:        strings.TrimSpace(name),
@@ -149,41 +143,36 @@ func singboxSNIRules(cfg entity.InboundConfig, doc map[string]interface{}) []der
 			}
 		}
 	}
-	// 无 REALITY 时回落到 TLS/ECH 条目：由「自动加入 SNI 分流」开关控制。
+	// 无 REALITY 时回落到 TLS/ECH 条目：只认「自动加入 SNI 分流」显式开关
+	// （见 singboxECHRule）。
 	return singboxECHRule(cfg, doc, tlsCfg)
 }
 
-// singboxECHRule 从 sing-box TLS 入站派生 443 分流条目（真实 SNI + ECH 公共
-// 域名），由「自动加入 SNI 分流」开关（_echSniInject）统一控制：开启两条都
-// 注入、关闭都不注入（与 xray TLS 同口径）。
-//
-// 支持 ECH 的客户端外层 SNI 是 ECHConfigList 里的 public_name（即入站内部
-// 字段 _echPublicDomain），不是真实 SNI——443 的 SNI 分流必须给这个域名
-// 也留条目，否则 ECH 客户端会落到 default。与 server_name 相同（未做内外
-// 分离）时不派生 ECH 条目，避免无意义的重复条目。
+// singboxECHRule 从 sing-box TLS 入站派生 443 分流条目，**只认「自动加入 SNI
+// 分流」显式开关**（_echSniInject）：开启 → 派生真实 SNI（没生成 ECH 也可以
+// 开开关）；配置了 ECH（ech.enabled + key）且公共域名与真实 SNI 不同时，公共
+// 域名一并派生——支持 ECH 的客户端外层 SNI 是 ECHConfigList 里的 public_name
+// （即入站内部字段 _echPublicDomain），不是真实 SNI，443 分流必须给它留条目，
+// 否则 ECH 客户端会落到 default。关闭/未开启 → 都不派生（直连入站不被凭空加
+// 443 条目，unix socket 也不再自动推断）。sing-box 没有 PROXY 能力，规则永远
+// ProxyProtocol=false。
 func singboxECHRule(cfg entity.InboundConfig, doc, tlsCfg map[string]interface{}) []derivedSNIRule {
 	// UDP 承载的协议（hysteria/hysteria2/tuic/wireguard）不走 TCP SNI 分流。
 	if udpBasedProtocol(doc["type"].(string)) {
 		return nil
 	}
-	// 直连（不经 443 SNI 前置）的入站默认不注入；显式开启「自动加入 SNI 分流」
-	// （_echSniInject）才派生，避免给直连入站凭空加 443 条目。
 	if doc["_echSniInject"] != true {
 		return nil
 	}
 	name, _ := tlsCfg["server_name"].(string)
 	name = strings.TrimSpace(name)
-	pub := echPublicDomain(doc, name)
-	if pub == "" && name == "" {
-		return nil
-	}
 	target := singboxListenTarget(cfg)
 	if target == "" {
 		return nil
 	}
-	// sing-box 后端不支持 PROXY 协议：两条规则永远 off（NoProxyProtocol 控制）。
 	var out []derivedSNIRule
 	if name != "" {
+		// sing-box 后端不支持 PROXY 协议：规则永远 off（NoProxyProtocol 控制）。
 		out = append(out, derivedSNIRule{Domain: name, Target: target, ProxyProtocol: false, FromSingbox: true})
 	}
 	ech, _ := tlsCfg["ech"].(map[string]interface{})
@@ -191,6 +180,7 @@ func singboxECHRule(cfg entity.InboundConfig, doc, tlsCfg map[string]interface{}
 	if ech != nil {
 		echOn, _ = ech["enabled"].(bool)
 	}
+	pub := echPublicDomain(doc, name)
 	if echOn && pub != "" {
 		keySet := false
 		switch v := ech["key"].(type) {
@@ -232,10 +222,14 @@ func udpBasedProtocol(protocol string) bool {
 	return false
 }
 
-// tlsEchSNIRules 从 xray 普通 TLS 入站派生 443 分流条目（真实 SNI + ECH 公共
-// 域名），由「自动加入 SNI 分流」开关（_echSniInject）统一控制：开启两条都
-// 注入、关闭都不注入（直连入站不凭空加 443 条目）。PROXY Protocol 版本由
-// _sniPPVersion 显式选择（v1/v2）；UDP 承载协议（hysteria 等）永不派生。
+// tlsEchSNIRules 从 xray 普通 TLS 入站派生 443 分流条目，**只认「自动加入
+// 443 SNI 分流」显式开关**（_echSniInject）：开启 → 派生真实 SNI（没生成 ECH
+// 也可以开开关）；配置了 ECH（echServerKeys / echConfigList）且公共域名与真实
+// SNI 不同时，公共域名一并派生——支持 ECH 的客户端外层 SNI 是 public_name，
+// 443 分流必须给它留条目，否则 ECH 客户端会落到 default。关闭/未开启 → 都不
+// 派生（直连入站不被凭空加 443 条目，unix socket / acceptProxyProtocol 也不再
+// 自动推断）。PROXY Protocol 版本由 _sniPPVersion 显式选择（v1/v2）；UDP 承载
+// 协议（hysteria 等）永不派生。
 func tlsEchSNIRules(cfg entity.InboundConfig, doc, ss map[string]interface{}) []derivedSNIRule {
 	// UDP 承载的协议（xray 的 hysteria 等）不走 TCP SNI 分流。
 	if udpBasedProtocol(cfg.Protocol) {

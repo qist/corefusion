@@ -21,6 +21,7 @@ func TestSNIRulesFromInboundSingboxReality(t *testing.T) {
 			"type": "vless",
 			"listen": "0.0.0.0",
 			"listen_port": 31161,
+			"_autoSni": true,
 			"tls": {
 				"enabled": true,
 				"server_name": "www.apple.com",
@@ -61,7 +62,7 @@ func TestSNIRulesFromInboundSingboxRealitySocket(t *testing.T) {
 	} {
 		cfg := entity.InboundConfig{
 			Enabled: true, CoreType: "singbox", Protocol: "trojan", Listen: listen, Port: 10000,
-			ConfigJSON: `{"type":"trojan","tls":{"enabled":true,"server_name":"t.example.com",
+			ConfigJSON: `{"type":"trojan","_autoSni":true,"tls":{"enabled":true,"server_name":"t.example.com",
 				"reality":{"enabled":true}}}`,
 		}
 		rules := SNIRulesFromInbound(cfg)
@@ -144,8 +145,8 @@ func TestFilterDerivedSNIRulesByProxyProtocol(t *testing.T) {
 	}
 }
 
-// sing-box 侧也支持显式「自动添加到 SNI」开关：_autoSni=false 时不派生，
-// true / 缺失（老数据）时按原逻辑派生。
+// sing-box 侧也只认显式「自动添加到 SNI」开关：_autoSni=true 派生，
+// false / 缺失（未显式开启）都不派生——与 xray REALITY 同口径。
 func TestSNIRulesFromInboundSingboxAutoSniSwitch(t *testing.T) {
 	mk := func(autoSni *bool) entity.InboundConfig {
 		doc := map[string]interface{}{
@@ -174,8 +175,8 @@ func TestSNIRulesFromInboundSingboxAutoSniSwitch(t *testing.T) {
 		return entity.InboundConfig{Enabled: true, CoreType: "singbox", Protocol: "vless", Listen: "0.0.0.0", Port: 31161, ConfigJSON: string(raw)}
 	}
 	yes, no := true, false
-	if rules := SNIRulesFromInbound(mk(nil)); len(rules) != 1 {
-		t.Fatalf("缺失 _autoSni 时应保持旧行为（派生）: %+v", rules)
+	if rules := SNIRulesFromInbound(mk(nil)); len(rules) != 0 {
+		t.Fatalf("缺失 _autoSni（未显式开启）时不应派生: %+v", rules)
 	}
 	if rules := SNIRulesFromInbound(mk(&no)); len(rules) != 0 {
 		t.Fatalf("_autoSni=false 时不应派生: %+v", rules)

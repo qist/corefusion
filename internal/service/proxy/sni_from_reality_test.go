@@ -32,8 +32,8 @@ func realityInbound(t *testing.T, listen string, port int, serverNames []string,
 // REALITY 入站的 serverNames 必须全部派生为 SNI 规则：客户端随机挑一个，
 // 少一条就会落到 fallback（表现为节点时通时不通）。
 func TestSNIRulesFromInboundDerivesAllServerNames(t *testing.T) {
-	cfg := realityInbound(t, "/dev/shm/VLESS_GRPC_WAI.sock,0666", 38877,
-		[]string{"www.a.com", "", "b.com", "www.a.com"}, true)
+	cfg := realityInboundWithAutoSni(t, "/dev/shm/VLESS_GRPC_WAI.sock,0666", 38877,
+		[]string{"www.a.com", "", "b.com", "www.a.com"}, true, true)
 
 	rules := SNIRulesFromInbound(cfg)
 	if len(rules) != 2 {
@@ -54,7 +54,7 @@ func TestSNIRulesFromInboundDerivesAllServerNames(t *testing.T) {
 
 // 公网监听 + acceptProxyProtocol：后端是 127.0.0.1:port（nginx 在本机回源）。
 func TestSNIRulesFromInboundProxyProtocolOnTCP(t *testing.T) {
-	cfg := realityInbound(t, "0.0.0.0", 51878, []string{"aiml.apple.com"}, true)
+	cfg := realityInboundWithAutoSni(t, "0.0.0.0", 51878, []string{"aiml.apple.com"}, true, true)
 	rules := SNIRulesFromInbound(cfg)
 	if len(rules) != 1 {
 		t.Fatalf("rules = %#v", rules)
@@ -67,7 +67,22 @@ func TestSNIRulesFromInboundProxyProtocolOnTCP(t *testing.T) {
 	}
 }
 
-// 直连入站（不要求 PROXY 头）不需要 nginx 分流，不能抢走。
+// REALITY 只认「自动添加到 SNI」显式开关：未开启时即使 unix socket / 勾了
+// PROXY 头也不派生（不能一股脑派生到前置代理）。
+func TestSNIRulesFromInboundRealityRequiresAutoSniSwitch(t *testing.T) {
+	// unix socket + PP，但开关未开启 → 不派生。
+	cfg := realityInbound(t, "/dev/shm/x.sock,0666", 50017, []string{"www.a.com"}, true)
+	if rules := SNIRulesFromInbound(cfg); len(rules) != 0 {
+		t.Fatalf("REALITY 未显式开启开关不应派生: %#v", rules)
+	}
+	// 显式关闭 → 不派生。
+	cfg = realityInboundWithAutoSni(t, "0.0.0.0", 50017, []string{"www.a.com"}, true, false)
+	if rules := SNIRulesFromInbound(cfg); len(rules) != 0 {
+		t.Fatalf("REALITY 显式关闭开关不应派生: %#v", rules)
+	}
+}
+
+// 直连入站（不要求 PROXY 头）且未显式开启开关，不派生。
 func TestSNIRulesFromInboundSkipsDirectInbound(t *testing.T) {
 	cfg := realityInbound(t, "0.0.0.0", 50017, []string{"www.a.com"}, false)
 	if rules := SNIRulesFromInbound(cfg); len(rules) != 0 {
@@ -75,12 +90,27 @@ func TestSNIRulesFromInboundSkipsDirectInbound(t *testing.T) {
 	}
 }
 
-// 非 REALITY（普通 TLS）由用户站点决定，不派生。
+// 非 REALITY（普通 TLS）：只认「自动加入 443 SNI 分流」显式开关——未开启时
+// 即使 unix socket 也不派生；开启后真实 SNI 照常派生（unix socket 写 unix: 目标）。
 func TestSNIRulesFromInboundSkipsNonReality(t *testing.T) {
 	cfg := realityInbound(t, "/dev/shm/x.sock", 11995, []string{"www.a.com"}, true)
 	cfg.ConfigJSON = `{"streamSettings":{"network":"raw","security":"tls","tlsSettings":{"serverName":"www.a.com"}}}`
 	if rules := SNIRulesFromInbound(cfg); len(rules) != 0 {
-		t.Fatalf("非 REALITY 不应派生: %#v", rules)
+		t.Fatalf("普通 TLS 未显式开启开关不应派生: %#v", rules)
+	}
+	var doc map[string]interface{}
+	if err := json.Unmarshal([]byte(cfg.ConfigJSON), &doc); err != nil {
+		t.Fatal(err)
+	}
+	doc["_echSniInject"] = true
+	raw, _ := json.Marshal(doc)
+	cfg.ConfigJSON = string(raw)
+	rules := SNIRulesFromInbound(cfg)
+	if len(rules) != 1 {
+		t.Fatalf("开关开启后应派生真实 SNI 一条: %#v", rules)
+	}
+	if rules[0].Domain != "www.a.com" || rules[0].Target != "unix:/dev/shm/x.sock" {
+		t.Fatalf("rules[0] = %#v", rules[0])
 	}
 }
 
@@ -236,7 +266,8 @@ func TestSNIRulesFromInboundRealityPPVersion(t *testing.T) {
 	}
 }
 
-// 公共域名与真实 SNI 相同（未做内外分离）：不派生，避免重复条目。
+// 公共域名与真实 SNI 相同（未做内外分离）：开关开启后只派生真实 SNI 一条，
+// 不派生重复的 ECH 条目。
 func TestSNIRulesFromInboundEchPublicDomainSameAsSniSkips(t *testing.T) {
 	cfg := map[string]interface{}{
 		"protocol": "vless",
@@ -250,11 +281,16 @@ func TestSNIRulesFromInboundEchPublicDomainSameAsSniSkips(t *testing.T) {
 			},
 		},
 		"_echPublicDomain": "speedtest.example.com",
+		"_echSniInject":    true,
 	}
 	raw, _ := json.Marshal(cfg)
 	inbound := entity.InboundConfig{Listen: "0.0.0.0", Port: 11995, Enabled: true, ConfigJSON: string(raw)}
-	if rules := SNIRulesFromInbound(inbound); len(rules) != 0 {
-		t.Fatalf("public_name == SNI 时不应派生: %#v", rules)
+	rules := SNIRulesFromInbound(inbound)
+	if len(rules) != 1 {
+		t.Fatalf("public_name == SNI 时只应派生真实 SNI 一条: %#v", rules)
+	}
+	if rules[0].Domain != "speedtest.example.com" {
+		t.Fatalf("rules[0].Domain = %q, want 真实 SNI", rules[0].Domain)
 	}
 }
 
@@ -279,8 +315,8 @@ func TestSNIRulesFromInboundEchPublicDomainDirectSkips(t *testing.T) {
 	}
 }
 
-// sing-box 入站：tls.ech 启用 + key 非空 + 公共域名 != server_name → 无条件派生
-// （与 sing-box REALITY 同口径，sing-box 没有 PROXY 能力）。
+// sing-box 入站：开关开启 + tls.ech 启用 + key 非空 + 公共域名 != server_name
+// → 派生真实 SNI + ECH 公共域名两条（sing-box 没有 PROXY 能力，规则不带 PP）。
 func TestSNIRulesFromInboundEchPublicDomainSingbox(t *testing.T) {
 	cfg := map[string]interface{}{
 		"type":        "anytls",
@@ -381,8 +417,8 @@ func TestSNIRulesFromInboundEchPublicDomainUdpProtocolSkips(t *testing.T) {
 	}
 }
 
-// 开关默认关闭：即使被 443 前置（acceptProxyProtocol）或 sing-box 直连监听，
-// 未显式开启 _echSniInject 都不注入（直连入站不凭空加 443 条目）。
+// 开关默认关闭：真实 SNI 与 ECH 公共域名都不派生——被 443 前置
+// （acceptProxyProtocol）或 unix socket 也不再自动推断，必须显式开启开关。
 func TestSNIRulesFromInboundEchPublicDomainSwitchOffSkips(t *testing.T) {
 	xrayCfg := map[string]interface{}{
 		"protocol": "vless",

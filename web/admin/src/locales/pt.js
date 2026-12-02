@@ -1678,6 +1678,8 @@ export default {
       "echPublicDomainPlaceholder": "Por padrão, o domínio SNI",
 
       "echPublicDomainHint": "Gravado na config ECH como public_name ao gerar o par de chaves. Se diferir do SNI real, clientes com ECH o apresentam como SNI externo em texto claro (o domínio real fica cifrado) e é adicionado automaticamente ao roteamento SNI da 443.",
+      "echSniInject": "Adicionar automaticamente ao roteamento SNI 443",
+      "echSniInjectHint": "Ao ativar, o domínio público ECH é adicionado automaticamente ao roteamento SNI da 443 (nginx e Caddy). Mantenha desligado para inbounds acessados diretamente pelos clientes.",
       "verifyClientCert": "Verificar certificado do cliente",
       "verifyClientCertHint": "Exigir certificado do cliente (mTLS)",
       "caCertSource": "Origem do certificado CA",
@@ -6228,6 +6230,8 @@ export default {
       "echPublicDomainPlaceholder": "Por padrão, o domínio SNI",
 
       "echPublicDomainHint": "Gravado na config ECH como public_name ao gerar o par de chaves. Se diferir do SNI real, clientes com ECH o apresentam como SNI externo em texto claro (o domínio real fica cifrado) e é adicionado automaticamente ao roteamento SNI da 443.",
+      "echSniInject": "Adicionar automaticamente ao roteamento SNI 443",
+      "echSniInjectHint": "Ao ativar, o domínio público ECH é adicionado automaticamente ao roteamento SNI da 443 (nginx e Caddy). Mantenha desligado para inbounds acessados diretamente pelos clientes.",
       "echNeedServerName": "Informe o Server Name antes de gerar o par de chaves",
       "echKeyPath": "Caminho da chave ECH",
       "handshakeDetour": "Detour do handshake",

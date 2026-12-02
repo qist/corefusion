@@ -1678,6 +1678,8 @@ export default {
       "echPublicDomainPlaceholder": "Boş bırakılırsa SNI alan adı ile aynı",
 
       "echPublicDomainHint": "Anahtar çifti üretilirken ECH yapılandırmasına public_name olarak yazılır. Gerçek SNI'den farklıysa, ECH destekleyen istemciler bunu dış düz metin SNI olarak kullanır (gerçek alan adı şifreli kalır) ve 443 SNI yönlendirmesine otomatik eklenir.",
+      "echSniInject": "443 SNI yönlendirmesine otomatik ekle",
+      "echSniInjectHint": "Etkinleştirildiğinde ECH genel alan adı 443 SNI yönlendirmesine otomatik eklenir (nginx ve Caddy). İstemcilerin doğrudan bağlandığı inbound'ler için kapalı tutun.",
       "verifyClientCert": "İstemci sertifikasını doğrula",
       "verifyClientCertHint": "İstemcinin sertifika sunmasını zorunlu kıl (mTLS)",
       "caCertSource": "CA sertifikası kaynağı",
@@ -6228,6 +6230,8 @@ export default {
       "echPublicDomainPlaceholder": "Boş bırakılırsa SNI alan adı ile aynı",
 
       "echPublicDomainHint": "Anahtar çifti üretilirken ECH yapılandırmasına public_name olarak yazılır. Gerçek SNI'den farklıysa, ECH destekleyen istemciler bunu dış düz metin SNI olarak kullanır (gerçek alan adı şifreli kalır) ve 443 SNI yönlendirmesine otomatik eklenir.",
+      "echSniInject": "443 SNI yönlendirmesine otomatik ekle",
+      "echSniInjectHint": "Etkinleştirildiğinde ECH genel alan adı 443 SNI yönlendirmesine otomatik eklenir (nginx ve Caddy). İstemcilerin doğrudan bağlandığı inbound'ler için kapalı tutun.",
       "echNeedServerName": "Anahtar çiftini oluşturmadan önce Server Name girin",
       "echKeyPath": "ECH anahtar yolu",
       "handshakeDetour": "El sıkışma Detour",

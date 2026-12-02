@@ -1683,6 +1683,8 @@ export default {
       echPublicDomainPlaceholder: '留空则与 SNI 域名相同',
 
       echPublicDomainHint: '生成密钥对时写入 ECHConfig 的 public_name；与真实 SNI 不同时，支持 ECH 的客户端外层明文 SNI 用它（真实域名被加密隐藏），且该域名会被自动加入 443 SNI 分流。',
+      echSniInject: '自动加入 443 SNI 分流',
+      echSniInjectHint: '开启后，ECH 公共域名会自动写入 443 的 SNI 分流（nginx 与 Caddy 都生效）；客户端直连、不经 SNI 前置的入站保持关闭即可。',
       verifyClientCert: '验证客户端证书',
       verifyClientCertHint: '要求客户端提供证书（mTLS）',
       caCertSource: 'CA 证书来源',
@@ -6406,6 +6408,8 @@ ctx.moduleTitle           — 当前模块标题`,
       echPublicDomainPlaceholder: '留空则与 SNI 域名相同',
 
       echPublicDomainHint: '生成密钥对时写入 ECHConfig 的 public_name；与真实 SNI 不同时，支持 ECH 的客户端外层明文 SNI 用它（真实域名被加密隐藏），且该域名会被自动加入 443 SNI 分流。',
+      echSniInject: '自动加入 443 SNI 分流',
+      echSniInjectHint: '开启后，ECH 公共域名会自动写入 443 的 SNI 分流（nginx 与 Caddy 都生效）；客户端直连、不经 SNI 前置的入站保持关闭即可。',
       echNeedServerName: '请先填写 Server Name 再生成密钥对',
       echKeyPath: 'ECH 密钥路径',
       handshakeDetour: '握手 Detour',

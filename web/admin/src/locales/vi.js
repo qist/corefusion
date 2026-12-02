@@ -1678,6 +1678,8 @@ export default {
       "echPublicDomainPlaceholder": "Để trống thì trùng tên miền SNI",
 
       "echPublicDomainHint": "Được ghi vào cấu hình ECH làm public_name khi tạo cặp khóa. Nếu khác SNI thật, các máy khách hỗ trợ ECH dùng nó làm SNI ngoài dạng văn bản (tên miền thật được mã hóa) và được tự động thêm vào định tuyến SNI cổng 443.",
+      "echSniInject": "Tự động thêm vào định tuyến SNI 443",
+      "echSniInjectHint": "Khi bật, tên miền công khai ECH sẽ được tự động thêm vào định tuyến SNI cổng 443 (cả nginx và Caddy). Với inbound mà máy khách kết nối trực tiếp, hãy để tắt.",
       "verifyClientCert": "Xác minh chứng chỉ máy khách",
       "verifyClientCertHint": "Yêu cầu máy khách cung cấp chứng chỉ (mTLS)",
       "caCertSource": "Nguồn chứng chỉ CA",
@@ -6228,6 +6230,8 @@ export default {
       "echPublicDomainPlaceholder": "Để trống thì trùng tên miền SNI",
 
       "echPublicDomainHint": "Được ghi vào cấu hình ECH làm public_name khi tạo cặp khóa. Nếu khác SNI thật, các máy khách hỗ trợ ECH dùng nó làm SNI ngoài dạng văn bản (tên miền thật được mã hóa) và được tự động thêm vào định tuyến SNI cổng 443.",
+      "echSniInject": "Tự động thêm vào định tuyến SNI 443",
+      "echSniInjectHint": "Khi bật, tên miền công khai ECH sẽ được tự động thêm vào định tuyến SNI cổng 443 (cả nginx và Caddy). Với inbound mà máy khách kết nối trực tiếp, hãy để tắt.",
       "echNeedServerName": "Nhập Server Name trước khi tạo cặp khóa",
       "echKeyPath": "Đường dẫn khóa ECH",
       "handshakeDetour": "Detour bắt tay",

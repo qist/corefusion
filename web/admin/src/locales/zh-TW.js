@@ -1678,6 +1678,8 @@ export default {
       "echPublicDomainPlaceholder": "留空則與 SNI 網域相同",
 
       "echPublicDomainHint": "產生金鑰對時寫入 ECHConfig 的 public_name；與真實 SNI 不同時，支援 ECH 的用戶端外層明文 SNI 用它（真實網域被加密隱藏），且該網域會被自動加入 443 SNI 分流。",
+      "echSniInject": "自動加入 443 SNI 分流",
+      "echSniInjectHint": "開啟後，ECH 公共網域會自動寫入 443 的 SNI 分流（nginx 與 Caddy 都生效）；用戶端直連、不經 SNI 前置的入站保持關閉即可。",
       "verifyClientCert": "驗證用戶端憑證",
       "verifyClientCertHint": "要求用戶端提供憑證（mTLS）",
       "caCertSource": "CA 憑證來源",
@@ -6228,6 +6230,8 @@ export default {
       "echPublicDomainPlaceholder": "留空則與 SNI 網域相同",
 
       "echPublicDomainHint": "產生金鑰對時寫入 ECHConfig 的 public_name；與真實 SNI 不同時，支援 ECH 的用戶端外層明文 SNI 用它（真實網域被加密隱藏），且該網域會被自動加入 443 SNI 分流。",
+      "echSniInject": "自動加入 443 SNI 分流",
+      "echSniInjectHint": "開啟後，ECH 公共網域會自動寫入 443 的 SNI 分流（nginx 與 Caddy 都生效）；用戶端直連、不經 SNI 前置的入站保持關閉即可。",
       "echNeedServerName": "請先填寫 Server Name 再產生金鑰對",
       "echKeyPath": "ECH 金鑰路徑",
       "handshakeDetour": "握手 Detour",

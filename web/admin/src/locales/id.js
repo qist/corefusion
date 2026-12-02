@@ -1678,6 +1678,8 @@ export default {
       "echPublicDomainPlaceholder": "Bila kosong, sama dengan domain SNI",
 
       "echPublicDomainHint": "Ditulis ke config ECH sebagai public_name saat membuat pasangan kunci. Jika berbeda dari SNI nyata, klien yang mendukung ECH memakainya sebagai SNI luar teks-jelas (domain nyata tetap terenkripsi) dan otomatis ditambahkan ke perutean SNI di 443.",
+      "echSniInject": "Tambah otomatis ke perutean SNI 443",
+      "echSniInjectHint": "Saat diaktifkan, domain publik ECH otomatis ditambahkan ke perutean SNI 443 (nginx maupun Caddy). Biarkan mati untuk inbound yang diakses klien secara langsung.",
       "verifyClientCert": "Verifikasi Sertifikat Klien",
       "verifyClientCertHint": "Wajibkan klien memberikan sertifikat (mTLS)",
       "caCertSource": "Sumber Sertifikat CA",
@@ -6228,6 +6230,8 @@ export default {
       "echPublicDomainPlaceholder": "Bila kosong, sama dengan domain SNI",
 
       "echPublicDomainHint": "Ditulis ke config ECH sebagai public_name saat membuat pasangan kunci. Jika berbeda dari SNI nyata, klien yang mendukung ECH memakainya sebagai SNI luar teks-jelas (domain nyata tetap terenkripsi) dan otomatis ditambahkan ke perutean SNI di 443.",
+      "echSniInject": "Tambah otomatis ke perutean SNI 443",
+      "echSniInjectHint": "Saat diaktifkan, domain publik ECH otomatis ditambahkan ke perutean SNI 443 (nginx maupun Caddy). Biarkan mati untuk inbound yang diakses klien secara langsung.",
       "echNeedServerName": "Isi Server Name sebelum membuat pasangan kunci",
       "echKeyPath": "Jalur kunci ECH",
       "handshakeDetour": "Detour handshake",

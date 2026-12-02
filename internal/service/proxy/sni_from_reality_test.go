@@ -170,8 +170,8 @@ func TestSNIRulesFromInboundAutoSniOnWithProxyProtocol(t *testing.T) {
 	}
 }
 
-// xray TLS 入站启用 ECH 且设置了公共域名（与真实 SNI 不同）：直连 TCP +
-// acceptProxyProtocol（被 443 前置承载）时派生公共域名规则。
+// xray TLS 入站启用 ECH 且设置了公共域名（与真实 SNI 不同）：显式开启
+// 「自动加入 SNI 分流」（_echSniInject）才派生公共域名规则。
 func TestSNIRulesFromInboundEchPublicDomainXray(t *testing.T) {
 	cfg := map[string]interface{}{
 		"protocol": "vless",
@@ -186,6 +186,7 @@ func TestSNIRulesFromInboundEchPublicDomainXray(t *testing.T) {
 			},
 		},
 		"_echPublicDomain": "mask-front.example.net",
+		"_echSniInject":    true,
 	}
 	raw, _ := json.Marshal(cfg)
 	inbound := entity.InboundConfig{Listen: "0.0.0.0", Port: 11995, Enabled: true, ConfigJSON: string(raw)}
@@ -261,6 +262,7 @@ func TestSNIRulesFromInboundEchPublicDomainSingbox(t *testing.T) {
 			},
 		},
 		"_echPublicDomain": "mask-front.example.net",
+		"_echSniInject":    true,
 	}
 	raw, _ := json.Marshal(cfg)
 	inbound := entity.InboundConfig{Listen: "0.0.0.0", Port: 49146, Enabled: true, ConfigJSON: string(raw)}
@@ -330,6 +332,7 @@ func TestSNIRulesFromInboundEchPublicDomainUdpProtocolSkips(t *testing.T) {
 					},
 				},
 				"_echPublicDomain": "mask-front.example.net",
+				"_echSniInject":    true,
 			}
 		}
 		raw, _ := json.Marshal(cfgRaw)
@@ -337,5 +340,47 @@ func TestSNIRulesFromInboundEchPublicDomainUdpProtocolSkips(t *testing.T) {
 		if rules := SNIRulesFromInbound(inbound); len(rules) != 0 {
 			t.Fatalf("%s 是 UDP 承载，不应派生: %#v", proto, rules)
 		}
+	}
+}
+
+// 开关默认关闭：即使被 443 前置（acceptProxyProtocol）或 sing-box 直连监听，
+// 未显式开启 _echSniInject 都不注入（直连入站不凭空加 443 条目）。
+func TestSNIRulesFromInboundEchPublicDomainSwitchOffSkips(t *testing.T) {
+	xrayCfg := map[string]interface{}{
+		"protocol": "vless",
+		"streamSettings": map[string]interface{}{
+			"network":  "raw",
+			"security": "tls",
+			"sockopt":  map[string]interface{}{"acceptProxyProtocol": true},
+			"tlsSettings": map[string]interface{}{
+				"serverName":    "speedtest.example.com",
+				"echServerKeys": "AAAA",
+			},
+		},
+		"_echPublicDomain": "mask-front.example.net",
+	}
+	raw, _ := json.Marshal(xrayCfg)
+	xrayInbound := entity.InboundConfig{Listen: "0.0.0.0", Port: 11995, Enabled: true, ConfigJSON: string(raw), Protocol: "vless"}
+	if rules := SNIRulesFromInbound(xrayInbound); len(rules) != 0 {
+		t.Fatalf("开关未开启不应派生: %#v", rules)
+	}
+
+	sbCfg := map[string]interface{}{
+		"type":        "anytls",
+		"listen_port": 49146,
+		"tls": map[string]interface{}{
+			"enabled":     true,
+			"server_name": "speedtest.example.com",
+			"ech": map[string]interface{}{
+				"enabled": true,
+				"key":     "AAAA",
+			},
+		},
+		"_echPublicDomain": "mask-front.example.net",
+	}
+	raw2, _ := json.Marshal(sbCfg)
+	sbInbound := entity.InboundConfig{Listen: "0.0.0.0", Port: 49146, Enabled: true, ConfigJSON: string(raw2)}
+	if rules := SNIRulesFromInbound(sbInbound); len(rules) != 0 {
+		t.Fatalf("开关未开启不应派生: %#v", rules)
 	}
 }

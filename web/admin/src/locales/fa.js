@@ -1678,6 +1678,8 @@ export default {
       "echPublicDomainPlaceholder": "پیشفرض همان دامنهٔ SNI",
 
       "echPublicDomainHint": "هنگام تولید جفتکلید بهعنوان public_name در ECHConfig نوشته میشود. اگر با SNI واقعی متفاوت باشد، کلاینتهای دارای ECH آن را بهعنوان SNI بیرونیِ آشکار نشان میدهند (دامنهٔ واقعی رمزگذاری میماند) و بهطور خودکار به مسیریابی SNI روی 443 افزوده میشود.",
+      "echSniInject": "افزودن خودکار به مسیریابی SNI ۴۴۳",
+      "echSniInjectHint": "با فعالسازی، دامنهٔ عمومی ECH بهطور خودکار به مسیریابی SNI پورت ۴۴۳ افزوده میشود (هم nginx و هم Caddy)؛ برای ورودیهایی که مستقیم به آنها وصل میشوند خاموش بگذارید.",
       "verifyClientCert": "تأیید گواهی کلاینت",
       "verifyClientCertHint": "الزام ارائه گواهی توسط کلاینت (mTLS)",
       "caCertSource": "منبع گواهی CA",
@@ -6228,6 +6230,8 @@ export default {
       "echPublicDomainPlaceholder": "پیشفرض همان دامنهٔ SNI",
 
       "echPublicDomainHint": "هنگام تولید جفتکلید بهعنوان public_name در ECHConfig نوشته میشود. اگر با SNI واقعی متفاوت باشد، کلاینتهای دارای ECH آن را بهعنوان SNI بیرونیِ آشکار نشان میدهند (دامنهٔ واقعی رمزگذاری میماند) و بهطور خودکار به مسیریابی SNI روی 443 افزوده میشود.",
+      "echSniInject": "افزودن خودکار به مسیریابی SNI ۴۴۳",
+      "echSniInjectHint": "با فعالسازی، دامنهٔ عمومی ECH بهطور خودکار به مسیریابی SNI پورت ۴۴۳ افزوده میشود (هم nginx و هم Caddy)؛ برای ورودیهایی که مستقیم به آنها وصل میشوند خاموش بگذارید.",
       "echNeedServerName": "قبل از تولید جفت کلید، Server Name را وارد کنید",
       "echKeyPath": "مسیر کلید ECH",
       "handshakeDetour": "Detour دست‌دهی",

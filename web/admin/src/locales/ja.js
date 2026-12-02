@@ -1678,6 +1678,8 @@ export default {
       "echPublicDomainPlaceholder": "未入力ならSNIドメインと同じ",
 
       "echPublicDomainHint": "キーペア生成時に ECHConfig の public_name として書き込まれます。実際の SNI と異なる場合、ECH 対応クライアントは外層の平文 SNI としてこれを使い（実ドメインは暗号化），443 の SNI 振り分けへ自動追加されます。",
+      "echSniInject": "443 SNI 振り分けへ自動追加",
+      "echSniInjectHint": "有効にすると、ECH 公開ドメインが 443 の SNI 振り分けへ自動追加されます（nginx と Caddy の両方）。クライアントが直接接続する inbound ではオフのままにしてください。",
       "verifyClientCert": "クライアント証明書を検証",
       "verifyClientCertHint": "クライアント証明書の提示を要求します（mTLS）",
       "caCertSource": "CA証明書のソース",
@@ -6228,6 +6230,8 @@ export default {
       "echPublicDomainPlaceholder": "未入力ならSNIドメインと同じ",
 
       "echPublicDomainHint": "キーペア生成時に ECHConfig の public_name として書き込まれます。実際の SNI と異なる場合、ECH 対応クライアントは外層の平文 SNI としてこれを使い（実ドメインは暗号化），443 の SNI 振り分けへ自動追加されます。",
+      "echSniInject": "443 SNI 振り分けへ自動追加",
+      "echSniInjectHint": "有効にすると、ECH 公開ドメインが 443 の SNI 振り分けへ自動追加されます（nginx と Caddy の両方）。クライアントが直接接続する inbound ではオフのままにしてください。",
       "echNeedServerName": "鍵ペアを生成する前に Server Name を入力してください",
       "echKeyPath": "ECH キーパス",
       "handshakeDetour": "ハンドシェイク Detour",

@@ -640,6 +640,8 @@ export function buildInbound(ib) {
   // ECH 公共域名（public_name）：生成密钥对时的 --server-name 参数；与真实
   // SNI 不同时后端把它派生成 443 SNI 分流的额外条目。内部字段，渲染前剥离。
   out._echPublicDomain = String(ib._echPublicDomain || '').trim()
+  // 注入开关（默认关）：开启后公共域名才进入 443 SNI 分流（nginx/Caddy 同口径）。
+  if (ib._echSniInject === true) out._echSniInject = true
   // 证书来源模式与内容（内部字段，渲染核心配置时剥离；certificate/key 已按模式写入 tls）
   out._tlsCertMode = ib._tlsCertMode || 'file'
   out._tlsCertContent = ib._tlsCertContent || ''

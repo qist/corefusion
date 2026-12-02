@@ -1678,6 +1678,8 @@ export default {
       "echPublicDomainPlaceholder": "ถ้าว่างจะใช้โดเมน SNI เดียวกัน",
 
       "echPublicDomainHint": "เขียนลง config ECH เป็น public_name เมื่อสร้างคู่กุญแจ ถ้าต่างจาก SNI จริง ไคลเอนต์ที่รองรับ ECH จะใช้เป็น SNI ชั้นนอกแบบข้อความล้วน (โดเมนจริงถูกเข้ารหัส) และจะถูกเพิ่มลงการกำหนดเส้นทาง SNI พอร์ต 443 อัตโนมัติ",
+      "echSniInject": "เพิ่มอัตโนมัติลงการกำหนดเส้นทาง SNI พอร์ต 443",
+      "echSniInjectHint": "เมื่อเปิดใช้ โดเมนสาธารณะ ECH จะถูกเพิ่มลงการกำหนดเส้นทาง SNI พอร์ต 443 อัตโนมัติ (ทั้ง nginx และ Caddy) สำหรับ inbound ที่ไคลเอนต์เชื่อมต่อตรง ให้ปล่อยปิดไว้",
       "verifyClientCert": "ตรวจสอบใบรับรองไคลเอนต์",
       "verifyClientCertHint": "กำหนดให้ไคลเอนต์แสดงใบรับรอง (mTLS)",
       "caCertSource": "แหล่งที่มาของใบรับรอง CA",
@@ -6228,6 +6230,8 @@ export default {
       "echPublicDomainPlaceholder": "ถ้าว่างจะใช้โดเมน SNI เดียวกัน",
 
       "echPublicDomainHint": "เขียนลง config ECH เป็น public_name เมื่อสร้างคู่กุญแจ ถ้าต่างจาก SNI จริง ไคลเอนต์ที่รองรับ ECH จะใช้เป็น SNI ชั้นนอกแบบข้อความล้วน (โดเมนจริงถูกเข้ารหัส) และจะถูกเพิ่มลงการกำหนดเส้นทาง SNI พอร์ต 443 อัตโนมัติ",
+      "echSniInject": "เพิ่มอัตโนมัติลงการกำหนดเส้นทาง SNI พอร์ต 443",
+      "echSniInjectHint": "เมื่อเปิดใช้ โดเมนสาธารณะ ECH จะถูกเพิ่มลงการกำหนดเส้นทาง SNI พอร์ต 443 อัตโนมัติ (ทั้ง nginx และ Caddy) สำหรับ inbound ที่ไคลเอนต์เชื่อมต่อตรง ให้ปล่อยปิดไว้",
       "echNeedServerName": "กรอก Server Name ก่อนสร้างคีย์แพร์",
       "echKeyPath": "พาธคีย์ ECH",
       "handshakeDetour": "Detour การจับมือ",

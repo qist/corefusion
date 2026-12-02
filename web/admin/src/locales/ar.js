@@ -1678,6 +1678,8 @@ export default {
       "echPublicDomainPlaceholder": "افتراضياً نفس نطاق SNI",
 
       "echPublicDomainHint": "يُكتب في إعدادات ECH كـ public_name عند توليد زوج المفاتيح. إذا اختلف عن SNI الحقيقي، يعرضه العملاء الداعمون لـ ECH كـ SNI خارجي ظاهر (يبقى النطاق الحقيقي مشفراً) ويُضاف تلقائياً إلى توجيه SNI على 443.",
+      "echSniInject": "إضافة تلقائية إلى توجيه SNI على 443",
+      "echSniInjectHint": "عند التفعيل، يُضاف النطاق العام لـ ECH تلقائياً إلى توجيه SNI على 443 (nginx و Caddy معاً)؛ أبقِه مطفأ للمدخلات التي يتصل بها العملاء مباشرة.",
       "verifyClientCert": "التحقق من شهادة العميل",
       "verifyClientCertHint": "طلب شهادة من العميل (mTLS)",
       "caCertSource": "مصدر شهادة CA",
@@ -6228,6 +6230,8 @@ export default {
       "echPublicDomainPlaceholder": "افتراضياً نفس نطاق SNI",
 
       "echPublicDomainHint": "يُكتب في إعدادات ECH كـ public_name عند توليد زوج المفاتيح. إذا اختلف عن SNI الحقيقي، يعرضه العملاء الداعمون لـ ECH كـ SNI خارجي ظاهر (يبقى النطاق الحقيقي مشفراً) ويُضاف تلقائياً إلى توجيه SNI على 443.",
+      "echSniInject": "إضافة تلقائية إلى توجيه SNI على 443",
+      "echSniInjectHint": "عند التفعيل، يُضاف النطاق العام لـ ECH تلقائياً إلى توجيه SNI على 443 (nginx و Caddy معاً)؛ أبقِه مطفأ للمدخلات التي يتصل بها العملاء مباشرة.",
       "echNeedServerName": "أدخل Server Name قبل إنشاء زوج المفاتيح",
       "echKeyPath": "مسار مفتاح ECH",
       "handshakeDetour": "Detour المصافحة",

@@ -1683,6 +1683,8 @@ export default {
       echPublicDomainPlaceholder: 'Defaults to the SNI domain',
 
       echPublicDomainHint: 'Written into the ECH config as public_name when generating the keypair. If it differs from the real SNI, ECH-capable clients present it as the outer plaintext SNI (the real domain stays encrypted) and it is auto-added to the 443 SNI routing.',
+      echSniInject: 'Auto-add to 443 SNI routing',
+      echSniInjectHint: 'When enabled, the ECH public domain is automatically added to the 443 SNI routing (both nginx and Caddy). Keep it off for inbounds that clients reach directly.',
       verifyClientCert: 'Verify Client Cert',
       verifyClientCertHint: 'Require client certificate (mTLS)',
       caCertSource: 'CA Certificate Source',
@@ -6470,6 +6472,8 @@ ctx.moduleTitle           — Current module title`,
       echPublicDomainPlaceholder: 'Defaults to the SNI domain',
 
       echPublicDomainHint: 'Written into the ECH config as public_name when generating the keypair. If it differs from the real SNI, ECH-capable clients present it as the outer plaintext SNI (the real domain stays encrypted) and it is auto-added to the 443 SNI routing.',
+      echSniInject: 'Auto-add to 443 SNI routing',
+      echSniInjectHint: 'When enabled, the ECH public domain is automatically added to the 443 SNI routing (both nginx and Caddy). Keep it off for inbounds that clients reach directly.',
       echNeedServerName: 'Set Server Name before generating the keypair',
       echKeyPath: 'ECH Key Path',
       handshakeDetour: 'Handshake Detour',

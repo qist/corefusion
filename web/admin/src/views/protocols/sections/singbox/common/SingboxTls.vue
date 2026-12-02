@@ -90,6 +90,10 @@
           <el-input v-model="model._echPublicDomain" :placeholder="model._tlsServerName || t('singbox.tls.echPublicDomainPlaceholder')" @change="emit" />
           <div class="hint">{{ t('singbox.tls.echPublicDomainHint') }}</div>
         </el-form-item>
+        <el-form-item :label="t('singbox.tls.echSniInject')">
+          <el-switch v-model="model._echSniInject" @change="emit" />
+          <div class="hint">{{ t('singbox.tls.echSniInjectHint') }}</div>
+        </el-form-item>
         <el-form-item :label="t('singbox.tls.echKey')">
           <el-input v-model="model._tlsEchKey" type="textarea" :rows="3" :placeholder="t('singbox.tls.echKeyHint')" @change="emit" />
           <div style="margin-top:4px">

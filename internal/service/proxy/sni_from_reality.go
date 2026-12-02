@@ -182,6 +182,11 @@ func singboxECHRule(cfg entity.InboundConfig, doc, tlsCfg map[string]interface{}
 	if pub == "" {
 		return nil
 	}
+	// 直连（不经 443 SNI 前置）的入站默认不注入；显式开启「自动加入 SNI 分流」
+	// （_echSniInject）才派生，避免给直连入站凭空加 443 条目。
+	if doc["_echSniInject"] != true {
+		return nil
+	}
 	target := singboxListenTarget(cfg)
 	if target == "" {
 		return nil
@@ -218,8 +223,8 @@ func udpBasedProtocol(protocol string) bool {
 }
 
 // echPublicSNIRule 从 xray 启用 ECH 的普通 TLS 入站派生「ECH 公共域名」转发
-// 规则。门控与 xray REALITY 一致：unix / 抽象 socket 或 acceptProxyProtocol
-// 必须前置；否则仅当 _autoSni=true（forceFront）时派生。
+// 规则。默认不注入（直连入站不该凭空加 443 条目）：显式开启「自动加入 SNI
+// 分流」（_echSniInject=true）才派生；UDP 承载协议（hysteria 等）永不派生。
 func echPublicSNIRule(cfg entity.InboundConfig, doc, ss map[string]interface{}, forceFront bool) []derivedSNIRule {
 	// UDP 承载的协议（xray 的 hysteria 等）不走 TCP SNI 分流。
 	if udpBasedProtocol(cfg.Protocol) {
@@ -239,8 +244,13 @@ func echPublicSNIRule(cfg entity.InboundConfig, doc, ss map[string]interface{}, 
 	if pub == "" {
 		return nil
 	}
-	target, needsFront := inboundSNITarget(cfg, ss, forceFront)
-	if !needsFront || target == "" {
+	// 注入开关：只有显式开启才派生（与 REALITY 的 _autoSni 无关，避免直连
+	// 入站被隐式加进 443 分流）。
+	if doc["_echSniInject"] != true {
+		return nil
+	}
+	target, _ := inboundSNITarget(cfg, ss, true)
+	if target == "" {
 		return nil
 	}
 	return []derivedSNIRule{{

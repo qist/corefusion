@@ -1672,6 +1672,12 @@ export default {
       "clearEch": "ECH leeren",
       "echConfigList": "ECH-Konfigurationsliste",
       "echConfigListHint": "Base64-ECHConfig oder DNS-Adresse, z. B. udp://1.1.1.1",
+
+      "echPublicDomain": "Öffentliche ECH-Domain (public_name)",
+
+      "echPublicDomainPlaceholder": "Standard: die SNI-Domain",
+
+      "echPublicDomainHint": "Wird bei der Schlüsselerzeugung als public_name in die ECH-Konfiguration geschrieben. Weicht sie vom echten SNI ab, zeigen ECH-fähige Clients sie als äußeren Klartext-SNI (die echte Domain bleibt verschlüsselt) und sie wird automatisch in die SNI-Weiterleitung auf 443 aufgenommen.",
       "verifyClientCert": "Client-Zertifikat prüfen",
       "verifyClientCertHint": "Client-Zertifikat anfordern (mTLS)",
       "caCertSource": "CA-Zertifikatsquelle",
@@ -6216,6 +6222,12 @@ export default {
       "echKeyHint": "ECH KEYS PEM-Block (per Klick erzeugbar)",
       "echConfigPublic": "Öffentliche ECH-Konfiguration (ECHConfig)",
       "echConfigPublicHint": "In DNS HTTPS veröffentlichen; wird auch über Abonnements an Clients verteilt",
+
+      "echPublicDomain": "Öffentliche ECH-Domain (public_name)",
+
+      "echPublicDomainPlaceholder": "Standard: die SNI-Domain",
+
+      "echPublicDomainHint": "Wird bei der Schlüsselerzeugung als public_name in die ECH-Konfiguration geschrieben. Weicht sie vom echten SNI ab, zeigen ECH-fähige Clients sie als äußeren Klartext-SNI (die echte Domain bleibt verschlüsselt) und sie wird automatisch in die SNI-Weiterleitung auf 443 aufgenommen.",
       "echNeedServerName": "Server Name vor der Schlüsselerzeugung eingeben",
       "echKeyPath": "ECH-Schlüsselpfad",
       "handshakeDetour": "Handshake-Detour",

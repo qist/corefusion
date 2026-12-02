@@ -1672,6 +1672,12 @@ export default {
       "clearEch": "پاک کردن ECH",
       "echConfigList": "فهرست پیکربندی ECH",
       "echConfigListHint": "Base64 ECHConfig یا نشانی DNS مانند udp://1.1.1.1",
+
+      "echPublicDomain": "دامنه عمومی ECH (public_name)",
+
+      "echPublicDomainPlaceholder": "پیشفرض همان دامنهٔ SNI",
+
+      "echPublicDomainHint": "هنگام تولید جفتکلید بهعنوان public_name در ECHConfig نوشته میشود. اگر با SNI واقعی متفاوت باشد، کلاینتهای دارای ECH آن را بهعنوان SNI بیرونیِ آشکار نشان میدهند (دامنهٔ واقعی رمزگذاری میماند) و بهطور خودکار به مسیریابی SNI روی 443 افزوده میشود.",
       "verifyClientCert": "تأیید گواهی کلاینت",
       "verifyClientCertHint": "الزام ارائه گواهی توسط کلاینت (mTLS)",
       "caCertSource": "منبع گواهی CA",
@@ -6216,6 +6222,12 @@ export default {
       "echKeyHint": "بلوک PEM مربوط به ECH KEYS (قابل تولید با یک کلیک)",
       "echConfigPublic": "پیکربندی عمومی ECH (ECHConfig)",
       "echConfigPublicHint": "در رکورد DNS HTTPS منتشر شود؛ از طریق اشتراک نیز به مشتریان ارسال می‌شود",
+
+      "echPublicDomain": "دامنه عمومی ECH (public_name)",
+
+      "echPublicDomainPlaceholder": "پیشفرض همان دامنهٔ SNI",
+
+      "echPublicDomainHint": "هنگام تولید جفتکلید بهعنوان public_name در ECHConfig نوشته میشود. اگر با SNI واقعی متفاوت باشد، کلاینتهای دارای ECH آن را بهعنوان SNI بیرونیِ آشکار نشان میدهند (دامنهٔ واقعی رمزگذاری میماند) و بهطور خودکار به مسیریابی SNI روی 443 افزوده میشود.",
       "echNeedServerName": "قبل از تولید جفت کلید، Server Name را وارد کنید",
       "echKeyPath": "مسیر کلید ECH",
       "handshakeDetour": "Detour دست‌دهی",

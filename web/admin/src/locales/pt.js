@@ -1672,6 +1672,12 @@ export default {
       "clearEch": "Limpar ECH",
       "echConfigList": "Lista de configuração ECH",
       "echConfigListHint": "ECHConfig em Base64 ou endereço DNS, como udp://1.1.1.1",
+
+      "echPublicDomain": "Domínio público ECH (public_name)",
+
+      "echPublicDomainPlaceholder": "Por padrão, o domínio SNI",
+
+      "echPublicDomainHint": "Gravado na config ECH como public_name ao gerar o par de chaves. Se diferir do SNI real, clientes com ECH o apresentam como SNI externo em texto claro (o domínio real fica cifrado) e é adicionado automaticamente ao roteamento SNI da 443.",
       "verifyClientCert": "Verificar certificado do cliente",
       "verifyClientCertHint": "Exigir certificado do cliente (mTLS)",
       "caCertSource": "Origem do certificado CA",
@@ -6216,6 +6222,12 @@ export default {
       "echKeyHint": "Bloco PEM ECH KEYS (geração com um clique)",
       "echConfigPublic": "Configuração pública ECH (ECHConfig)",
       "echConfigPublicHint": "Publique no registro DNS HTTPS; também é entregue aos clientes via assinatura",
+
+      "echPublicDomain": "Domínio público ECH (public_name)",
+
+      "echPublicDomainPlaceholder": "Por padrão, o domínio SNI",
+
+      "echPublicDomainHint": "Gravado na config ECH como public_name ao gerar o par de chaves. Se diferir do SNI real, clientes com ECH o apresentam como SNI externo em texto claro (o domínio real fica cifrado) e é adicionado automaticamente ao roteamento SNI da 443.",
       "echNeedServerName": "Informe o Server Name antes de gerar o par de chaves",
       "echKeyPath": "Caminho da chave ECH",
       "handshakeDetour": "Detour do handshake",

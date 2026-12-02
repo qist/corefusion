@@ -86,6 +86,10 @@
         <el-switch v-model="model._tlsEchEnabled" @change="emit" />
       </el-form-item>
       <template v-if="model._tlsEchEnabled">
+        <el-form-item :label="t('singbox.tls.echPublicDomain')">
+          <el-input v-model="model._echPublicDomain" :placeholder="model._tlsServerName || t('singbox.tls.echPublicDomainPlaceholder')" @change="emit" />
+          <div class="hint">{{ t('singbox.tls.echPublicDomainHint') }}</div>
+        </el-form-item>
         <el-form-item :label="t('singbox.tls.echKey')">
           <el-input v-model="model._tlsEchKey" type="textarea" :rows="3" :placeholder="t('singbox.tls.echKeyHint')" @change="emit" />
           <div style="margin-top:4px">
@@ -676,7 +680,10 @@ onMounted(() => {
 // 用 sing-box generate reality-keypair 生成（服务端只需 private_key，public_key 给客户端/分享用）
 // ECH：sing-box generate ech-keypair <plain_server_name>（服务端密钥 + 公开 ECHConfigList）
 async function generateEchKeypair() {
-  const sni = String(props.model._tlsServerName || '').trim()
+  // public_name 用「ECH 公共域名」（留空=真实 SNI，旧行为）：内外分离时客户端
+  // 外层明文 SNI 是它，真实域名才被隐藏。
+  const pub = String(props.model._echPublicDomain || '').trim()
+  const sni = pub || String(props.model._tlsServerName || '').trim()
   if (!sni) {
     ElMessage.warning(t('singbox.tls.echNeedServerName'))
     return

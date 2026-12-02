@@ -637,6 +637,9 @@ export function buildInbound(ib) {
   // ECH 公开配置（ECH CONFIGS PEM）：生成密钥对时一并保存，供订阅分享下发。
   // 不是 sing-box 入站字段，核心渲染时按 "_" 前缀剥离，只留在配置库里。
   out._tlsEchConfigPublic = ib._tlsEchConfigPublic || ''
+  // ECH 公共域名（public_name）：生成密钥对时的 --server-name 参数；与真实
+  // SNI 不同时后端把它派生成 443 SNI 分流的额外条目。内部字段，渲染前剥离。
+  out._echPublicDomain = String(ib._echPublicDomain || '').trim()
   // 证书来源模式与内容（内部字段，渲染核心配置时剥离；certificate/key 已按模式写入 tls）
   out._tlsCertMode = ib._tlsCertMode || 'file'
   out._tlsCertContent = ib._tlsCertContent || ''

@@ -1672,6 +1672,12 @@ export default {
       "clearEch": "ECH'yi temizle",
       "echConfigList": "ECH yapılandırma listesi",
       "echConfigListHint": "Base64 ECHConfig veya udp://1.1.1.1 gibi DNS adresi",
+
+      "echPublicDomain": "ECH genel alan adı (public_name)",
+
+      "echPublicDomainPlaceholder": "Boş bırakılırsa SNI alan adı ile aynı",
+
+      "echPublicDomainHint": "Anahtar çifti üretilirken ECH yapılandırmasına public_name olarak yazılır. Gerçek SNI'den farklıysa, ECH destekleyen istemciler bunu dış düz metin SNI olarak kullanır (gerçek alan adı şifreli kalır) ve 443 SNI yönlendirmesine otomatik eklenir.",
       "verifyClientCert": "İstemci sertifikasını doğrula",
       "verifyClientCertHint": "İstemcinin sertifika sunmasını zorunlu kıl (mTLS)",
       "caCertSource": "CA sertifikası kaynağı",
@@ -6216,6 +6222,12 @@ export default {
       "echKeyHint": "ECH KEYS PEM bloğu (tek tıkla oluşturulabilir)",
       "echConfigPublic": "Herkese açık ECH yapılandırması (ECHConfig)",
       "echConfigPublicHint": "DNS HTTPS kaydında yayınlayın; abonelikle istemcilere de iletilir",
+
+      "echPublicDomain": "ECH genel alan adı (public_name)",
+
+      "echPublicDomainPlaceholder": "Boş bırakılırsa SNI alan adı ile aynı",
+
+      "echPublicDomainHint": "Anahtar çifti üretilirken ECH yapılandırmasına public_name olarak yazılır. Gerçek SNI'den farklıysa, ECH destekleyen istemciler bunu dış düz metin SNI olarak kullanır (gerçek alan adı şifreli kalır) ve 443 SNI yönlendirmesine otomatik eklenir.",
       "echNeedServerName": "Anahtar çiftini oluşturmadan önce Server Name girin",
       "echKeyPath": "ECH anahtar yolu",
       "handshakeDetour": "El sıkışma Detour",

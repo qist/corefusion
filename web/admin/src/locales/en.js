@@ -1677,6 +1677,12 @@ export default {
       clearEch: 'Clear ECH',
       echConfigList: 'ECH Config List',
       echConfigListHint: 'Base64 ECHConfig or DNS address like udp://1.1.1.1',
+
+      echPublicDomain: 'ECH public domain (public_name)',
+
+      echPublicDomainPlaceholder: 'Defaults to the SNI domain',
+
+      echPublicDomainHint: 'Written into the ECH config as public_name when generating the keypair. If it differs from the real SNI, ECH-capable clients present it as the outer plaintext SNI (the real domain stays encrypted) and it is auto-added to the 443 SNI routing.',
       verifyClientCert: 'Verify Client Cert',
       verifyClientCertHint: 'Require client certificate (mTLS)',
       caCertSource: 'CA Certificate Source',
@@ -6458,6 +6464,12 @@ ctx.moduleTitle           — Current module title`,
       echKeyHint: 'ECH KEYS PEM block (one-click generation)',
       echConfigPublic: 'Public ECH config (ECHConfig)',
       echConfigPublicHint: 'Publish in the DNS HTTPS record; also delivered to clients via subscriptions',
+
+      echPublicDomain: 'ECH public domain (public_name)',
+
+      echPublicDomainPlaceholder: 'Defaults to the SNI domain',
+
+      echPublicDomainHint: 'Written into the ECH config as public_name when generating the keypair. If it differs from the real SNI, ECH-capable clients present it as the outer plaintext SNI (the real domain stays encrypted) and it is auto-added to the 443 SNI routing.',
       echNeedServerName: 'Set Server Name before generating the keypair',
       echKeyPath: 'ECH Key Path',
       handshakeDetour: 'Handshake Detour',

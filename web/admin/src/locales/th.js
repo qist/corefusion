@@ -1672,6 +1672,12 @@ export default {
       "clearEch": "ล้าง ECH",
       "echConfigList": "รายการกำหนดค่า ECH",
       "echConfigListHint": "ECHConfig แบบ Base64 หรือที่อยู่ DNS เช่น udp://1.1.1.1",
+
+      "echPublicDomain": "โดเมนสาธารณะ ECH (public_name)",
+
+      "echPublicDomainPlaceholder": "ถ้าว่างจะใช้โดเมน SNI เดียวกัน",
+
+      "echPublicDomainHint": "เขียนลง config ECH เป็น public_name เมื่อสร้างคู่กุญแจ ถ้าต่างจาก SNI จริง ไคลเอนต์ที่รองรับ ECH จะใช้เป็น SNI ชั้นนอกแบบข้อความล้วน (โดเมนจริงถูกเข้ารหัส) และจะถูกเพิ่มลงการกำหนดเส้นทาง SNI พอร์ต 443 อัตโนมัติ",
       "verifyClientCert": "ตรวจสอบใบรับรองไคลเอนต์",
       "verifyClientCertHint": "กำหนดให้ไคลเอนต์แสดงใบรับรอง (mTLS)",
       "caCertSource": "แหล่งที่มาของใบรับรอง CA",
@@ -6216,6 +6222,12 @@ export default {
       "echKeyHint": "บล็อก PEM ของ ECH KEYS (สร้างได้ด้วยคลิกเดียว)",
       "echConfigPublic": "การตั้งค่า ECH สาธารณะ (ECHConfig)",
       "echConfigPublicHint": "เผยแพร่ในเรคคอร์ด DNS HTTPS และส่งให้ไคลเอนต์ผ่านการสมัครสมาชิก",
+
+      "echPublicDomain": "โดเมนสาธารณะ ECH (public_name)",
+
+      "echPublicDomainPlaceholder": "ถ้าว่างจะใช้โดเมน SNI เดียวกัน",
+
+      "echPublicDomainHint": "เขียนลง config ECH เป็น public_name เมื่อสร้างคู่กุญแจ ถ้าต่างจาก SNI จริง ไคลเอนต์ที่รองรับ ECH จะใช้เป็น SNI ชั้นนอกแบบข้อความล้วน (โดเมนจริงถูกเข้ารหัส) และจะถูกเพิ่มลงการกำหนดเส้นทาง SNI พอร์ต 443 อัตโนมัติ",
       "echNeedServerName": "กรอก Server Name ก่อนสร้างคีย์แพร์",
       "echKeyPath": "พาธคีย์ ECH",
       "handshakeDetour": "Detour การจับมือ",

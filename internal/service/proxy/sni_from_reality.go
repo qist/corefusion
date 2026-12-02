@@ -57,14 +57,18 @@ func SNIRulesFromInbound(cfg entity.InboundConfig) []derivedSNIRule {
 	}
 	ss, _ := doc["streamSettings"].(map[string]interface{})
 	if ss == nil {
-		// sing-box 入站没有 streamSettings，REALITY 在顶层 type + tls.reality。
+		// sing-box 入站没有 streamSettings，REALITY 在顶层 type + tls.reality，
+		// ECH 公共域名在顶层 tls.ech。
 		if _, isSingbox := doc["type"]; isSingbox {
-			return singboxRealitySNIRules(cfg, doc)
+			return singboxSNIRules(cfg, doc)
 		}
 		return nil
 	}
 	if sec, _ := ss["security"].(string); !strings.EqualFold(sec, "reality") {
-		return nil
+		// 普通 TLS 入站：REALITY 派生不适用，但若启用了 ECH 且设置了
+		// 公共域名（public_name 与真实 SNI 不同），该域名也要在 443 的
+		// SNI 分流里有条目——支持 ECH 的客户端外层 SNI 是它，不是真实域名。
+		return echPublicSNIRule(cfg, doc, ss, hasAutoSni && autoSni)
 	}
 	reality, _ := ss["realitySettings"].(map[string]interface{})
 	if reality == nil {
@@ -100,7 +104,7 @@ func SNIRulesFromInbound(cfg entity.InboundConfig) []derivedSNIRule {
 	return out
 }
 
-// singboxRealitySNIRules 从 sing-box REALITY 入站派生 SNI 规则。
+// singboxSNIRules 从 sing-box 入站派生 SNI 规则（REALITY + ECH 公共域名）。
 //
 // sing-box 的 REALITY 同样在核心内完成 TLS 握手，前置代理只能按 SNI 做 TCP
 // 分流；它的服务名是单个 `tls.server_name`（不是 xray 的 serverNames 列表）。
@@ -110,7 +114,7 @@ func SNIRulesFromInbound(cfg entity.InboundConfig) []derivedSNIRule {
 // 443 上的同名 SNI 就该转到这个端口，客户端才能「统一用 443」访问。
 // 生成的规则一律 ProxyProtocol=false；节点 nginx 若全局开了 proxy_protocol，
 // 调用方会跳过这些规则（见 NginxManager.withDerivedSNISites）。
-func singboxRealitySNIRules(cfg entity.InboundConfig, doc map[string]interface{}) []derivedSNIRule {
+func singboxSNIRules(cfg entity.InboundConfig, doc map[string]interface{}) []derivedSNIRule {
 	tlsCfg, _ := doc["tls"].(map[string]interface{})
 	if tlsCfg == nil {
 		return nil
@@ -119,19 +123,59 @@ func singboxRealitySNIRules(cfg entity.InboundConfig, doc map[string]interface{}
 		return nil
 	}
 	reality, _ := tlsCfg["reality"].(map[string]interface{})
-	if reality == nil {
+	realityOn := false
+	if reality != nil {
+		realityOn, _ = reality["enabled"].(bool)
+	}
+	if realityOn {
+		// 协议不支持 REALITY 时（前端会拦住）配置里可能只是残留字段，跳过。
+		if proto, _ := doc["type"].(string); singboxRealityProtocol(proto) {
+			if name, _ := tlsCfg["server_name"].(string); strings.TrimSpace(name) != "" {
+				if target := singboxListenTarget(cfg); target != "" {
+					return []derivedSNIRule{{
+						Domain:        strings.TrimSpace(name),
+						Target:        target,
+						ProxyProtocol: false,
+						FromSingbox:   true,
+					}}
+				}
+			}
+		}
+	}
+	// 无 REALITY 时回落到 ECH 公共域名：与 REALITY 同口径（无条件派生）。
+	return singboxECHRule(cfg, doc, tlsCfg)
+}
+
+// singboxECHRule 从 sing-box 启用 ECH 的入站派生「ECH 公共域名」转发规则。
+//
+// 支持 ECH 的客户端外层 SNI 是 ECHConfigList 里的 public_name（即入站内部
+// 字段 _echPublicDomain），不是真实 SNI——443 的 SNI 分流必须给这个域名
+// 也留条目，否则 ECH 客户端会落到 default。与 server_name 相同（未做内外
+// 分离）时不派生，避免无意义的重复条目。
+func singboxECHRule(cfg entity.InboundConfig, doc, tlsCfg map[string]interface{}) []derivedSNIRule {
+	ech, _ := tlsCfg["ech"].(map[string]interface{})
+	if ech == nil {
 		return nil
 	}
-	if enabled, _ := reality["enabled"].(bool); !enabled {
+	if on, _ := ech["enabled"].(bool); !on {
 		return nil
 	}
-	// 协议不支持 REALITY 时（前端会拦住）配置里可能只是残留字段，跳过。
-	if proto, _ := doc["type"].(string); !singboxRealityProtocol(proto) {
+	keySet := false
+	switch v := ech["key"].(type) {
+	case string:
+		keySet = strings.TrimSpace(v) != ""
+	case []interface{}:
+		keySet = len(v) > 0
+	}
+	if kp, _ := ech["key_path"].(string); strings.TrimSpace(kp) != "" {
+		keySet = true
+	}
+	if !keySet {
 		return nil
 	}
 	name, _ := tlsCfg["server_name"].(string)
-	name = strings.TrimSpace(name)
-	if name == "" {
+	pub := echPublicDomain(doc, name)
+	if pub == "" {
 		return nil
 	}
 	target := singboxListenTarget(cfg)
@@ -139,10 +183,51 @@ func singboxRealitySNIRules(cfg entity.InboundConfig, doc map[string]interface{}
 		return nil
 	}
 	return []derivedSNIRule{{
-		Domain:        name,
+		Domain:        pub,
 		Target:        target,
 		ProxyProtocol: false,
 		FromSingbox:   true,
+	}}
+}
+
+// echPublicDomain 取入站内部字段 _echPublicDomain（ECH 公共域名/public_name）。
+// 为空、或与真实 SNI 相同（未做内外分离）时返回空串——此时 SNI 分流沿用
+// 真实域名的条目即可，无需为 ECH 单独派生。
+func echPublicDomain(doc map[string]interface{}, realName string) string {
+	pub, _ := doc["_echPublicDomain"].(string)
+	pub = strings.TrimSpace(pub)
+	if pub == "" || strings.EqualFold(pub, strings.TrimSpace(realName)) {
+		return ""
+	}
+	return pub
+}
+
+// echPublicSNIRule 从 xray 启用 ECH 的普通 TLS 入站派生「ECH 公共域名」转发
+// 规则。门控与 xray REALITY 一致：unix / 抽象 socket 或 acceptProxyProtocol
+// 必须前置；否则仅当 _autoSni=true（forceFront）时派生。
+func echPublicSNIRule(cfg entity.InboundConfig, doc, ss map[string]interface{}, forceFront bool) []derivedSNIRule {
+	tls, _ := ss["tlsSettings"].(map[string]interface{})
+	if tls == nil {
+		return nil
+	}
+	keys, _ := tls["echServerKeys"].(string)
+	list, _ := tls["echConfigList"].(string)
+	if strings.TrimSpace(keys) == "" && strings.TrimSpace(list) == "" {
+		return nil
+	}
+	name, _ := tls["serverName"].(string)
+	pub := echPublicDomain(doc, name)
+	if pub == "" {
+		return nil
+	}
+	target, needsFront := inboundSNITarget(cfg, ss, forceFront)
+	if !needsFront || target == "" {
+		return nil
+	}
+	return []derivedSNIRule{{
+		Domain:        pub,
+		Target:        target,
+		ProxyProtocol: inboundNeedsProxyProtocol(ss),
 	}}
 }
 

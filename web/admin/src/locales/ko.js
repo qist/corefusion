@@ -1672,6 +1672,12 @@ export default {
       "clearEch": "ECH 비우기",
       "echConfigList": "ECH Config 목록",
       "echConfigListHint": "Base64 ECHConfig 또는 udp://1.1.1.1과 같은 DNS 주소",
+
+      "echPublicDomain": "ECH 공개 도메인(public_name)",
+
+      "echPublicDomainPlaceholder": "비우면 SNI 도메인과 동일",
+
+      "echPublicDomainHint": "키 쌍 생성 시 ECHConfig의 public_name으로 기록됩니다. 실제 SNI와 다르면 ECH 지원 클라이언트가 외부 평문 SNI로 사용하고(실제 도메인은 암호화됨) 443 SNI 라우팅에 자동 추가됩니다.",
       "verifyClientCert": "클라이언트 인증서 확인",
       "verifyClientCertHint": "클라이언트 인증서 제공을 요구합니다(mTLS)",
       "caCertSource": "CA 인증서 소스",
@@ -6216,6 +6222,12 @@ export default {
       "echKeyHint": "ECH KEYS PEM 블록(원클릭 생성 가능)",
       "echConfigPublic": "ECH 공개 설정 (ECHConfig)",
       "echConfigPublicHint": "DNS HTTPS 레코드에 게시하며 구독으로 클라이언트에 전달됩니다",
+
+      "echPublicDomain": "ECH 공개 도메인(public_name)",
+
+      "echPublicDomainPlaceholder": "비우면 SNI 도메인과 동일",
+
+      "echPublicDomainHint": "키 쌍 생성 시 ECHConfig의 public_name으로 기록됩니다. 실제 SNI와 다르면 ECH 지원 클라이언트가 외부 평문 SNI로 사용하고(실제 도메인은 암호화됨) 443 SNI 라우팅에 자동 추가됩니다.",
       "echNeedServerName": "키페어 생성 전 Server Name을 입력하세요",
       "echKeyPath": "ECH 키 경로",
       "handshakeDetour": "핸드셰이크 Detour",

@@ -1672,6 +1672,12 @@ export default {
       "clearEch": "Xóa ECH",
       "echConfigList": "Danh sách cấu hình ECH",
       "echConfigListHint": "Base64 ECHConfig hoặc địa chỉ DNS như udp://1.1.1.1",
+
+      "echPublicDomain": "Tên miền công khai ECH (public_name)",
+
+      "echPublicDomainPlaceholder": "Để trống thì trùng tên miền SNI",
+
+      "echPublicDomainHint": "Được ghi vào cấu hình ECH làm public_name khi tạo cặp khóa. Nếu khác SNI thật, các máy khách hỗ trợ ECH dùng nó làm SNI ngoài dạng văn bản (tên miền thật được mã hóa) và được tự động thêm vào định tuyến SNI cổng 443.",
       "verifyClientCert": "Xác minh chứng chỉ máy khách",
       "verifyClientCertHint": "Yêu cầu máy khách cung cấp chứng chỉ (mTLS)",
       "caCertSource": "Nguồn chứng chỉ CA",
@@ -6216,6 +6222,12 @@ export default {
       "echKeyHint": "Khối PEM ECH KEYS (có thể tạo bằng một cú nhấp)",
       "echConfigPublic": "Cấu hình ECH công khai (ECHConfig)",
       "echConfigPublicHint": "Đăng trong bản ghi DNS HTTPS; cũng được gửi tới client qua đăng ký",
+
+      "echPublicDomain": "Tên miền công khai ECH (public_name)",
+
+      "echPublicDomainPlaceholder": "Để trống thì trùng tên miền SNI",
+
+      "echPublicDomainHint": "Được ghi vào cấu hình ECH làm public_name khi tạo cặp khóa. Nếu khác SNI thật, các máy khách hỗ trợ ECH dùng nó làm SNI ngoài dạng văn bản (tên miền thật được mã hóa) và được tự động thêm vào định tuyến SNI cổng 443.",
       "echNeedServerName": "Nhập Server Name trước khi tạo cặp khóa",
       "echKeyPath": "Đường dẫn khóa ECH",
       "handshakeDetour": "Detour bắt tay",

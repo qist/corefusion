@@ -1672,6 +1672,12 @@ export default {
       "clearEch": "Очистить ECH",
       "echConfigList": "Список конфигураций ECH",
       "echConfigListHint": "Base64 ECHConfig или DNS-адрес, например udp://1.1.1.1",
+
+      "echPublicDomain": "Публичный домен ECH (public_name)",
+
+      "echPublicDomainPlaceholder": "По умолчанию — домен SNI",
+
+      "echPublicDomainHint": "Записывается в ECHConfig как public_name при генерации пары ключей. Если отличается от реального SNI, клиенты с поддержкой ECH показывают его как внешний открытый SNI (реальный домен остаётся зашифрованным), и он автоматически добавляется в SNI-маршрутизацию 443.",
       "verifyClientCert": "Проверять сертификат клиента",
       "verifyClientCertHint": "Требовать сертификат клиента (mTLS)",
       "caCertSource": "Источник сертификата CA",
@@ -6216,6 +6222,12 @@ export default {
       "echKeyHint": "PEM-блок ECH KEYS (можно сгенерировать одной кнопкой)",
       "echConfigPublic": "Публичная конфигурация ECH (ECHConfig)",
       "echConfigPublicHint": "Опубликуйте в DNS HTTPS; также передаётся клиентам через подписку",
+
+      "echPublicDomain": "Публичный домен ECH (public_name)",
+
+      "echPublicDomainPlaceholder": "По умолчанию — домен SNI",
+
+      "echPublicDomainHint": "Записывается в ECHConfig как public_name при генерации пары ключей. Если отличается от реального SNI, клиенты с поддержкой ECH показывают его как внешний открытый SNI (реальный домен остаётся зашифрованным), и он автоматически добавляется в SNI-маршрутизацию 443.",
       "echNeedServerName": "Сначала укажите Server Name для генерации ключей",
       "echKeyPath": "Путь к ключу ECH",
       "handshakeDetour": "Detour рукопожатия",

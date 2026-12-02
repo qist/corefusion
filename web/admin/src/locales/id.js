@@ -1672,6 +1672,12 @@ export default {
       "clearEch": "Kosongkan ECH",
       "echConfigList": "Daftar Konfigurasi ECH",
       "echConfigListHint": "Base64 ECHConfig atau alamat DNS seperti udp://1.1.1.1",
+
+      "echPublicDomain": "Domain publik ECH (public_name)",
+
+      "echPublicDomainPlaceholder": "Bila kosong, sama dengan domain SNI",
+
+      "echPublicDomainHint": "Ditulis ke config ECH sebagai public_name saat membuat pasangan kunci. Jika berbeda dari SNI nyata, klien yang mendukung ECH memakainya sebagai SNI luar teks-jelas (domain nyata tetap terenkripsi) dan otomatis ditambahkan ke perutean SNI di 443.",
       "verifyClientCert": "Verifikasi Sertifikat Klien",
       "verifyClientCertHint": "Wajibkan klien memberikan sertifikat (mTLS)",
       "caCertSource": "Sumber Sertifikat CA",
@@ -6216,6 +6222,12 @@ export default {
       "echKeyHint": "Blok PEM ECH KEYS (bisa dibuat sekali klik)",
       "echConfigPublic": "Konfigurasi ECH publik (ECHConfig)",
       "echConfigPublicHint": "Publikasikan di catatan DNS HTTPS; juga dikirim ke klien lewat langganan",
+
+      "echPublicDomain": "Domain publik ECH (public_name)",
+
+      "echPublicDomainPlaceholder": "Bila kosong, sama dengan domain SNI",
+
+      "echPublicDomainHint": "Ditulis ke config ECH sebagai public_name saat membuat pasangan kunci. Jika berbeda dari SNI nyata, klien yang mendukung ECH memakainya sebagai SNI luar teks-jelas (domain nyata tetap terenkripsi) dan otomatis ditambahkan ke perutean SNI di 443.",
       "echNeedServerName": "Isi Server Name sebelum membuat pasangan kunci",
       "echKeyPath": "Jalur kunci ECH",
       "handshakeDetour": "Detour handshake",

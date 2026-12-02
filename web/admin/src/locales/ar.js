@@ -1672,6 +1672,12 @@ export default {
       "clearEch": "مسح ECH",
       "echConfigList": "قائمة تكوين ECH",
       "echConfigListHint": "Base64 ECHConfig أو عنوان DNS مثل udp://1.1.1.1",
+
+      "echPublicDomain": "النطاق العام لـ ECH (public_name)",
+
+      "echPublicDomainPlaceholder": "افتراضياً نفس نطاق SNI",
+
+      "echPublicDomainHint": "يُكتب في إعدادات ECH كـ public_name عند توليد زوج المفاتيح. إذا اختلف عن SNI الحقيقي، يعرضه العملاء الداعمون لـ ECH كـ SNI خارجي ظاهر (يبقى النطاق الحقيقي مشفراً) ويُضاف تلقائياً إلى توجيه SNI على 443.",
       "verifyClientCert": "التحقق من شهادة العميل",
       "verifyClientCertHint": "طلب شهادة من العميل (mTLS)",
       "caCertSource": "مصدر شهادة CA",
@@ -6216,6 +6222,12 @@ export default {
       "echKeyHint": "كتلة PEM لمفاتيح ECH (يمكن إنشاؤها بنقرة واحدة)",
       "echConfigPublic": "تكوين ECH العام (ECHConfig)",
       "echConfigPublicHint": "انشر في سجل DNS HTTPS؛ ويُرسل أيضاً للعملاء عبر الاشتراك",
+
+      "echPublicDomain": "النطاق العام لـ ECH (public_name)",
+
+      "echPublicDomainPlaceholder": "افتراضياً نفس نطاق SNI",
+
+      "echPublicDomainHint": "يُكتب في إعدادات ECH كـ public_name عند توليد زوج المفاتيح. إذا اختلف عن SNI الحقيقي، يعرضه العملاء الداعمون لـ ECH كـ SNI خارجي ظاهر (يبقى النطاق الحقيقي مشفراً) ويُضاف تلقائياً إلى توجيه SNI على 443.",
       "echNeedServerName": "أدخل Server Name قبل إنشاء زوج المفاتيح",
       "echKeyPath": "مسار مفتاح ECH",
       "handshakeDetour": "Detour المصافحة",

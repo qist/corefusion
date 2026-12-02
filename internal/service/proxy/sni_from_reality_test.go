@@ -169,3 +169,131 @@ func TestSNIRulesFromInboundAutoSniOnWithProxyProtocol(t *testing.T) {
 		t.Fatalf("rules = %#v", rules)
 	}
 }
+
+// xray TLS 入站启用 ECH 且设置了公共域名（与真实 SNI 不同）：直连 TCP +
+// acceptProxyProtocol（被 443 前置承载）时派生公共域名规则。
+func TestSNIRulesFromInboundEchPublicDomainXray(t *testing.T) {
+	cfg := map[string]interface{}{
+		"protocol": "vless",
+		"streamSettings": map[string]interface{}{
+			"network":  "raw",
+			"security": "tls",
+			"sockopt":  map[string]interface{}{"acceptProxyProtocol": true},
+			"tlsSettings": map[string]interface{}{
+				"serverName":     "speedtest.example.com",
+				"echServerKeys":  "AAAA",
+				"echConfigList":  "BBBB",
+			},
+		},
+		"_echPublicDomain": "mask-front.example.net",
+	}
+	raw, _ := json.Marshal(cfg)
+	inbound := entity.InboundConfig{Listen: "0.0.0.0", Port: 11995, Enabled: true, ConfigJSON: string(raw)}
+
+	rules := SNIRulesFromInbound(inbound)
+	if len(rules) != 1 {
+		t.Fatalf("rules = %#v, want 1 条公共域名规则", rules)
+	}
+	if rules[0].Domain != "mask-front.example.net" {
+		t.Errorf("domain = %q, want mask-front.example.net", rules[0].Domain)
+	}
+	if rules[0].Target != "127.0.0.1:11995" {
+		t.Errorf("target = %q", rules[0].Target)
+	}
+}
+
+// 公共域名与真实 SNI 相同（未做内外分离）：不派生，避免重复条目。
+func TestSNIRulesFromInboundEchPublicDomainSameAsSniSkips(t *testing.T) {
+	cfg := map[string]interface{}{
+		"protocol": "vless",
+		"streamSettings": map[string]interface{}{
+			"network":  "raw",
+			"security": "tls",
+			"sockopt":  map[string]interface{}{"acceptProxyProtocol": true},
+			"tlsSettings": map[string]interface{}{
+				"serverName":    "speedtest.example.com",
+				"echServerKeys": "AAAA",
+			},
+		},
+		"_echPublicDomain": "speedtest.example.com",
+	}
+	raw, _ := json.Marshal(cfg)
+	inbound := entity.InboundConfig{Listen: "0.0.0.0", Port: 11995, Enabled: true, ConfigJSON: string(raw)}
+	if rules := SNIRulesFromInbound(inbound); len(rules) != 0 {
+		t.Fatalf("public_name == SNI 时不应派生: %#v", rules)
+	}
+}
+
+// 直连 TCP 且未前置（无 acceptProxyProtocol、无 _autoSni）：与 REALITY 同口径不派生。
+func TestSNIRulesFromInboundEchPublicDomainDirectSkips(t *testing.T) {
+	cfg := map[string]interface{}{
+		"protocol": "vless",
+		"streamSettings": map[string]interface{}{
+			"network":  "raw",
+			"security": "tls",
+			"tlsSettings": map[string]interface{}{
+				"serverName":    "speedtest.example.com",
+				"echServerKeys": "AAAA",
+			},
+		},
+		"_echPublicDomain": "mask-front.example.net",
+	}
+	raw, _ := json.Marshal(cfg)
+	inbound := entity.InboundConfig{Listen: "0.0.0.0", Port: 11995, Enabled: true, ConfigJSON: string(raw)}
+	if rules := SNIRulesFromInbound(inbound); len(rules) != 0 {
+		t.Fatalf("直连入站不应派生: %#v", rules)
+	}
+}
+
+// sing-box 入站：tls.ech 启用 + key 非空 + 公共域名 != server_name → 无条件派生
+// （与 sing-box REALITY 同口径，sing-box 没有 PROXY 能力）。
+func TestSNIRulesFromInboundEchPublicDomainSingbox(t *testing.T) {
+	cfg := map[string]interface{}{
+		"type":        "anytls",
+		"listen_port": 49146,
+		"tls": map[string]interface{}{
+			"enabled":     true,
+			"server_name": "speedtest.example.com",
+			"kernel_tx":   false,
+			"ech": map[string]interface{}{
+				"enabled": true,
+				"key":     "AAAA",
+			},
+		},
+		"_echPublicDomain": "mask-front.example.net",
+	}
+	raw, _ := json.Marshal(cfg)
+	inbound := entity.InboundConfig{Listen: "0.0.0.0", Port: 49146, Enabled: true, ConfigJSON: string(raw)}
+
+	rules := SNIRulesFromInbound(inbound)
+	if len(rules) != 1 {
+		t.Fatalf("rules = %#v, want 1 条公共域名规则", rules)
+	}
+	if rules[0].Domain != "mask-front.example.net" || rules[0].Target != "127.0.0.1:49146" {
+		t.Fatalf("rule = %#v", rules[0])
+	}
+	if !rules[0].FromSingbox {
+		t.Error("应标记 FromSingbox（全局 proxy_protocol 时跳过）")
+	}
+}
+
+// sing-box：ech.key 为空（会导致核心起不来的半成品配置）不派生。
+func TestSNIRulesFromInboundEchPublicDomainSingboxNoKeySkips(t *testing.T) {
+	cfg := map[string]interface{}{
+		"type":        "anytls",
+		"listen_port": 49146,
+		"tls": map[string]interface{}{
+			"enabled":     true,
+			"server_name": "speedtest.example.com",
+			"ech": map[string]interface{}{
+				"enabled": true,
+			},
+		},
+		"_echPublicDomain": "mask-front.example.net",
+	}
+	raw, _ := json.Marshal(cfg)
+	inbound := entity.InboundConfig{Listen: "0.0.0.0", Port: 49146, Enabled: true, ConfigJSON: string(raw)}
+	if rules := SNIRulesFromInbound(inbound); len(rules) != 0 {
+		t.Fatalf("key 为空不应派生: %#v", rules)
+	}
+}

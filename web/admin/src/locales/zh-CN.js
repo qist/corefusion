@@ -1677,6 +1677,12 @@ export default {
       clearEch: '清空 ECH',
       echConfigList: 'ECH 配置列表',
       echConfigListHint: 'Base64 ECHConfig 或 DNS 地址如 udp://1.1.1.1',
+
+      echPublicDomain: 'ECH 公共域名（public_name）',
+
+      echPublicDomainPlaceholder: '留空则与 SNI 域名相同',
+
+      echPublicDomainHint: '生成密钥对时写入 ECHConfig 的 public_name；与真实 SNI 不同时，支持 ECH 的客户端外层明文 SNI 用它（真实域名被加密隐藏），且该域名会被自动加入 443 SNI 分流。',
       verifyClientCert: '验证客户端证书',
       verifyClientCertHint: '要求客户端提供证书（mTLS）',
       caCertSource: 'CA 证书来源',
@@ -6394,6 +6400,12 @@ ctx.moduleTitle           — 当前模块标题`,
       echKeyHint: 'ECH KEYS PEM 块（可一键生成）',
       echConfigPublic: 'ECH 公开配置 (ECHConfig)',
       echConfigPublicHint: '发布到 DNS HTTPS 记录；订阅会随节点下发给客户端',
+
+      echPublicDomain: 'ECH 公共域名（public_name）',
+
+      echPublicDomainPlaceholder: '留空则与 SNI 域名相同',
+
+      echPublicDomainHint: '生成密钥对时写入 ECHConfig 的 public_name；与真实 SNI 不同时，支持 ECH 的客户端外层明文 SNI 用它（真实域名被加密隐藏），且该域名会被自动加入 443 SNI 分流。',
       echNeedServerName: '请先填写 Server Name 再生成密钥对',
       echKeyPath: 'ECH 密钥路径',
       handshakeDetour: '握手 Detour',

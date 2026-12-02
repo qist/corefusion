@@ -1672,6 +1672,12 @@ export default {
       "clearEch": "ECHをクリア",
       "echConfigList": "ECH Configリスト",
       "echConfigListHint": "Base64形式のECHConfig、またはudp://1.1.1.1のようなDNSアドレス",
+
+      "echPublicDomain": "ECH公開ドメイン（public_name）",
+
+      "echPublicDomainPlaceholder": "未入力ならSNIドメインと同じ",
+
+      "echPublicDomainHint": "キーペア生成時に ECHConfig の public_name として書き込まれます。実際の SNI と異なる場合、ECH 対応クライアントは外層の平文 SNI としてこれを使い（実ドメインは暗号化），443 の SNI 振り分けへ自動追加されます。",
       "verifyClientCert": "クライアント証明書を検証",
       "verifyClientCertHint": "クライアント証明書の提示を要求します（mTLS）",
       "caCertSource": "CA証明書のソース",
@@ -6216,6 +6222,12 @@ export default {
       "echKeyHint": "ECH KEYS の PEM ブロック（ワンクリック生成可）",
       "echConfigPublic": "ECH 公開設定 (ECHConfig)",
       "echConfigPublicHint": "DNS HTTPS レコードに公開。購読でもクライアントに配布されます",
+
+      "echPublicDomain": "ECH公開ドメイン（public_name）",
+
+      "echPublicDomainPlaceholder": "未入力ならSNIドメインと同じ",
+
+      "echPublicDomainHint": "キーペア生成時に ECHConfig の public_name として書き込まれます。実際の SNI と異なる場合、ECH 対応クライアントは外層の平文 SNI としてこれを使い（実ドメインは暗号化），443 の SNI 振り分けへ自動追加されます。",
       "echNeedServerName": "鍵ペアを生成する前に Server Name を入力してください",
       "echKeyPath": "ECH キーパス",
       "handshakeDetour": "ハンドシェイク Detour",

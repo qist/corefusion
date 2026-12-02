@@ -245,7 +245,7 @@ export function inboundDefaultsForType(type, customPort) {
     _tlsClientCertSha256: '', _tlsClientCertPubKeySha256: '',
     _tlsKernelTx: false, _tlsKernelRx: false,
     // 入站 ECH（InboundECHOptions）
-    _tlsEchEnabled: false, _tlsEchKey: '', _tlsEchKeyPath: '',
+    _tlsEchEnabled: false, _tlsEchKey: '', _tlsEchKeyPath: '', _echPublicDomain: '',
     _realityEnabled: false, _realityHandshakeServer: '', _realityHandshakePort: 443,
     _realityHandshakeDetour: '', _realityHandshakeBindInterface: '', _realityHandshakeConnectTimeout: '', _realityHandshakeTcpFastOpen: false,
     _realityPrivateKey: '', _realityPublicKey: '', _realityShortIds: '', _realityMaxTimeDiff: '',

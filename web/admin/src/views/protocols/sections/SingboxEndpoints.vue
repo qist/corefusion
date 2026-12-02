@@ -1500,10 +1500,16 @@
             </div>
             <el-form label-width="100px" label-position="left" size="small">
               <el-form-item :label="t('singbox.protocol.endpoint.ovpn.username')">
-                <el-input v-model="u.username" />
+                <div style="display:flex;gap:8px;flex:1">
+                  <el-input v-model="u.username" />
+                  <el-button size="small" @click="u.username = generateUsername()">{{ t('protoCenter.transport.grpcChange') }}</el-button>
+                </div>
               </el-form-item>
               <el-form-item :label="t('singbox.protocol.endpoint.ovpn.password')">
-                <el-input v-model="u.password" show-password />
+                <div style="display:flex;gap:8px;flex:1">
+                  <el-input v-model="u.password" show-password />
+                  <el-button size="small" @click="u.password = generatePassword()">{{ t('protoCenter.transport.grpcChange') }}</el-button>
+                </div>
               </el-form-item>
             </el-form>
           </div>
@@ -1626,10 +1632,16 @@
             </div>
             <el-form label-width="100px" label-position="left" size="small">
               <el-form-item :label="t('singbox.protocol.endpoint.ovpn.username')">
-                <el-input v-model="u.username" />
+                <div style="display:flex;gap:8px;flex:1">
+                  <el-input v-model="u.username" />
+                  <el-button size="small" @click="u.username = generateUsername()">{{ t('protoCenter.transport.grpcChange') }}</el-button>
+                </div>
               </el-form-item>
               <el-form-item :label="t('singbox.protocol.endpoint.ovpn.password')">
-                <el-input v-model="u.password" show-password />
+                <div style="display:flex;gap:8px;flex:1">
+                  <el-input v-model="u.password" show-password />
+                  <el-button size="small" @click="u.password = generatePassword()">{{ t('protoCenter.transport.grpcChange') }}</el-button>
+                </div>
               </el-form-item>
             </el-form>
           </div>
@@ -1699,6 +1711,7 @@ import InterfaceSelect from './singbox/common/InterfaceSelect.vue'
 import EndpointListenFields from './singbox/endpoints/EndpointListenFields.vue'
 import { prefetchFreePort, takeFreePort } from './utils/freePort'
 import { generatePassword, generatePsk } from './utils/credentials'
+import { generateUsername } from './singbox/utils/singboxDefaults'
 import TlsCertProbe from './common/TlsCertProbe.vue'
 import CertPathSelect from './singbox/common/CertPathSelect.vue'
 
@@ -1968,7 +1981,7 @@ function addPeer() {
 
 function addOvpnUser() {
   if (!rf.users) rf.users = []
-  rf.users.push({ username: '', password: generatePassword() })
+  rf.users.push({ username: generateUsername(), password: generatePassword() })
 }
 
 // 端点服务端 TLS：从证书中心选择 → 按来源模式回填路径或 PEM 内容（与入站 TLS 同口径）

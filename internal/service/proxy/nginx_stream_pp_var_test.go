@@ -2,6 +2,7 @@ package proxy
 
 import (
 	"context"
+	"encoding/json"
 	"strings"
 	"testing"
 
@@ -110,5 +111,53 @@ func TestNginxStreamProxyProtocolNoProvider(t *testing.T) {
 	cfg := generateFor(t, newNginxTestManager(t, sites, `{"stream_sni_enabled":true}`))
 	if strings.Contains(cfg, "$sni_pp") {
 		t.Fatalf("没有能力探测时不应生成变量模式：\n%s", cfg)
+	}
+}
+
+// ECH 公共域名 + 真实 SNI 两条派生规则必须同时落进 $sni_backend（分流）
+// 和 $sni_pp（协议版本）两个 map，且显式版本 v2 生效——不能只落一个。
+func TestNginxDerivedEchRulesInBothMaps(t *testing.T) {
+	raw, _ := json.Marshal(map[string]interface{}{
+		"protocol": "vless",
+		"streamSettings": map[string]interface{}{
+			"network":  "raw",
+			"security": "tls",
+			"tlsSettings": map[string]interface{}{
+				"serverName":    "www.cc.com",
+				"echServerKeys": "AAAA",
+			},
+		},
+		"_echPublicDomain": "www.dddd.com",
+		"_echSniInject":    true,
+		"_sniPPVersion":    "v2",
+	})
+	inbound := entity.InboundConfig{Listen: "0.0.0.0", Port: 15610, Enabled: true, Protocol: "vless", ConfigJSON: string(raw)}
+
+	rules := SNIRulesFromInbound(inbound)
+	if len(rules) != 2 {
+		t.Fatalf("rules = %#v, want 真实 SNI + ECH 公共域名 2 条", rules)
+	}
+	sites := mergeDerivedNginxSNISites(2, nil, rules)
+	m := newNginxTestManager(t, sites, `{"stream_sni_enabled":true}`)
+	m.SetNginxCapabilityFunc(func(context.Context, int64) ([]string, error) {
+		return []string{NginxCapStreamPPVar}, nil
+	})
+	cfg := generateFor(t, m)
+
+	// $sni_backend：两条域名都要有到后端的映射
+	backendBlock := cfg[strings.Index(cfg, "map $ssl_preread_server_name $sni_backend {"):]
+	backendBlock = backendBlock[:strings.Index(backendBlock, "\n}")]
+	for _, domain := range []string{"www.cc.com", "www.dddd.com"} {
+		if !strings.Contains(backendBlock, domain+" sni_") {
+			t.Errorf("$sni_backend 缺少 %s：\n%s", domain, backendBlock)
+		}
+	}
+	// $sni_pp：两条都要按显式版本 v2 发送
+	ppBlock := cfg[strings.Index(cfg, "map $ssl_preread_server_name $sni_pp {"):]
+	ppBlock = ppBlock[:strings.Index(ppBlock, "\n}")]
+	for _, domain := range []string{"www.cc.com", "www.dddd.com"} {
+		if !strings.Contains(ppBlock, domain+" v2;") {
+			t.Errorf("$sni_pp 缺少 %s v2：\n%s", domain, ppBlock)
+		}
 	}
 }

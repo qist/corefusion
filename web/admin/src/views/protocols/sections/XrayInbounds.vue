@@ -665,8 +665,15 @@
                   <div class="hint">{{ t('protoCenter.tls.echPublicDomainHint') }}</div>
                 </el-form-item>
                 <el-form-item :label="t('protoCenter.tls.echSniInject')">
-                  <el-switch v-model="rf._echSniInject" @change="emit" />
+                  <el-switch v-model="rf._echSniInject" @change="onEchSniInjectChange" />
                   <div class="hint">{{ t('protoCenter.tls.echSniInjectHint') }}</div>
+                </el-form-item>
+                <el-form-item v-if="rf._echSniInject" :label="t('protoCenter.tls.sniPPVersion')">
+                  <el-select v-model="rf._sniPPVersion" @change="emit" style="width:220px">
+                    <el-option label="v2" value="v2" />
+                    <el-option label="v1" value="v1" />
+                  </el-select>
+                  <div class="hint">{{ t('protoCenter.tls.sniPPVersionHint') }}</div>
                 </el-form-item>
                 <el-form-item :label="t('xrayIn.echSockopt')">
                   <el-input v-model="rf.streamSettings.tls._echSockoptStr" type="textarea" :rows="3"
@@ -719,6 +726,13 @@
                     <el-switch v-model="rf.streamSettings.reality._autoSni" @change="onAutoSniChange" />
                     <span class="hint" style="margin:0">{{ t('protoCenter.reality.autoSniHint') }}</span>
                   </div>
+                </el-form-item>
+                <el-form-item v-if="rf.streamSettings.reality._autoSni" :label="t('protoCenter.tls.sniPPVersion')">
+                  <el-select v-model="rf._sniPPVersion" @change="emit" style="width:220px">
+                    <el-option label="v2" value="v2" />
+                    <el-option label="v1" value="v1" />
+                  </el-select>
+                  <div class="hint">{{ t('protoCenter.tls.sniPPVersionHint') }}</div>
                 </el-form-item>
                 <el-form-item :label="t('protoCenter.reality.privateKey')">
                   <div style="display:flex;gap:8px;flex:1">
@@ -3127,7 +3141,7 @@ function getDefaultInbound() {
   return {
     _remark: genRemark(), tag: genInboundTag('vless', port), protocol: 'vless',
     listen: '0.0.0.0', port: port, _enabled: true,
-    _listenType: 'tcp', _socketPath: '', _socketPerm: '0666', _echPublicDomain: '', _echSniInject: false,
+    _listenType: 'tcp', _socketPath: '', _socketPerm: '0666', _echPublicDomain: '', _echSniInject: false, _sniPPVersion: '',
     settings: { clients: [{ id: genUUID(), email: genEmail(), flow: '', level: 0, _quota: 'unlimited', _expiry: null }], _encryptionType: '', encryption: 'none', decryption: 'none' },
     streamSettings: { network: 'raw', security: 'reality', tls: { serverName: '', _alpn: ['h2', 'http/1.1', 'h3'], minVersion: '1.2', maxVersion: '1.3', _cipherSuites: [], _curves: [], rejectUnknownSni: false, disableSystemRoot: false, useSystemCA: false, enableSessionResumption: false, masterKeyLog: '', fingerprint: 'chrome', _certMode: 'file', _certId: '', _certName: '', _certificateFile: '', _keyFile: '', _certificateContent: '', _keyContent: '', _certUsage: 'encipherment', _buildChain: false, _ocspStapling: 3600, _oneTimeLoading: false, echServerKeys: '', echConfigList: '', _echSockoptStr: '' }, reality: { target: 'www.amazon.com:443', serverNamesStr: '', privateKey: '', _password: '', shortIdsStr: '', _fingerprint: 'chrome', show: false, xver: 0, minClientVer: '', maxClientVer: '', maxTimeDiff: 0, mldsa65Seed: '', _mldsa65Verify: '', _showLimitUpload: false, limitFallbackUpload: { afterBytes: 0, bytesPerSec: 0, burstBytesPerSec: 0 }, _showLimitDownload: false, limitFallbackDownload: { afterBytes: 0, bytesPerSec: 0, burstBytesPerSec: 0 }, _autoSni: true, _autoSniProxy: false }, raw: { acceptProxyProtocol: false, headerType: 'none', request: { version: '1.1', method: 'GET', _pathsStr: '/', _headers: [] }, response: { version: '1.1', status: '200', reason: 'OK', _headers: [] } }, ws: { acceptProxyProtocol: false, path: '/?ed=2560', host: '', _headers: [], heartbeatPeriod: 0 }, kcp: { mtu: 1350, tti: 50, uplinkCapacity: 5, downlinkCapacity: 20, congestion: false, readBufferSize: 2, writeBufferSize: 2 }, grpc: { serviceName: genId(12), authority: '', settings: { multiMode: false, user_agent: '', idle_timeout: 0, health_check_timeout: 20, permit_without_stream: false, initial_windows_size: 0 } }, httpupgrade: { acceptProxyProtocol: false, path: '/?ed=2560', host: '', _headers: [] }, xhttp: { path: '/', host: '', mode: 'auto', extra: { _showMethod: false, uplinkHTTPMethod: '', noGRPCHeader: false, noSSEHeader: false, _showMaxHeader: false, serverMaxHeaderBytes: 0, _headers: [], xPaddingBytes: '100-1000', xPaddingObfsMode: false, scMaxEachPostBytes: 1000000, scMinPostsIntervalMs: 30, scMaxBufferedPosts: 30, scStreamUpServerSecs: '20-80', xmux: { maxConcurrency: '16-32', maxConnections: 0, cMaxReuseTimes: 0, hMaxRequestTimes: '600-900', hMaxReusableSecs: '1800-3000', hKeepAlivePeriod: 0 } } }, masque: { path: '/.well-known/masque/ip/{target}/{ipproto}/' }, hysteria: { version: 2, udpIdleTimeout: 60, masquerade: { type: '', dir: '', url: '', rewriteHost: false, insecure: false, content: '', _headers: [], statusCode: 0 } }, http: { _hostStr: '', path: '/' } },
     sniffing: { enabled: true, destOverride: ['http', 'tls', 'quic'], metadataOnly: false, _domainsExcludedStr: '', _ipsExcludedStr: '', routeOnly: false },
@@ -3709,6 +3723,12 @@ async function onCertSelect(rf) {
       tls._keyContent = ''
     }
   }
+  emit()
+}
+
+function onEchSniInjectChange(val) {
+  // 开启注入时默认选 v2（xray 收 PROXY v2 是常见口径），用户可显式改 v1
+  if (val && !rf._sniPPVersion) rf._sniPPVersion = 'v2'
   emit()
 }
 
@@ -4381,6 +4401,7 @@ function parseInbound(ib) {
     _id: ib._id || null,
     _echPublicDomain: ib._echPublicDomain || '',
     _echSniInject: ib._echSniInject === true,
+    _sniPPVersion: ib._sniPPVersion === 'v1' || ib._sniPPVersion === 'v2' ? ib._sniPPVersion : '',
     _remark: ib._remark || ib.tag || '', tag: ib.tag || '', protocol: ib.protocol || 'vless',
     listen: listenType === 'sock' ? '' : (rawListen.replace(/^unix:/, '') || '0.0.0.0'),
     // socket 入站的历史数据可能 port=0（旧版本保存时没带端口）：给一个可用端口，
@@ -4833,6 +4854,8 @@ function buildInbound(ib, isApiCall = false) {
     if (ib._echPublicDomain && String(ib._echPublicDomain).trim()) result._echPublicDomain = String(ib._echPublicDomain).trim()
     // 注入开关（默认关）：开启后公共域名才进入 443 SNI 分流。
     if (ib._echSniInject === true) result._echSniInject = true
+    // PROXY Protocol 版本显式选择（v1/v2）：REALITY 与 TLS 的派生规则共用
+    if (ib._sniPPVersion === 'v1' || ib._sniPPVersion === 'v2') result._sniPPVersion = ib._sniPPVersion
     // Add RAW settings if network is raw
     if (ib.streamSettings.network === 'raw' && ib.streamSettings.raw) {
       const raw = ib.streamSettings.raw

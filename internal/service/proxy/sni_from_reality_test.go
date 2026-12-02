@@ -191,14 +191,47 @@ func TestSNIRulesFromInboundEchPublicDomainXray(t *testing.T) {
 	raw, _ := json.Marshal(cfg)
 	inbound := entity.InboundConfig{Listen: "0.0.0.0", Port: 11995, Enabled: true, ConfigJSON: string(raw)}
 
+	// 显式选择 PROXY Protocol 版本：真实 SNI 与 ECH 公共域名两条规则共用
+	cfg["_sniPPVersion"] = "v2"
+	raw, _ = json.Marshal(cfg)
+	inbound.ConfigJSON = string(raw)
+
 	rules := SNIRulesFromInbound(inbound)
+	if len(rules) != 2 {
+		t.Fatalf("rules = %#v, want 2 条（真实 SNI + ECH 公共域名）", rules)
+	}
+	if rules[0].Domain != "speedtest.example.com" || rules[1].Domain != "mask-front.example.net" {
+		t.Fatalf("domains = %v", []string{rules[0].Domain, rules[1].Domain})
+	}
+	if rules[0].Target != "127.0.0.1:11995" || rules[1].Target != "127.0.0.1:11995" {
+		t.Errorf("targets = %q / %q", rules[0].Target, rules[1].Target)
+	}
+	for i, r := range rules {
+		if r.ProxyProtocolVersion != "v2" {
+			t.Errorf("rules[%d].ProxyProtocolVersion = %q, want v2", i, r.ProxyProtocolVersion)
+		}
+	}
+}
+
+// REALITY 派生同样支持显式版本选择：_sniPPVersion=v2 → 规则带 v2。
+func TestSNIRulesFromInboundRealityPPVersion(t *testing.T) {
+	cfg := realityInboundWithAutoSni(t, "0.0.0.0", 50017, []string{"speedtest.example.com"}, false, true)
+	var doc map[string]interface{}
+	if err := json.Unmarshal([]byte(cfg.ConfigJSON), &doc); err != nil {
+		t.Fatal(err)
+	}
+	doc["_sniPPVersion"] = "v2"
+	raw, _ := json.Marshal(doc)
+	cfg.ConfigJSON = string(raw)
+
+	rules := SNIRulesFromInbound(cfg)
 	if len(rules) != 1 {
-		t.Fatalf("rules = %#v, want 1 条公共域名规则", rules)
+		t.Fatalf("rules = %#v", rules)
 	}
-	if rules[0].Domain != "mask-front.example.net" {
-		t.Errorf("domain = %q, want mask-front.example.net", rules[0].Domain)
+	if rules[0].ProxyProtocolVersion != "v2" {
+		t.Errorf("ProxyProtocolVersion = %q, want v2", rules[0].ProxyProtocolVersion)
 	}
-	if rules[0].Target != "127.0.0.1:11995" {
+	if rules[0].Target != "127.0.0.1:50017" {
 		t.Errorf("target = %q", rules[0].Target)
 	}
 }
@@ -268,14 +301,19 @@ func TestSNIRulesFromInboundEchPublicDomainSingbox(t *testing.T) {
 	inbound := entity.InboundConfig{Listen: "0.0.0.0", Port: 49146, Enabled: true, ConfigJSON: string(raw)}
 
 	rules := SNIRulesFromInbound(inbound)
-	if len(rules) != 1 {
-		t.Fatalf("rules = %#v, want 1 条公共域名规则", rules)
+	if len(rules) != 2 {
+		t.Fatalf("rules = %#v, want 2 条（真实 SNI + ECH 公共域名）", rules)
 	}
-	if rules[0].Domain != "mask-front.example.net" || rules[0].Target != "127.0.0.1:49146" {
-		t.Fatalf("rule = %#v", rules[0])
+	if rules[0].Domain != "speedtest.example.com" || rules[1].Domain != "mask-front.example.net" {
+		t.Fatalf("domains = %v", []string{rules[0].Domain, rules[1].Domain})
 	}
-	if !rules[0].FromSingbox {
-		t.Error("应标记 FromSingbox（全局 proxy_protocol 时跳过）")
+	if rules[0].Target != "127.0.0.1:49146" || rules[1].Target != "127.0.0.1:49146" {
+		t.Fatalf("targets = %q / %q", rules[0].Target, rules[1].Target)
+	}
+	for i, r := range rules {
+		if !r.FromSingbox {
+			t.Errorf("rules[%d] 应标记 FromSingbox（全局 proxy_protocol 时跳过；sing-box 后端 PP 恒为 off）", i)
+		}
 	}
 }
 

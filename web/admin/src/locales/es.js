@@ -1678,6 +1678,8 @@ export default {
       "echPublicDomainPlaceholder": "Por defecto, el dominio SNI",
 
       "echPublicDomainHint": "Se escribe en la config ECH como public_name al generar el par de claves. Si difiere del SNI real, los clientes con ECH lo presentan como SNI exterior en claro (el dominio real queda cifrado) y se añade automáticamente al enrutamiento SNI del 443.",
+      "sniPPVersion": "Versión del protocolo PROXY",
+      "sniPPVersionHint": "Versión del protocolo PROXY enviada al backend de este inbound: v1 o v2. Sin elección se aplica el comportamiento anterior (acceptProxyProtocol marcado envía v1). Los backends sing-box no soportan el protocolo PROXY y permanecen apagados.",
       "echSniInject": "Añadir automáticamente al enrutamiento SNI 443",
       "echSniInjectHint": "Al activarlo, el dominio público ECH se añade automáticamente al enrutamiento SNI del 443 (nginx y Caddy). Mantenlo apagado para inbounds a los que los clientes acceden directamente.",
       "verifyClientCert": "Verificar certificado del cliente",

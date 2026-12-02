@@ -1683,6 +1683,8 @@ export default {
       echPublicDomainPlaceholder: '留空则与 SNI 域名相同',
 
       echPublicDomainHint: '生成密钥对时写入 ECHConfig 的 public_name；与真实 SNI 不同时，支持 ECH 的客户端外层明文 SNI 用它（真实域名被加密隐藏），且该域名会被自动加入 443 SNI 分流。',
+      sniPPVersion: 'PROXY 协议版本',
+      sniPPVersionHint: '发往该入站后端的 PROXY Protocol 版本：v1 或 v2；未选择时沿用旧行为（勾了 acceptProxyProtocol 发 v1）。sing-box 后端不支持 PROXY 协议，始终关闭。',
       echSniInject: '自动加入 443 SNI 分流',
       echSniInjectHint: '开启后，ECH 公共域名会自动写入 443 的 SNI 分流（nginx 与 Caddy 都生效）；客户端直连、不经 SNI 前置的入站保持关闭即可。',
       verifyClientCert: '验证客户端证书',

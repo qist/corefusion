@@ -1678,6 +1678,8 @@ export default {
       "echPublicDomainPlaceholder": "افتراضياً نفس نطاق SNI",
 
       "echPublicDomainHint": "يُكتب في إعدادات ECH كـ public_name عند توليد زوج المفاتيح. إذا اختلف عن SNI الحقيقي، يعرضه العملاء الداعمون لـ ECH كـ SNI خارجي ظاهر (يبقى النطاق الحقيقي مشفراً) ويُضاف تلقائياً إلى توجيه SNI على 443.",
+      "sniPPVersion": "إصدار بروتوكول PROXY",
+      "sniPPVersionHint": "إصدار بروتوكول PROXY المرسل إلى خادم هذا المدخل: v1 أو v2؛ في حال عدم الاختيار يُطبق السلوك السابق (acceptProxyProtocol المحدد يرسل v1). خوادم sing-box لا تدعم بروتوكول PROXY وتبقى مطفأة.",
       "echSniInject": "إضافة تلقائية إلى توجيه SNI على 443",
       "echSniInjectHint": "عند التفعيل، يُضاف النطاق العام لـ ECH تلقائياً إلى توجيه SNI على 443 (nginx و Caddy معاً)؛ أبقِه مطفأ للمدخلات التي يتصل بها العملاء مباشرة.",
       "verifyClientCert": "التحقق من شهادة العميل",

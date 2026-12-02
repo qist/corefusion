@@ -1678,6 +1678,8 @@ export default {
       "echPublicDomainPlaceholder": "Bila kosong, sama dengan domain SNI",
 
       "echPublicDomainHint": "Ditulis ke config ECH sebagai public_name saat membuat pasangan kunci. Jika berbeda dari SNI nyata, klien yang mendukung ECH memakainya sebagai SNI luar teks-jelas (domain nyata tetap terenkripsi) dan otomatis ditambahkan ke perutean SNI di 443.",
+      "sniPPVersion": "Versi protokol PROXY",
+      "sniPPVersionHint": "Versi protokol PROXY yang dikirim ke backend inbound ini: v1 atau v2. Bila tidak dipilih, perilaku lama berlaku (acceptProxyProtocol dicentang mengirim v1). Backend sing-box tidak mendukung protokol PROXY dan selalu mati.",
       "echSniInject": "Tambah otomatis ke perutean SNI 443",
       "echSniInjectHint": "Saat diaktifkan, domain publik ECH otomatis ditambahkan ke perutean SNI 443 (nginx maupun Caddy). Biarkan mati untuk inbound yang diakses klien secara langsung.",
       "verifyClientCert": "Verifikasi Sertifikat Klien",

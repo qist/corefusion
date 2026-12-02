@@ -14,6 +14,10 @@ type derivedSNIRule struct {
 	Domain        string
 	Target        string
 	ProxyProtocol bool
+	// ProxyProtocolVersion：显式选择的 PROXY Protocol 版本（v1/v2，空 = 沿用
+	// 旧行为）。生成端对 nginx 写 on/v2、Caddy 写 v1/v2；sing-box 后端一律 off
+	//（核心不支持 PP），与该字段无关（NoProxyProtocol/FromSingbox 控制）。
+	ProxyProtocolVersion string
 	// FromSingbox 标记该规则来自 sing-box 入站（核心不支持 PROXY 协议）。
 	// nginx 的 443 分流若全局开了 proxy_protocol，就只能跳过这类规则：
 	// 导到一个必然握手失败的后端，比落到 fallback 更糟。
@@ -65,10 +69,10 @@ func SNIRulesFromInbound(cfg entity.InboundConfig) []derivedSNIRule {
 		return nil
 	}
 	if sec, _ := ss["security"].(string); !strings.EqualFold(sec, "reality") {
-		// 普通 TLS 入站：REALITY 派生不适用，但若启用了 ECH 且设置了
-		// 公共域名（public_name 与真实 SNI 不同），该域名也要在 443 的
-		// SNI 分流里有条目——支持 ECH 的客户端外层 SNI 是它，不是真实域名。
-		return echPublicSNIRule(cfg, doc, ss, hasAutoSni && autoSni)
+		// 普通 TLS 入站：REALITY 派生不适用。开关（_echSniInject）管两条目：
+		// 开启 → 真实 SNI 与 ECH 公共域名一起注入；关闭 → 都不注入（直连
+		// 入站不该被凭空加 443 条目）。
+		return tlsEchSNIRules(cfg, doc, ss)
 	}
 	reality, _ := ss["realitySettings"].(map[string]interface{})
 	if reality == nil {
@@ -85,6 +89,9 @@ func SNIRulesFromInbound(cfg entity.InboundConfig) []derivedSNIRule {
 		return nil
 	}
 	proxyProtocol := inboundNeedsProxyProtocol(ss)
+	// REALITY 也支持显式选择发往后端的 PROXY Protocol 版本（v1/v2）；
+	// 未选择时沿用旧行为（勾了 PP → v1=on，未勾 → 不发）。
+	ppVersion := sniPPVersionOf(doc)
 
 	seen := make(map[string]bool, len(names))
 	out := make([]derivedSNIRule, 0, len(names))
@@ -99,7 +106,7 @@ func SNIRulesFromInbound(cfg entity.InboundConfig) []derivedSNIRule {
 			continue
 		}
 		seen[key] = true
-		out = append(out, derivedSNIRule{Domain: name, Target: target, ProxyProtocol: proxyProtocol})
+		out = append(out, derivedSNIRule{Domain: name, Target: target, ProxyProtocol: proxyProtocol, ProxyProtocolVersion: ppVersion})
 	}
 	return out
 }
@@ -142,44 +149,21 @@ func singboxSNIRules(cfg entity.InboundConfig, doc map[string]interface{}) []der
 			}
 		}
 	}
-	// 无 REALITY 时回落到 ECH 公共域名：与 REALITY 同口径（无条件派生）。
+	// 无 REALITY 时回落到 TLS/ECH 条目：由「自动加入 SNI 分流」开关控制。
 	return singboxECHRule(cfg, doc, tlsCfg)
 }
 
-// singboxECHRule 从 sing-box 启用 ECH 的入站派生「ECH 公共域名」转发规则。
+// singboxECHRule 从 sing-box TLS 入站派生 443 分流条目（真实 SNI + ECH 公共
+// 域名），由「自动加入 SNI 分流」开关（_echSniInject）统一控制：开启两条都
+// 注入、关闭都不注入（与 xray TLS 同口径）。
 //
 // 支持 ECH 的客户端外层 SNI 是 ECHConfigList 里的 public_name（即入站内部
 // 字段 _echPublicDomain），不是真实 SNI——443 的 SNI 分流必须给这个域名
 // 也留条目，否则 ECH 客户端会落到 default。与 server_name 相同（未做内外
-// 分离）时不派生，避免无意义的重复条目。
+// 分离）时不派生 ECH 条目，避免无意义的重复条目。
 func singboxECHRule(cfg entity.InboundConfig, doc, tlsCfg map[string]interface{}) []derivedSNIRule {
 	// UDP 承载的协议（hysteria/hysteria2/tuic/wireguard）不走 TCP SNI 分流。
 	if udpBasedProtocol(doc["type"].(string)) {
-		return nil
-	}
-	ech, _ := tlsCfg["ech"].(map[string]interface{})
-	if ech == nil {
-		return nil
-	}
-	if on, _ := ech["enabled"].(bool); !on {
-		return nil
-	}
-	keySet := false
-	switch v := ech["key"].(type) {
-	case string:
-		keySet = strings.TrimSpace(v) != ""
-	case []interface{}:
-		keySet = len(v) > 0
-	}
-	if kp, _ := ech["key_path"].(string); strings.TrimSpace(kp) != "" {
-		keySet = true
-	}
-	if !keySet {
-		return nil
-	}
-	name, _ := tlsCfg["server_name"].(string)
-	pub := echPublicDomain(doc, name)
-	if pub == "" {
 		return nil
 	}
 	// 直连（不经 443 SNI 前置）的入站默认不注入；显式开启「自动加入 SNI 分流」
@@ -187,16 +171,42 @@ func singboxECHRule(cfg entity.InboundConfig, doc, tlsCfg map[string]interface{}
 	if doc["_echSniInject"] != true {
 		return nil
 	}
+	name, _ := tlsCfg["server_name"].(string)
+	name = strings.TrimSpace(name)
+	pub := echPublicDomain(doc, name)
+	if pub == "" && name == "" {
+		return nil
+	}
 	target := singboxListenTarget(cfg)
 	if target == "" {
 		return nil
 	}
-	return []derivedSNIRule{{
-		Domain:        pub,
-		Target:        target,
-		ProxyProtocol: false,
-		FromSingbox:   true,
-	}}
+	// sing-box 后端不支持 PROXY 协议：两条规则永远 off（NoProxyProtocol 控制）。
+	var out []derivedSNIRule
+	if name != "" {
+		out = append(out, derivedSNIRule{Domain: name, Target: target, ProxyProtocol: false, FromSingbox: true})
+	}
+	ech, _ := tlsCfg["ech"].(map[string]interface{})
+	echOn := false
+	if ech != nil {
+		echOn, _ = ech["enabled"].(bool)
+	}
+	if echOn && pub != "" {
+		keySet := false
+		switch v := ech["key"].(type) {
+		case string:
+			keySet = strings.TrimSpace(v) != ""
+		case []interface{}:
+			keySet = len(v) > 0
+		}
+		if kp, _ := ech["key_path"].(string); strings.TrimSpace(kp) != "" {
+			keySet = true
+		}
+		if keySet {
+			out = append(out, derivedSNIRule{Domain: pub, Target: target, ProxyProtocol: false, FromSingbox: true})
+		}
+	}
+	return out
 }
 
 // echPublicDomain 取入站内部字段 _echPublicDomain（ECH 公共域名/public_name）。
@@ -222,10 +232,11 @@ func udpBasedProtocol(protocol string) bool {
 	return false
 }
 
-// echPublicSNIRule 从 xray 启用 ECH 的普通 TLS 入站派生「ECH 公共域名」转发
-// 规则。默认不注入（直连入站不该凭空加 443 条目）：显式开启「自动加入 SNI
-// 分流」（_echSniInject=true）才派生；UDP 承载协议（hysteria 等）永不派生。
-func echPublicSNIRule(cfg entity.InboundConfig, doc, ss map[string]interface{}, forceFront bool) []derivedSNIRule {
+// tlsEchSNIRules 从 xray 普通 TLS 入站派生 443 分流条目（真实 SNI + ECH 公共
+// 域名），由「自动加入 SNI 分流」开关（_echSniInject）统一控制：开启两条都
+// 注入、关闭都不注入（直连入站不凭空加 443 条目）。PROXY Protocol 版本由
+// _sniPPVersion 显式选择（v1/v2）；UDP 承载协议（hysteria 等）永不派生。
+func tlsEchSNIRules(cfg entity.InboundConfig, doc, ss map[string]interface{}) []derivedSNIRule {
 	// UDP 承载的协议（xray 的 hysteria 等）不走 TCP SNI 分流。
 	if udpBasedProtocol(cfg.Protocol) {
 		return nil
@@ -234,18 +245,6 @@ func echPublicSNIRule(cfg entity.InboundConfig, doc, ss map[string]interface{}, 
 	if tls == nil {
 		return nil
 	}
-	keys, _ := tls["echServerKeys"].(string)
-	list, _ := tls["echConfigList"].(string)
-	if strings.TrimSpace(keys) == "" && strings.TrimSpace(list) == "" {
-		return nil
-	}
-	name, _ := tls["serverName"].(string)
-	pub := echPublicDomain(doc, name)
-	if pub == "" {
-		return nil
-	}
-	// 注入开关：只有显式开启才派生（与 REALITY 的 _autoSni 无关，避免直连
-	// 入站被隐式加进 443 分流）。
 	if doc["_echSniInject"] != true {
 		return nil
 	}
@@ -253,11 +252,30 @@ func echPublicSNIRule(cfg entity.InboundConfig, doc, ss map[string]interface{}, 
 	if target == "" {
 		return nil
 	}
-	return []derivedSNIRule{{
-		Domain:        pub,
-		Target:        target,
-		ProxyProtocol: inboundNeedsProxyProtocol(ss),
-	}}
+	ppVersion := sniPPVersionOf(doc)
+	proxyProtocol := inboundNeedsProxyProtocol(ss) || ppVersion != ""
+
+	name, _ := tls["serverName"].(string)
+	name = strings.TrimSpace(name)
+	var out []derivedSNIRule
+	if name != "" && !strings.EqualFold(name, "fallback") {
+		out = append(out, derivedSNIRule{Domain: name, Target: target, ProxyProtocol: proxyProtocol, ProxyProtocolVersion: ppVersion})
+	}
+	keys, _ := tls["echServerKeys"].(string)
+	list, _ := tls["echConfigList"].(string)
+	if strings.TrimSpace(keys) != "" || strings.TrimSpace(list) != "" {
+		if pub := echPublicDomain(doc, name); pub != "" {
+			out = append(out, derivedSNIRule{Domain: pub, Target: target, ProxyProtocol: proxyProtocol, ProxyProtocolVersion: ppVersion})
+		}
+	}
+	return out
+}
+
+// sniPPVersionOf 取入站内部字段 _sniPPVersion（显式选择的 PROXY Protocol 版本），
+// 归一化为 v1 / v2；未选择返回空串（沿用旧行为）。
+func sniPPVersionOf(doc map[string]interface{}) string {
+	v, _ := doc["_sniPPVersion"].(string)
+	return NormalizeProxyProtocolVersion(v)
 }
 
 // singboxRealityProtocol 返回该 sing-box 入站协议是否支持 REALITY 服务端。
@@ -374,15 +392,16 @@ func mergeDerivedNginxSNISites(serverID int64, existing []entity.NginxSite, rule
 		}
 		seen[key] = true
 		out = append(out, entity.NginxSite{
-			ServerID:        serverID,
-			Domain:          r.Domain,
-			Template:        "sni",
-			SNITarget:       r.Target,
-			ProxyProtocol:   r.ProxyProtocol,
-			NoProxyProtocol: r.FromSingbox,
-			L4Protocol:      "tcp",
-			Priority:        100,
-			Enabled:         true,
+			ServerID:             serverID,
+			Domain:               r.Domain,
+			Template:             "sni",
+			SNITarget:            r.Target,
+			ProxyProtocol:        r.ProxyProtocol,
+			ProxyProtocolVersion: r.ProxyProtocolVersion,
+			NoProxyProtocol:      r.FromSingbox,
+			L4Protocol:           "tcp",
+			Priority:             100,
+			Enabled:              true,
 		})
 	}
 	return out
@@ -405,14 +424,15 @@ func mergeDerivedCaddySNISites(serverID int64, existing []entity.CaddySite, rule
 		}
 		seen[key] = true
 		out = append(out, entity.CaddySite{
-			ServerID:      serverID,
-			Domain:        r.Domain,
-			Template:      "sni",
-			SNITarget:     r.Target,
-			ProxyProtocol: r.ProxyProtocol,
-			L4Protocol:    "tcp",
-			Priority:      100,
-			Enabled:       true,
+			ServerID:             serverID,
+			Domain:               r.Domain,
+			Template:             "sni",
+			SNITarget:            r.Target,
+			ProxyProtocol:        r.ProxyProtocol,
+			ProxyProtocolVersion: r.ProxyProtocolVersion,
+			L4Protocol:           "tcp",
+			Priority:             100,
+			Enabled:              true,
 		})
 	}
 	return out

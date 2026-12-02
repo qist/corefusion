@@ -1678,6 +1678,8 @@ export default {
       "echPublicDomainPlaceholder": "پیشفرض همان دامنهٔ SNI",
 
       "echPublicDomainHint": "هنگام تولید جفتکلید بهعنوان public_name در ECHConfig نوشته میشود. اگر با SNI واقعی متفاوت باشد، کلاینتهای دارای ECH آن را بهعنوان SNI بیرونیِ آشکار نشان میدهند (دامنهٔ واقعی رمزگذاری میماند) و بهطور خودکار به مسیریابی SNI روی 443 افزوده میشود.",
+      "sniPPVersion": "نسخهٔ پروتکل PROXY",
+      "sniPPVersionHint": "نسخهٔ PROXY Protocol ارسالی به بکاند این inbound: v1 یا v2؛ در نبود انتخاب، رفتار پیشین اعمال میشود (با acceptProxyProtocol نسخهٔ v1 ارسال میشود). بکاندهای sing-box از پروتکل PROXY پشتیبانی نمیکنند و همیشه خاموشاند.",
       "echSniInject": "افزودن خودکار به مسیریابی SNI ۴۴۳",
       "echSniInjectHint": "با فعالسازی، دامنهٔ عمومی ECH بهطور خودکار به مسیریابی SNI پورت ۴۴۳ افزوده میشود (هم nginx و هم Caddy)؛ برای ورودیهایی که مستقیم به آنها وصل میشوند خاموش بگذارید.",
       "verifyClientCert": "تأیید گواهی کلاینت",

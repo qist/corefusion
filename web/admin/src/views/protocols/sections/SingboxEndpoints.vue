@@ -1396,7 +1396,7 @@
         <el-tab-pane v-if="rf.type === 'openvpn-server'" :label="t('singbox.protocol.endpoint.oc.tls')" name="ovpn-srv-tls">
           <el-form label-width="170px" label-position="left" size="small">
             <el-form-item :label="t('protoCenter.tls.certSource')">
-              <el-radio-group v-model="rf._tlsCertMode" @change="emit">
+              <el-radio-group v-model="endpointCertMode" @change="emit">
                 <el-radio value="file">{{ t('protoCenter.tls.certSourceFile') }}</el-radio>
                 <el-radio value="content">{{ t('protoCenter.tls.certSourceContent') }}</el-radio>
               </el-radio-group>
@@ -1404,15 +1404,9 @@
             <el-form-item :label="t('singbox.tls.selectCert')">
               <CertPathSelect v-model="ovpnCertId" :cert-path="rf.tls_certificate_path" :key-path="rf.tls_key_path" @select="onOvpnCertSelect" />
             </el-form-item>
-            <template v-if="(rf._tlsCertMode || 'file') === 'file'">
-              <el-form-item :label="t('singbox.protocol.endpoint.ovpn.tlsCert')">
-                <el-input v-model="rf.tls_certificate" type="textarea" :rows="3" />
-              </el-form-item>
+            <template v-if="endpointCertMode === 'file'">
               <el-form-item :label="t('singbox.protocol.endpoint.ovpn.tlsCertPath')">
                 <el-input v-model="rf.tls_certificate_path" />
-              </el-form-item>
-              <el-form-item :label="t('singbox.protocol.endpoint.ovpn.tlsKey') || 'Server Key'">
-                <el-input v-model="rf.tls_key" show-password />
               </el-form-item>
               <el-form-item :label="t('singbox.protocol.endpoint.ovpn.tlsKeyPath') || 'Server Key Path'">
                 <el-input v-model="rf.tls_key_path" />
@@ -1509,10 +1503,7 @@
                 <el-input v-model="u.username" />
               </el-form-item>
               <el-form-item :label="t('singbox.protocol.endpoint.ovpn.password')">
-                <div style="display:flex;gap:8px;flex:1">
-                  <el-input v-model="u.password" show-password />
-                  <el-button size="small" @click="u.password = generatePassword()">{{ t('singbox.tls.generate') }}</el-button>
-                </div>
+                <el-input v-model="u.password" show-password />
               </el-form-item>
             </el-form>
           </div>
@@ -1569,7 +1560,7 @@
             <!-- 服务端 -->
             <template v-else>
               <el-form-item :label="t('protoCenter.tls.certSource')">
-                <el-radio-group v-model="rf._tlsCertMode" @change="emit">
+                <el-radio-group v-model="endpointCertMode" @change="emit">
                   <el-radio value="file">{{ t('protoCenter.tls.certSourceFile') }}</el-radio>
                   <el-radio value="content">{{ t('protoCenter.tls.certSourceContent') }}</el-radio>
                 </el-radio-group>
@@ -1577,15 +1568,9 @@
               <el-form-item :label="t('singbox.tls.selectCert')">
                 <CertPathSelect v-model="masqueCertId" :cert-path="rf.tls_certificate_path" :key-path="rf.tls_key_path" @select="onMasqueCertSelect" />
               </el-form-item>
-              <template v-if="(rf._tlsCertMode || 'file') === 'file'">
-                <el-form-item :label="t('singbox.protocol.endpoint.ovpn.tlsCert')">
-                  <el-input v-model="rf.tls_certificate" type="textarea" :rows="3" />
-                </el-form-item>
+              <template v-if="endpointCertMode === 'file'">
                 <el-form-item :label="t('singbox.protocol.endpoint.ovpn.tlsCertPath')">
                   <el-input v-model="rf.tls_certificate_path" />
-                </el-form-item>
-                <el-form-item :label="t('singbox.protocol.endpoint.ovpn.tlsKey')">
-                  <el-input v-model="rf.tls_key" type="textarea" :rows="3" show-password />
                 </el-form-item>
                 <el-form-item :label="t('singbox.protocol.endpoint.ovpn.tlsKeyPath')">
                   <el-input v-model="rf.tls_key_path" />
@@ -1644,10 +1629,7 @@
                 <el-input v-model="u.username" />
               </el-form-item>
               <el-form-item :label="t('singbox.protocol.endpoint.ovpn.password')">
-                <div style="display:flex;gap:8px;flex:1">
-                  <el-input v-model="u.password" show-password />
-                  <el-button size="small" @click="u.password = generatePassword()">{{ t('singbox.tls.generate') }}</el-button>
-                </div>
+                <el-input v-model="u.password" show-password />
               </el-form-item>
             </el-form>
           </div>
@@ -1992,6 +1974,11 @@ function addOvpnUser() {
 // 端点服务端 TLS：从证书中心选择 → 按来源模式回填路径或 PEM 内容（与入站 TLS 同口径）
 const ovpnCertId = ref('')
 const masqueCertId = ref('')
+// 证书来源模式：默认文件路径（老数据/切换类型后没写 _tlsCertMode 时也选中）
+const endpointCertMode = computed({
+  get: () => rf._tlsCertMode || 'file',
+  set: (v) => { rf._tlsCertMode = v || 'file' },
+})
 async function applyCertToEndpoint(cert, serverName) {
   if (!cert) {
     rf.tls_certificate = ''

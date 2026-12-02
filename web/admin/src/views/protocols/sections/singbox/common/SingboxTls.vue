@@ -111,9 +111,9 @@
         </el-select>
         <div class="hint">{{ t('singbox.tls.utlsFingerprintHint') }}</div>
       </el-form-item>
-      <!-- 证书来源：文件路径 / 证书内容（与 xray 编辑器同口径） -->
+      <!-- 证书来源：文件路径 / 证书内容（与 xray 编辑器同口径）；默认文件路径 -->
       <el-form-item :label="t('protoCenter.tls.certSource')">
-        <el-radio-group v-model="model._tlsCertMode" @change="emit">
+        <el-radio-group v-model="tlsCertMode" @change="emit">
           <el-radio value="file">{{ t('protoCenter.tls.certSourceFile') }}</el-radio>
           <el-radio value="content">{{ t('protoCenter.tls.certSourceContent') }}</el-radio>
         </el-radio-group>
@@ -127,7 +127,7 @@
           </el-option>
         </el-select>
       </el-form-item>
-      <template v-if="(model._tlsCertMode || 'file') === 'file'">
+      <template v-if="tlsCertMode === 'file'">
         <el-form-item :label="t('singbox.tls.certPath')">
           <el-input v-model="model._tlsCertPath" :placeholder="t('singbox.tls.certPathPlaceholder')" @change="emit" />
         </el-form-item>
@@ -266,6 +266,12 @@ function emit() { emitFn('update') }
 const tlsCipherSuitesModel = computed({
   get: () => String(props.model._tlsCipherSuites || '').split('\n').map(s => s.trim()).filter(Boolean),
   set: (v) => { props.model._tlsCipherSuites = (v || []).join('\n'); emit() },
+})
+
+// 证书来源模式：默认文件路径（老数据/新建模型没写 _tlsCertMode 时也选中）
+const tlsCertMode = computed({
+  get: () => props.model._tlsCertMode || 'file',
+  set: (v) => { props.model._tlsCertMode = v || 'file'; emit() },
 })
 
 // Generate a completely random domain name (for local Reality serverName)

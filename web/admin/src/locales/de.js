@@ -1680,6 +1680,7 @@ export default {
       "echPublicDomainHint": "Wird bei der Schlüsselerzeugung als public_name in die ECH-Konfiguration geschrieben. Weicht sie vom echten SNI ab, zeigen ECH-fähige Clients sie als äußeren Klartext-SNI (die echte Domain bleibt verschlüsselt) und sie wird automatisch in die SNI-Weiterleitung auf 443 aufgenommen.",
       "sniPPVersion": "PROXY-Protokollversion",
       "sniPPVersionHint": "Die an das Backend dieses Inbounds gesendete PROXY-Protokollversion: v1 oder v2. Ohne Auswahl gilt das bisherige Verhalten (acceptProxyProtocol aktiv sendet v1). sing-box-Backends unterstützen das PROXY-Protokoll nicht und bleiben aus.",
+      "echSniNeedProxyProtocol": "Hinweis: das 443-Frontend sendet einen PROXY-Header; acceptProxyProtocol in sockopt unten muss aktiviert sein, sonst schlägt der xray-Handshake fehl. Das Einschalten dieses Schalters aktiviert es automatisch.",
       "echSniInject": "Automatisch zur 443-SNI-Weiterleitung hinzufügen",
       "echSniInjectHint": "Wenn aktiviert, wird die öffentliche ECH-Domain automatisch in die 443-SNI-Weiterleitung aufgenommen (nginx und Caddy). Für direkt erreichbare Inbounds ausgeschaltet lassen.",
       "verifyClientCert": "Client-Zertifikat prüfen",

@@ -1680,6 +1680,7 @@ export default {
       "echPublicDomainHint": "產生金鑰對時寫入 ECHConfig 的 public_name；與真實 SNI 不同時，支援 ECH 的用戶端外層明文 SNI 用它（真實網域被加密隱藏），且該網域會被自動加入 443 SNI 分流。",
       "sniPPVersion": "PROXY 協議版本",
       "sniPPVersionHint": "發往該入站後端的 PROXY Protocol 版本：v1 或 v2；未選擇時沿用舊行為（勾了 acceptProxyProtocol 發 v1）。sing-box 後端不支援 PROXY 協議，始終關閉。",
+      "echSniNeedProxyProtocol": "注意：443 前置會傳送 PROXY 頭，必須開啟下方 sockopt 的 acceptProxyProtocol，否則 xray 握手失敗。開啟此開關時會自動幫你開啟。",
       "echSniInject": "自動加入 443 SNI 分流",
       "echSniInjectHint": "開啟後，ECH 公共網域會自動寫入 443 的 SNI 分流（nginx 與 Caddy 都生效）；用戶端直連、不經 SNI 前置的入站保持關閉即可。",
       "verifyClientCert": "驗證用戶端憑證",

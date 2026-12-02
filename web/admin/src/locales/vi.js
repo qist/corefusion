@@ -1680,6 +1680,7 @@ export default {
       "echPublicDomainHint": "Được ghi vào cấu hình ECH làm public_name khi tạo cặp khóa. Nếu khác SNI thật, các máy khách hỗ trợ ECH dùng nó làm SNI ngoài dạng văn bản (tên miền thật được mã hóa) và được tự động thêm vào định tuyến SNI cổng 443.",
       "sniPPVersion": "Phiên bản giao thức PROXY",
       "sniPPVersionHint": "Phiên bản giao thức PROXY gửi tới backend của inbound này: v1 hoặc v2. Không chọn thì giữ hành vi cũ (acceptProxyProtocol được tick sẽ gửi v1). Backend sing-box không hỗ trợ giao thức PROXY và luôn tắt.",
+      "echSniNeedProxyProtocol": "Lưu ý: frontend 443 gửi header PROXY; phải bật acceptProxyProtocol trong sockopt bên dưới nếu không bắt tay xray sẽ thất bại. Khi bật công tắc này sẽ tự động bật.",
       "echSniInject": "Tự động thêm vào định tuyến SNI 443",
       "echSniInjectHint": "Khi bật, tên miền công khai ECH sẽ được tự động thêm vào định tuyến SNI cổng 443 (cả nginx và Caddy). Với inbound mà máy khách kết nối trực tiếp, hãy để tắt.",
       "verifyClientCert": "Xác minh chứng chỉ máy khách",

@@ -1685,6 +1685,7 @@ export default {
       echPublicDomainHint: 'Written into the ECH config as public_name when generating the keypair. If it differs from the real SNI, ECH-capable clients present it as the outer plaintext SNI (the real domain stays encrypted) and it is auto-added to the 443 SNI routing.',
       sniPPVersion: 'PROXY protocol version',
       sniPPVersionHint: 'The PROXY protocol version sent to the backend of the inbound: v1 or v2. If unset, legacy behavior applies (acceptProxyProtocol checked sends v1). sing-box backends do not support the PROXY protocol and stay off.',
+      echSniNeedProxyProtocol: 'Note: the 443 front-end sends a PROXY header; acceptProxyProtocol must be enabled in sockopt below or the xray handshake fails. Turning this switch on enables it automatically.',
       echSniInject: 'Auto-add to 443 SNI routing',
       echSniInjectHint: 'When enabled, the ECH public domain is automatically added to the 443 SNI routing (both nginx and Caddy). Keep it off for inbounds that clients reach directly.',
       verifyClientCert: 'Verify Client Cert',

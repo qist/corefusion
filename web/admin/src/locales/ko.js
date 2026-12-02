@@ -1680,6 +1680,7 @@ export default {
       "echPublicDomainHint": "키 쌍 생성 시 ECHConfig의 public_name으로 기록됩니다. 실제 SNI와 다르면 ECH 지원 클라이언트가 외부 평문 SNI로 사용하고(실제 도메인은 암호화됨) 443 SNI 라우팅에 자동 추가됩니다.",
       "sniPPVersion": "PROXY 프로토콜 버전",
       "sniPPVersionHint": "이 inbound의 백엔드로 보낼 PROXY 프로토콜 버전: v1 또는 v2. 선택하지 않으면 기존 동작(acceptProxyProtocol 체크 시 v1)이 적용됩니다. sing-box 백엔드는 PROXY 프로토콜을 지원하지 않아 항상 꺼져 있습니다.",
+      "echSniNeedProxyProtocol": "주의: 443 프론트엔드가 PROXY 헤더를 보냅니다. 아래 sockopt에서 acceptProxyProtocol을 켜지 않으면 xray 핸드셰이크가 실패합니다. 이 스위치를 켜면 자동으로 활성화됩니다.",
       "echSniInject": "443 SNI 라우팅 자동 추가",
       "echSniInjectHint": "활성화하면 ECH 공개 도메인이 443 SNI 라우팅에 자동 추가됩니다(nginx과 Caddy 모두). 클라이언트가 직접 연결하는 inbound은 끄세요.",
       "verifyClientCert": "클라이언트 인증서 확인",

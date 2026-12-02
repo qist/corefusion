@@ -764,6 +764,11 @@ func NewWithFullConfig(database *gorm.DB, jwtSecret string, webPath string, data
 	svcSvc := svcService.NewService(svcRepo, endpointRepo)
 	subSvc := subService.NewService(subRepo, accessLogRepo, rotationRepo, clientRepo, planSvcInst)
 	certSvc := certService.NewService(certRepo, dataDir, "", "lets_encrypt")
+	// 重签联动：把「证书内容模式」的入站/端点内嵌 PEM 同步为新内容（文件路径模式
+	// 由重签分发更新节点文件，不经过这里）。
+	certSvc.SetRenewedHook(func(ctx context.Context, certID int64, certPEM, keyPEM string) (int, error) {
+		return repository.SyncEmbeddedCertContent(ctx, database, certID, certPEM, keyPEM)
+	})
 	// Initialize HTTP-01 challenge provider for ACME certificate issuance
 	// This integrates with the Gin router to serve challenges at /.well-known/acme-challenge/
 	http01Provider := cert.NewHTTP01Provider()

@@ -1395,21 +1395,37 @@
         <!-- ========== TLS Tab - OpenVPN Server ========== -->
         <el-tab-pane v-if="rf.type === 'openvpn-server'" :label="t('singbox.protocol.endpoint.oc.tls')" name="ovpn-srv-tls">
           <el-form label-width="170px" label-position="left" size="small">
+            <el-form-item :label="t('protoCenter.tls.certSource')">
+              <el-radio-group v-model="rf._tlsCertMode" @change="emit">
+                <el-radio value="file">{{ t('protoCenter.tls.certSourceFile') }}</el-radio>
+                <el-radio value="content">{{ t('protoCenter.tls.certSourceContent') }}</el-radio>
+              </el-radio-group>
+            </el-form-item>
             <el-form-item :label="t('singbox.tls.selectCert')">
               <CertPathSelect v-model="ovpnCertId" :cert-path="rf.tls_certificate_path" :key-path="rf.tls_key_path" @select="onOvpnCertSelect" />
             </el-form-item>
-            <el-form-item :label="t('singbox.protocol.endpoint.ovpn.tlsCert')">
-              <el-input v-model="rf.tls_certificate" type="textarea" :rows="3" />
-            </el-form-item>
-            <el-form-item :label="t('singbox.protocol.endpoint.ovpn.tlsCertPath')">
-              <el-input v-model="rf.tls_certificate_path" />
-            </el-form-item>
-            <el-form-item :label="t('singbox.protocol.endpoint.ovpn.tlsKey') || 'Server Key'">
-              <el-input v-model="rf.tls_key" show-password />
-            </el-form-item>
-            <el-form-item :label="t('singbox.protocol.endpoint.ovpn.tlsKeyPath') || 'Server Key Path'">
-              <el-input v-model="rf.tls_key_path" />
-            </el-form-item>
+            <template v-if="(rf._tlsCertMode || 'file') === 'file'">
+              <el-form-item :label="t('singbox.protocol.endpoint.ovpn.tlsCert')">
+                <el-input v-model="rf.tls_certificate" type="textarea" :rows="3" />
+              </el-form-item>
+              <el-form-item :label="t('singbox.protocol.endpoint.ovpn.tlsCertPath')">
+                <el-input v-model="rf.tls_certificate_path" />
+              </el-form-item>
+              <el-form-item :label="t('singbox.protocol.endpoint.ovpn.tlsKey') || 'Server Key'">
+                <el-input v-model="rf.tls_key" show-password />
+              </el-form-item>
+              <el-form-item :label="t('singbox.protocol.endpoint.ovpn.tlsKeyPath') || 'Server Key Path'">
+                <el-input v-model="rf.tls_key_path" />
+              </el-form-item>
+            </template>
+            <template v-else>
+              <el-form-item :label="t('protoCenter.tls.certificate')">
+                <el-input v-model="rf.tls_certificate" type="textarea" :rows="4" placeholder="-----BEGIN CERTIFICATE-----&#10;...&#10;-----END CERTIFICATE-----" />
+              </el-form-item>
+              <el-form-item :label="t('protoCenter.tls.key')">
+                <el-input v-model="rf.tls_key" type="textarea" :rows="4" show-password placeholder="-----BEGIN EC PRIVATE KEY-----&#10;...&#10;-----END EC PRIVATE KEY-----" />
+              </el-form-item>
+            </template>
             <el-form-item :label="t('singbox.protocol.endpoint.ovpn.tlsClientCert')">
               <el-input v-model="rf.tls_client_certificate" type="textarea" :rows="3" />
             </el-form-item>
@@ -1552,21 +1568,37 @@
 
             <!-- 服务端 -->
             <template v-else>
+              <el-form-item :label="t('protoCenter.tls.certSource')">
+                <el-radio-group v-model="rf._tlsCertMode" @change="emit">
+                  <el-radio value="file">{{ t('protoCenter.tls.certSourceFile') }}</el-radio>
+                  <el-radio value="content">{{ t('protoCenter.tls.certSourceContent') }}</el-radio>
+                </el-radio-group>
+              </el-form-item>
               <el-form-item :label="t('singbox.tls.selectCert')">
                 <CertPathSelect v-model="masqueCertId" :cert-path="rf.tls_certificate_path" :key-path="rf.tls_key_path" @select="onMasqueCertSelect" />
               </el-form-item>
-              <el-form-item :label="t('singbox.protocol.endpoint.ovpn.tlsCert')">
-                <el-input v-model="rf.tls_certificate" type="textarea" :rows="3" />
-              </el-form-item>
-              <el-form-item :label="t('singbox.protocol.endpoint.ovpn.tlsCertPath')">
-                <el-input v-model="rf.tls_certificate_path" />
-              </el-form-item>
-              <el-form-item :label="t('singbox.protocol.endpoint.ovpn.tlsKey')">
-                <el-input v-model="rf.tls_key" type="textarea" :rows="3" show-password />
-              </el-form-item>
-              <el-form-item :label="t('singbox.protocol.endpoint.ovpn.tlsKeyPath')">
-                <el-input v-model="rf.tls_key_path" />
-              </el-form-item>
+              <template v-if="(rf._tlsCertMode || 'file') === 'file'">
+                <el-form-item :label="t('singbox.protocol.endpoint.ovpn.tlsCert')">
+                  <el-input v-model="rf.tls_certificate" type="textarea" :rows="3" />
+                </el-form-item>
+                <el-form-item :label="t('singbox.protocol.endpoint.ovpn.tlsCertPath')">
+                  <el-input v-model="rf.tls_certificate_path" />
+                </el-form-item>
+                <el-form-item :label="t('singbox.protocol.endpoint.ovpn.tlsKey')">
+                  <el-input v-model="rf.tls_key" type="textarea" :rows="3" show-password />
+                </el-form-item>
+                <el-form-item :label="t('singbox.protocol.endpoint.ovpn.tlsKeyPath')">
+                  <el-input v-model="rf.tls_key_path" />
+                </el-form-item>
+              </template>
+              <template v-else>
+                <el-form-item :label="t('protoCenter.tls.certificate')">
+                  <el-input v-model="rf.tls_certificate" type="textarea" :rows="4" placeholder="-----BEGIN CERTIFICATE-----&#10;...&#10;-----END CERTIFICATE-----" />
+                </el-form-item>
+                <el-form-item :label="t('protoCenter.tls.key')">
+                  <el-input v-model="rf.tls_key" type="textarea" :rows="4" show-password placeholder="-----BEGIN EC PRIVATE KEY-----&#10;...&#10;-----END EC PRIVATE KEY-----" />
+                </el-form-item>
+              </template>
               <el-form-item :label="t('singbox.protocol.endpoint.ovpn.verifyClientCert')">
                 <el-select v-model="rf.tls_client_authentication" style="width:100%" clearable>
                   <el-option :label="t('singbox.protocol.endpoint.masque.clientAuthDefault')" value="" />
@@ -1957,27 +1989,48 @@ function addOvpnUser() {
   rf.users.push({ username: '', password: generatePassword() })
 }
 
-// 端点服务端 TLS：从证书中心选择 → 回填 cert/key 路径（与入站 TLS 同口径）
+// 端点服务端 TLS：从证书中心选择 → 按来源模式回填路径或 PEM 内容（与入站 TLS 同口径）
 const ovpnCertId = ref('')
 const masqueCertId = ref('')
-function onOvpnCertSelect(cert) {
-  if (cert) {
-    rf.tls_certificate_path = cert.fullchain_path || cert.cert_path || ''
-    rf.tls_key_path = cert.key_path || ''
-  } else {
+async function applyCertToEndpoint(cert, serverName) {
+  if (!cert) {
+    rf.tls_certificate = ''
     rf.tls_certificate_path = ''
+    rf.tls_key = ''
     rf.tls_key_path = ''
+    return
   }
+  if ((rf._tlsCertMode || 'file') === 'content') {
+    // 内容模式：按需取 PEM；取不到退回文件路径模式
+    try {
+      const [certPem, keyPem] = await Promise.all([fetchCertPem(cert.id, 'cert'), fetchCertPem(cert.id, 'key')])
+      rf.tls_certificate = certPem
+      rf.tls_key = keyPem
+      return
+    } catch {
+      rf._tlsCertMode = 'file'
+    }
+  }
+  rf.tls_certificate_path = cert.fullchain_path || cert.cert_path || ''
+  rf.tls_key_path = cert.key_path || ''
+  if (serverName && cert.domain && !rf.tls_server_name) rf.tls_server_name = cert.domain
+}
+function onOvpnCertSelect(cert) {
+  applyCertToEndpoint(cert, false)
 }
 function onMasqueCertSelect(cert) {
-  if (cert) {
-    rf.tls_certificate_path = cert.fullchain_path || cert.cert_path || ''
-    rf.tls_key_path = cert.key_path || ''
-    if (cert.domain && !rf.tls_server_name) rf.tls_server_name = cert.domain
-  } else {
-    rf.tls_certificate_path = ''
-    rf.tls_key_path = ''
-  }
+  applyCertToEndpoint(cert, true)
+}
+// fetchCertPem 从下载接口按需取回 PEM（列表接口按安全要求不下发证书内容与私钥）。
+async function fetchCertPem(certId, format) {
+  const pem = await client.get(`/certificates/${certId}/download`, {
+    params: { format },
+    responseType: 'text',
+    suppressErrorMessage: true,
+  })
+  const text = typeof pem === 'string' ? pem : ''
+  if (!text.includes('-----BEGIN')) throw new Error('certificate content unavailable')
+  return text
 }
 
 function addOvpnServer() {

@@ -111,6 +111,13 @@
         </el-select>
         <div class="hint">{{ t('singbox.tls.utlsFingerprintHint') }}</div>
       </el-form-item>
+      <!-- 证书来源：文件路径 / 证书内容（与 xray 编辑器同口径） -->
+      <el-form-item :label="t('protoCenter.tls.certSource')">
+        <el-radio-group v-model="model._tlsCertMode" @change="emit">
+          <el-radio value="file">{{ t('protoCenter.tls.certSourceFile') }}</el-radio>
+          <el-radio value="content">{{ t('protoCenter.tls.certSourceContent') }}</el-radio>
+        </el-radio-group>
+      </el-form-item>
       <!-- 证书选择：从证书中心选择 -->
       <el-form-item :label="t('singbox.tls.selectCert')">
         <el-select v-model="model._certId" style="width:100%" clearable @change="onCertSelect" :placeholder="t('singbox.tls.selectCertPlaceholder')">
@@ -120,12 +127,22 @@
           </el-option>
         </el-select>
       </el-form-item>
-      <el-form-item :label="t('singbox.tls.certPath')">
-        <el-input v-model="model._tlsCertPath" :placeholder="t('singbox.tls.certPathPlaceholder')" @change="emit" />
-      </el-form-item>
-      <el-form-item :label="t('singbox.tls.keyPath')">
-        <el-input v-model="model._tlsKeyPath" :placeholder="t('singbox.tls.keyPathPlaceholder')" @change="emit" />
-      </el-form-item>
+      <template v-if="(model._tlsCertMode || 'file') === 'file'">
+        <el-form-item :label="t('singbox.tls.certPath')">
+          <el-input v-model="model._tlsCertPath" :placeholder="t('singbox.tls.certPathPlaceholder')" @change="emit" />
+        </el-form-item>
+        <el-form-item :label="t('singbox.tls.keyPath')">
+          <el-input v-model="model._tlsKeyPath" :placeholder="t('singbox.tls.keyPathPlaceholder')" @change="emit" />
+        </el-form-item>
+      </template>
+      <template v-else>
+        <el-form-item :label="t('protoCenter.tls.certificate')">
+          <el-input v-model="model._tlsCertContent" type="textarea" :rows="4" placeholder="-----BEGIN CERTIFICATE-----&#10;...&#10;-----END CERTIFICATE-----" @change="emit" />
+        </el-form-item>
+        <el-form-item :label="t('protoCenter.tls.key')">
+          <el-input v-model="model._tlsKeyContent" type="textarea" :rows="4" placeholder="-----BEGIN EC PRIVATE KEY-----&#10;...&#10;-----END EC PRIVATE KEY-----" @change="emit" />
+        </el-form-item>
+      </template>
     </template>
 
     <!-- Reality（服务端：仅 handshake + private_key + short_id[] + max_time_difference） -->
@@ -387,26 +404,50 @@ async function loadLocalRealityServers() {
 }
 
 // 证书选择事件
-function onCertSelect(certId) {
+async function onCertSelect(certId) {
   if (!certId) {
     props.model._tlsCertPath = ''
     props.model._tlsKeyPath = ''
+    props.model._tlsCertContent = ''
+    props.model._tlsKeyContent = ''
     props.model._certId = ''
     emit()
     return
   }
   // certId may be number or string; find with loose comparison
   const cert = certificates.value.find(c => c.id == certId)
-  if (cert) {
-    // Prefer fullchain_path; fall back to cert_path
-    props.model._tlsCertPath = cert.fullchain_path || cert.cert_path || ''
-    props.model._tlsKeyPath = cert.key_path || ''
-    // Auto-fill server name from cert domain if empty
-    if (cert.domain && !props.model._tlsServerName) {
-      props.model._tlsServerName = cert.domain
+  if (!cert) return
+  if ((props.model._tlsCertMode || 'file') === 'content') {
+    // 内容模式：列表接口不下发 PEM/私钥 → 按需从下载接口取；取不到退回文件路径模式
+    try {
+      const [certPem, keyPem] = await Promise.all([fetchCertPem(cert.id, 'cert'), fetchCertPem(cert.id, 'key')])
+      props.model._tlsCertContent = certPem
+      props.model._tlsKeyContent = keyPem
+      emit()
+      return
+    } catch {
+      props.model._tlsCertMode = 'file'
     }
-    emit()
   }
+  props.model._tlsCertPath = cert.fullchain_path || cert.cert_path || ''
+  props.model._tlsKeyPath = cert.key_path || ''
+  // Auto-fill server name from cert domain if empty
+  if (cert.domain && !props.model._tlsServerName) {
+    props.model._tlsServerName = cert.domain
+  }
+  emit()
+}
+
+// fetchCertPem 从下载接口按需取回 PEM（列表接口按安全要求不下发证书内容与私钥）。
+async function fetchCertPem(certId, format) {
+  const pem = await client.get(`/certificates/${certId}/download`, {
+    params: { format },
+    responseType: 'text',
+    suppressErrorMessage: true,
+  })
+  const text = typeof pem === 'string' ? pem : ''
+  if (!text.includes('-----BEGIN')) throw new Error('certificate content unavailable')
+  return text
 }
 
 // Reality 目标选择事件

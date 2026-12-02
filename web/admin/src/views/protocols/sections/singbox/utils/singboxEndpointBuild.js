@@ -127,10 +127,20 @@ function buildInboundTLS(ep) {
   if (ep.tls_server_name) tls.server_name = ep.tls_server_name
   const alpn = splitCSV(ep._tlsAlpnStr)
   if (alpn.length) tls.alpn = alpn
+  // 证书来源模式：表单给了 _tlsCertMode 就按模式二选一；老数据没给则保持
+  // 原行为（内容/路径谁填写谁），避免 masque-client 等没加单选的表单行为变化。
+  const certMode = ep._tlsCertMode
   if (ep.tls_certificate) tls.certificate = [ep.tls_certificate.trim()].filter(Boolean)
   if (ep.tls_certificate_path) tls.certificate_path = ep.tls_certificate_path
   if (ep.tls_key) tls.key = [ep.tls_key.trim()].filter(Boolean)
   if (ep.tls_key_path) tls.key_path = ep.tls_key_path
+  if (certMode === 'content') {
+    delete tls.certificate_path
+    delete tls.key_path
+  } else if (certMode === 'file') {
+    delete tls.certificate
+    delete tls.key
+  }
   if (ep.tls_client_authentication) tls.client_authentication = ep.tls_client_authentication
   if (ep.tls_client_certificate) tls.client_certificate = [ep.tls_client_certificate.trim()].filter(Boolean)
   if (ep.tls_client_certificate_path) tls.client_certificate_path = [ep.tls_client_certificate_path.trim()].filter(Boolean)
@@ -518,6 +528,8 @@ export function endpointDefaultsForType(type, customPort) {
         static_key: '',
         static_key_path: '',
         key_direction: '',
+        // 证书来源（file = 路径 / content = 内嵌 PEM）
+        _tlsCertMode: 'file', _tlsCertContent: '', _tlsKeyContent: '',
         // TLS settings
         tls_certificate: '',
         tls_certificate_path: '',
@@ -667,6 +679,7 @@ export function endpointDefaultsForType(type, customPort) {
         tls_enabled: true, tls_server_name: '', tls_alpn: [], _tlsAlpnStr: '',
         tls_certificate: '', tls_certificate_path: '',
         tls_key: '', tls_key_path: '',
+        _tlsCertMode: 'file', _tlsCertContent: '', _tlsKeyContent: '',
         tls_client_authentication: '', tls_client_certificate: '', tls_client_certificate_path: '',
         tls_version_min: '1.2', tls_version_max: '',
         // 监听字段（ListenOptions）

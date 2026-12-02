@@ -451,8 +451,16 @@ export function buildInbound(ib) {
     } else {
       // 标准 TLS（含协议/传输不支持 Reality 时的回退）
       // 注意：utls 是出站(客户端)TLS 字段，入站(服务端)不支持，不输出
-      if (ib._tlsCertPath) tls.certificate_path = ib._tlsCertPath
-      if (ib._tlsKeyPath) tls.key_path = ib._tlsKeyPath
+      // 证书来源：file = 路径，content = 内嵌 PEM（InboundTLSOptions.certificate/key）
+      if ((ib._tlsCertMode || 'file') === 'content') {
+        const certLines = String(ib._tlsCertContent || '').split('\n').map(s => s.trim()).filter(Boolean)
+        const keyLines = String(ib._tlsKeyContent || '').split('\n').map(s => s.trim()).filter(Boolean)
+        if (certLines.length) tls.certificate = certLines
+        if (keyLines.length) tls.key = keyLines
+      } else {
+        if (ib._tlsCertPath) tls.certificate_path = ib._tlsCertPath
+        if (ib._tlsKeyPath) tls.key_path = ib._tlsKeyPath
+      }
       // 客户端证书验证（mTLS）
       if (ib._tlsClientAuth) tls.client_authentication = ib._tlsClientAuth
       if (ib._tlsClientCertPath) {
@@ -629,6 +637,10 @@ export function buildInbound(ib) {
   // ECH 公开配置（ECH CONFIGS PEM）：生成密钥对时一并保存，供订阅分享下发。
   // 不是 sing-box 入站字段，核心渲染时按 "_" 前缀剥离，只留在配置库里。
   out._tlsEchConfigPublic = ib._tlsEchConfigPublic || ''
+  // 证书来源模式与内容（内部字段，渲染核心配置时剥离；certificate/key 已按模式写入 tls）
+  out._tlsCertMode = ib._tlsCertMode || 'file'
+  out._tlsCertContent = ib._tlsCertContent || ''
+  out._tlsKeyContent = ib._tlsKeyContent || ''
   return out
 }
 
@@ -660,6 +672,10 @@ export function parseInbound(ib) {
   o._tlsEchKeyPath = ib.tls?.ech?.key_path || ''
   o._tlsCertPath = ib.tls?.certificate_path || ''
   o._tlsKeyPath = ib.tls?.key_path || ''
+  // 证书来源：老数据没有 _tlsCertMode 时按 tls.certificate/key 内嵌内容推断
+  o._tlsCertMode = ib._tlsCertMode || ((ib.tls?.certificate?.length || ib.tls?.key?.length) ? 'content' : 'file')
+  o._tlsCertContent = ib._tlsCertContent || (ib.tls?.certificate || []).join('\n')
+  o._tlsKeyContent = ib._tlsKeyContent || (ib.tls?.key || []).join('\n')
   // 客户端 uTLS 指纹：字段存在于配置就用它（允许为空 = 不下发 fp），
   // 老数据没有该字段时回退 tls.utls.fingerprint，仍没有则默认 chrome（与 xray 表单默认一致）。
   o._utlsFingerprint = ib._utlsFingerprint !== undefined

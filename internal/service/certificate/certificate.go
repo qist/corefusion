@@ -44,6 +44,45 @@ type Service struct {
 	// opMu / opsInFlight 让"同一张证书的签发/续期"串行化 ✓（见 beginCertOp ✓）。
 	opMu        sync.Mutex
 	opsInFlight map[string]bool
+
+	// renewedHook 证书重签成功后的联动钩子（可选注入）：把**内嵌**了该证书 PEM
+	// 的入站/端点配置（证书内容模式）同步为新内容，返回更新的条数。文件路径模式
+	// 由重签分发（CertDistributor）负责更新节点上的文件，不需要这里处理。
+	renewedHook func(ctx context.Context, certID int64, certPEM, keyPEM string) (int, error)
+}
+
+// SetRenewedHook 注入重签联动钩子（router 装配时调用一次）。
+func (s *Service) SetRenewedHook(hook func(ctx context.Context, certID int64, certPEM, keyPEM string) (int, error)) {
+	s.renewedHook = hook
+}
+
+// fireRenewedHook 读取重签后的证书/私钥文件并触发钩子；读不到文件只告警不阻断
+//（续期本身已成功，联动失败不应让续期报错）。
+func (s *Service) fireRenewedHook(ctx context.Context, certID int64, certRecord *entity.Certificate) {
+	if s.renewedHook == nil {
+		return
+	}
+	certPEM, err := os.ReadFile(filepath.Join(s.dataDir, certRecord.FullchainPath))
+	if err != nil {
+		log.Printf("[cert] renew %d: read fullchain for content-sync failed: %v", certID, err)
+		return
+	}
+	keyPEM, err := os.ReadFile(filepath.Join(s.dataDir, certRecord.KeyPath))
+	if err != nil {
+		log.Printf("[cert] renew %d: read key for content-sync failed: %v", certID, err)
+		return
+	}
+	go func() {
+		bgCtx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
+		defer cancel()
+		n, err := s.renewedHook(bgCtx, certID, string(certPEM), string(keyPEM))
+		if err != nil {			log.Printf("[cert] renew %d: embedded-content sync failed: %v", certID, err)
+			return
+		}
+		if n > 0 {
+			log.Printf("[cert] renew %d: synced embedded cert content in %d inbound/endpoint config(s)", certID, n)
+		}
+	}()
 }
 
 // ErrCertOpInProgress 表示"同一张证书已经有一次签发/续期在跑" ✓（调用方映射成 409 ✓）。
@@ -784,6 +823,7 @@ func (s *Service) Renew(ctx context.Context, id int64, newCertPath, newKeyPath, 
 	if err := s.repo.Update(ctx, cert); err != nil {
 		return nil, err
 	}
+	s.fireRenewedHook(ctx, id, cert)
 
 	return cert, nil
 }
@@ -1301,6 +1341,8 @@ func (s *Service) RenewACME(ctx context.Context, id int64, in RenewACMEInput) (*
 	if err := s.repo.Update(ctx, certRecord); err != nil {
 		return nil, err
 	}
+	// 重签联动：把内嵌了该证书 PEM 的入站/端点配置同步为新内容（内容模式）。
+	s.fireRenewedHook(ctx, certRecord.ID, certRecord)
 
 	log.Printf("[cert] renewed cert %d (%s): ca=%s challenge=%s dns_channel=%d identifiers=%v",
 		certRecord.ID, certRecord.Domain, caProvider, challengeType, certRecord.DNSChannelID, identifiers)

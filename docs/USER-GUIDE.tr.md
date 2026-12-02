@@ -165,7 +165,7 @@ Desteklenen değerler: `zh` / `en` / `fa` / `ru`; `--lang=ru` de kabul edilir. D
 
 ```bash
 # Pin a version
-sudo bash install.sh --version v0.15.1
+sudo bash install.sh --version v0.16.0
 
 # GitHub download mirror (used as a URL prefix)
 sudo bash install.sh --mirror https://ghproxy.net --version latest
@@ -185,7 +185,7 @@ sudo bash install.sh --arch arm64 --local ./corefusion-linux-arm64
 ### 2.4 Kaynaktan inşa etmek
 
 ```bash
-sudo bash install.sh --source --version v0.15.1
+sudo bash install.sh --source --version v0.16.0
 ```
 
 `--source`, depoyu klonlar (veya komut dosyası içindeyken mevcut ödemeyi kullanır) ve `make panel`'yi çalıştırır. Araç zinciri versiyonları ortama göre seçilir:
@@ -229,7 +229,7 @@ make panel-linux-arm64
 | Bayrak | Açıklama |
 |------|-------------|
 | `-d, --dir <PATH>` | Kurulum dizini, varsayılan `/opt/corefusion` |
-| `-v, --version <TAG>` | Panel versiyonu, ör. `v0.15.1`; varsayılan `latest` |
+| `-v, --version <TAG>` | Panel versiyonu, ör. `v0.16.0`; varsayılan `latest` |
 | `--binary` | GitHub Sürüm ikili dosyasını kullanın (varsayılan) |
 | `--source` | Kaynaktan derleyin ve eşleşen Go/Node'u hazırlayın |
 | `--local <FILE>` | Yerel bir ikili dosya kullanın (çevrimdışı kurulum) |
@@ -1931,4 +1931,4 @@ Panel ikili programı şu alt komutları destekler (sunucuyu hiçbir argüman ba
 
 > **Belge sürümü**: v1.4
 > **Son güncelleme**: 2026-11-27
-> **Şunlar için geçerlidir**: CoreFusion v0.15.1
+> **Şunlar için geçerlidir**: CoreFusion v0.16.0

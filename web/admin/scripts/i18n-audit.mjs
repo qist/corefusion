@@ -97,7 +97,9 @@ for (const f of fs.readdirSync(`${SRC}/locales`)) {
       const key = prefix ? `${prefix}.${k}` : k
       if (v && typeof v === 'object' && !Array.isArray(v)) { stack.push([v, key]); continue }
       if (typeof v !== 'string' || RAW_KEYS.has(key)) continue
-      if (!v.includes('{') && !v.includes('}')) continue
+      // 注意：不能只查含花括号的文案——vue-i18n 的链接语法 `@xxx`（须转义为 {'@'}）
+      // 不含花括号也会编译失败（2026-12-02 socketPathSuffix 的 @name 曾导致
+      // xray 入站编辑器 Unix Socket 路径输入框整块渲染消失），所以全部编译。
       let err = ''
       try { baseCompile(v, { onError: e => { err = e.message || String(e) } }) } catch (e) { err = e.message || String(e) }
       if (err) compileBad.push(`${f}: ${key} :: ${err}`)

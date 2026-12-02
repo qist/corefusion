@@ -101,7 +101,7 @@ export default {
       "echSockoptHint": "ECH 接続に適用するソケットオプション（JSON、streamSettings.sockopt と同じ構造。例: interfaceName / mark / tcpFastOpen / domainStrategy）。空欄なら書き込みません。",
       "sniUsedBy": "{sni}（{by} が使用中）",
       "sniConflictList": "Server Names（SNI）の競合: {list}",
-      "socketPathSuffix": "または @name (抽象ソケット)"
+      "socketPathSuffix": "または {'@'}name (抽象ソケット)"
     },
     "xrayDns": {
       "expectedIps": "このドメインに対する DNS クエリ: アドレスがこれらの IP/geoip 範囲 (expectedIPs とは別のフィールド) に該当する応答のみを受け入れます。"
@@ -1835,7 +1835,7 @@ export default {
       "dgramHint": "低権限、クライアントのみ（Linux/Mac/iOS）",
       "ips": "IP",
       "realmUrl": "URL",
-      "realmUrlHint": "レルム://public@xxx/あなたのレルム名",
+      "realmUrlHint": "レルム://public{'@'}xxx/あなたのレルム名",
       "stunServers": "STUN サーバー",
       "realmTls": "Realm TLS（オプション）",
       "serverName": "サーバー名",
@@ -5710,7 +5710,7 @@ export default {
       },
       "customHtml": "<div>カスタムコンテンツ</div>",
       "freeform": {
-        "html": "<div class=\"my-module\">\n  <h3>{{ title }}</h3>\n  <p>カスタムコンテンツ領域</p>\n  <button @click=\"count++\">{{ count }} をクリック</button>\n</div>",
+        "html": "<div class=\"my-module\">\n  <h3>{{ title }}</h3>\n  <p>カスタムコンテンツ領域</p>\n  <button {'@'}click=\"count++\">{{ count }} をクリック</button>\n</div>",
         "js": "// ctx に含まれる：\n// ctx.ref / ctx.computed / ctx.watch — Vue リアクティブ API\n// ctx.data.client / ctx.data.token — ユーザーデータ\n// ctx.api.get/post/put/delete(path, body) — API 呼び出し\n// ctx.formatBytes / ctx.copyText / ctx.elMessage — ユーティリティ関数\n\nvar ref = ctx.ref\n\nreturn {\n  title: ref(\"マイカスタムモジュール\"),\n  count: ref(0),\n}"
       }
     },
@@ -5729,7 +5729,7 @@ export default {
       "code": "コード",
       "codeblock": "コードブロック",
       "quote": "引用テキスト",
-      "table": "| 列1 | 列2 | 列3 |\n|------|------|------|\n| 内容 | 内容 | 内容 |"
+      "table": "{'|'} 列1 {'|'} 列2 {'|'} 列3 {'|'}\n{'|'}------{'|'}------{'|'}------{'|'}\n{'|'} 内容 {'|'} 内容 {'|'} 内容 {'|'}"
     },
     "copySuffix": "(コピー)",
     "jsExampleCustomTitle": "ようこそ"

@@ -101,7 +101,7 @@ export default {
       "echSockoptHint": "Tùy chọn socket áp dụng cho kết nối ECH (JSON, cùng cấu trúc với streamSettings.sockopt, ví dụ interfaceName / mark / tcpFastOpen / domainStrategy); để trống thì không ghi.",
       "sniUsedBy": "{sni} (đang được {by} dùng)",
       "sniConflictList": "Xung đột Server Names (SNI): {list}",
-      "socketPathSuffix": "hoặc @name (ổ cắm trừu tượng)"
+      "socketPathSuffix": "hoặc {'@'}name (ổ cắm trừu tượng)"
     },
     "xrayDns": {
       "expectedIps": "DNS truy vấn cho miền này: chỉ chấp nhận phản hồi có địa chỉ nằm trong các phạm vi IP/geoip này (một trường riêng biệt với IP dự kiến)"
@@ -1835,7 +1835,7 @@ export default {
       "dgramHint": "Quyền thấp hơn, chỉ dành cho máy khách (Linux/Mac/iOS)",
       "ips": "IP",
       "realmUrl": "URL",
-      "realmUrlHint": "vương quốc://public@xxx/your-realm-name",
+      "realmUrlHint": "vương quốc://public{'@'}xxx/your-realm-name",
       "stunServers": "Máy chủ STUN",
       "realmTls": "Realm TLS (Tùy chọn)",
       "serverName": "Tên máy chủ",
@@ -5710,7 +5710,7 @@ export default {
       },
       "customHtml": "<div>Nội dung tùy chỉnh</div>",
       "freeform": {
-        "html": "<div class=\"my-module\">\n  <h3>{{ title }}</h3>\n  <p>Khu vực nội dung tùy chỉnh</p>\n  <button @click=\"count++\">Nhấp vào {{ count }}</button>\n</div>",
+        "html": "<div class=\"my-module\">\n  <h3>{{ title }}</h3>\n  <p>Khu vực nội dung tùy chỉnh</p>\n  <button {'@'}click=\"count++\">Nhấp vào {{ count }}</button>\n</div>",
         "js": "// ctx bao gồm:\n// ctx.ref / ctx.computed / ctx.watch — API phản ứng của Vue\n// ctx.data.client / ctx.data.token — dữ liệu người dùng\n// ctx.api.get/post/put/delete(path, body) — gọi API\n// ctx.formatBytes / ctx.copyText / ctx.elMessage — hàm tiện ích\n\nvar ref = ctx.ref\n\nreturn {\n  title: ref(\"Mô-đun tùy chỉnh của tôi\"),\n  count: ref(0),\n}"
       }
     },
@@ -5729,7 +5729,7 @@ export default {
       "code": "Mã",
       "codeblock": "Khối mã",
       "quote": "Văn bản trích dẫn",
-      "table": "| Cột 1 | Cột 2 | Cột 3 |\n|------|------|------|\n| Nội dung | Nội dung | Nội dung |"
+      "table": "{'|'} Cột 1 {'|'} Cột 2 {'|'} Cột 3 {'|'}\n{'|'}------{'|'}------{'|'}------{'|'}\n{'|'} Nội dung {'|'} Nội dung {'|'} Nội dung {'|'}"
     },
     "copySuffix": "(Bản sao)",
     "jsExampleCustomTitle": "Chào mừng"

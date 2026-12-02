@@ -101,7 +101,7 @@ export default {
       "echSockoptHint": "Opsi socket yang diterapkan ke koneksi ECH (JSON, struktur sama dengan streamSettings.sockopt, mis. interfaceName / mark / tcpFastOpen / domainStrategy); kosong = tidak ditulis.",
       "sniUsedBy": "{sni} (dipakai oleh {by})",
       "sniConflictList": "Konflik Server Names (SNI): {list}",
-      "socketPathSuffix": "atau @name (soket abstrak)"
+      "socketPathSuffix": "atau {'@'}name (soket abstrak)"
     },
     "xrayDns": {
       "expectedIps": "DNS kueri untuk domain ini: hanya menerima tanggapan yang alamatnya termasuk dalam rentang IP/geoip ini (bidang terpisah dari IP yang diharapkan)"
@@ -1835,7 +1835,7 @@ export default {
       "dgramHint": "Izin lebih rendah, hanya klien (Linux/Mac/iOS)",
       "ips": "IP",
       "realmUrl": "URL",
-      "realmUrlHint": "ranah://public@xxx/nama-ranah-anda",
+      "realmUrlHint": "ranah://public{'@'}xxx/nama-ranah-anda",
       "stunServers": "Server STUN",
       "realmTls": "Realm TLS (opsional)",
       "serverName": "Nama server",
@@ -5710,7 +5710,7 @@ export default {
       },
       "customHtml": "<div>Konten kustom</div>",
       "freeform": {
-        "html": "<div class=\"my-module\">\n  <h3>{{ title }}</h3>\n  <p>Area konten kustom</p>\n  <button @click=\"count++\">Klik {{ count }}</button>\n</div>",
+        "html": "<div class=\"my-module\">\n  <h3>{{ title }}</h3>\n  <p>Area konten kustom</p>\n  <button {'@'}click=\"count++\">Klik {{ count }}</button>\n</div>",
         "js": "// ctx berisi:\n// ctx.ref / ctx.computed / ctx.watch  — API reaktif Vue\n// ctx.data.client / ctx.data.token  — data pengguna\n// ctx.api.get/post/put/delete(path, body)  — panggilan API\n// ctx.formatBytes / ctx.copyText / ctx.elMessage  — fungsi utilitas\n\nvar ref = ctx.ref\n\nreturn {\n  title: ref(\"Modul kustom saya\"),\n  count: ref(0),\n}"
       }
     },
@@ -5729,7 +5729,7 @@ export default {
       "code": "Kode",
       "codeblock": "Blok kode",
       "quote": "Teks kutipan",
-      "table": "| Kolom 1 | Kolom 2 | Kolom 3 |\n|------|------|------|\n| Konten | Konten | Konten |"
+      "table": "{'|'} Kolom 1 {'|'} Kolom 2 {'|'} Kolom 3 {'|'}\n{'|'}------{'|'}------{'|'}------{'|'}\n{'|'} Konten {'|'} Konten {'|'} Konten {'|'}"
     },
     "copySuffix": "(Salinan)",
     "jsExampleCustomTitle": "Selamat datang"

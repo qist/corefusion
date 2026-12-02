@@ -101,7 +101,7 @@ export default {
       "echSockoptHint": "ตัวเลือก socket ที่ใช้กับการเชื่อมต่อ ECH (JSON โครงสร้างเดียวกับ streamSettings.sockopt เช่น interfaceName / mark / tcpFastOpen / domainStrategy) เว้นว่างไว้จะไม่เขียน",
       "sniUsedBy": "{sni} (ใช้โดย {by})",
       "sniConflictList": "Server Names (SNI) ขัดแย้ง: {list}",
-      "socketPathSuffix": "หรือ @name (ซ็อกเก็ตนามธรรม)"
+      "socketPathSuffix": "หรือ {'@'}name (ซ็อกเก็ตนามธรรม)"
     },
     "xrayDns": {
       "expectedIps": "DNS การค้นหาสำหรับโดเมนนี้: ยอมรับเฉพาะคำตอบที่มีที่อยู่อยู่ในช่วง IP/geoip เหล่านี้ (ช่องแยกต่างหากจาก IP ที่คาดหวัง)"
@@ -1835,7 +1835,7 @@ export default {
       "dgramHint": "สิทธิ์ต่ำกว่า ใช้ได้เฉพาะไคลเอนต์ (Linux/Mac/iOS)",
       "ips": "IP",
       "realmUrl": "URL",
-      "realmUrlHint": "อาณาจักร://public@xxx/your-realm-name",
+      "realmUrlHint": "อาณาจักร://public{'@'}xxx/your-realm-name",
       "stunServers": "เซิร์ฟเวอร์ STUN",
       "realmTls": "Realm TLS (ไม่บังคับ)",
       "serverName": "ชื่อเซิร์ฟเวอร์",
@@ -5710,7 +5710,7 @@ export default {
       },
       "customHtml": "<div>เนื้อหาที่กำหนดเอง</div>",
       "freeform": {
-        "html": "<div class=\"my-module\">\n  <h3>{{ title }}</h3>\n  <p>พื้นที่เนื้อหาที่กำหนดเอง</p>\n  <button @click=\"count++\">คลิก {{ count }}</button>\n</div>",
+        "html": "<div class=\"my-module\">\n  <h3>{{ title }}</h3>\n  <p>พื้นที่เนื้อหาที่กำหนดเอง</p>\n  <button {'@'}click=\"count++\">คลิก {{ count }}</button>\n</div>",
         "js": "// ctx ประกอบด้วย:\n// ctx.ref / ctx.computed / ctx.watch — API แบบ reactive ของ Vue\n// ctx.data.client / ctx.data.token — ข้อมูลผู้ใช้\n// ctx.api.get/post/put/delete(path, body) — การเรียก API\n// ctx.formatBytes / ctx.copyText / ctx.elMessage — ฟังก์ชันยูทิลิตี้\n\nvar ref = ctx.ref\n\nreturn {\n  title: ref(\"โมดูลที่กำหนดเองของฉัน\"),\n  count: ref(0),\n}"
       }
     },
@@ -5729,7 +5729,7 @@ export default {
       "code": "โค้ด",
       "codeblock": "บล็อกโค้ด",
       "quote": "ข้อความอ้างอิง",
-      "table": "| คอลัมน์ 1 | คอลัมน์ 2 | คอลัมน์ 3 |\n|------|------|------|\n| เนื้อหา | เนื้อหา | เนื้อหา |"
+      "table": "{'|'} คอลัมน์ 1 {'|'} คอลัมน์ 2 {'|'} คอลัมน์ 3 {'|'}\n{'|'}------{'|'}------{'|'}------{'|'}\n{'|'} เนื้อหา {'|'} เนื้อหา {'|'} เนื้อหา {'|'}"
     },
     "copySuffix": "(สำเนา)",
     "jsExampleCustomTitle": "ยินดีต้อนรับ"

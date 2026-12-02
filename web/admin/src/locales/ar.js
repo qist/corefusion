@@ -101,7 +101,7 @@ export default {
       "echSockoptHint": "خيارات المقبس المطبقة على اتصالات ECH (JSON، نفس بنية streamSettings.sockopt، مثل interfaceName / mark / tcpFastOpen / domainStrategy)؛ اتركه فارغًا لعدم الكتابة.",
       "sniUsedBy": "{sni} (مستخدم بواسطة {by})",
       "sniConflictList": "تعارض Server Names (SNI): {list}",
-      "socketPathSuffix": "أو @name (مقبس مجردة)"
+      "socketPathSuffix": "أو {'@'}name (مقبس مجردة)"
     },
     "xrayDns": {
       "expectedIps": "DNS استعلامات هذا المجال: قبول فقط الاستجابات التي تقع عناوينها ضمن نطاقات IP/geoip هذه (حقل منفصل عن عناوين IP المتوقعة)"
@@ -1835,7 +1835,7 @@ export default {
       "dgramHint": "أذونات أقل، للعميل فقط (Linux/Mac/iOS)",
       "ips": "عناوين IP",
       "realmUrl": "URL",
-      "realmUrlHint": "المجال: //public@xxx/your-realm-name",
+      "realmUrlHint": "المجال: //public{'@'}xxx/your-realm-name",
       "stunServers": "خوادم STUN",
       "realmTls": "Realm TLS (اختياري)",
       "serverName": "اسم الخادم",
@@ -5710,7 +5710,7 @@ export default {
       },
       "customHtml": "<div>محتوى مخصص</div>",
       "freeform": {
-        "html": "<div class=\"my-module\">\n  <h3>{{ title }}</h3>\n  <p>منطقة المحتوى المخصص</p>\n  <button @click=\"count++\">انقر {{ count }}</button>\n</div>",
+        "html": "<div class=\"my-module\">\n  <h3>{{ title }}</h3>\n  <p>منطقة المحتوى المخصص</p>\n  <button {'@'}click=\"count++\">انقر {{ count }}</button>\n</div>",
         "js": "// ctx يتضمن:\n// ctx.ref / ctx.computed / ctx.watch — واجهات Vue التفاعلية\n// ctx.data.client / ctx.data.token — بيانات المستخدم\n// ctx.api.get/post/put/delete(path, body) — استدعاءات API\n// ctx.formatBytes / ctx.copyText / ctx.elMessage — دوال مساعدة\n\nvar ref = ctx.ref\n\nreturn {\n  title: ref(\"وحدتي المخصصة\"),\n  count: ref(0),\n}"
       }
     },
@@ -5729,7 +5729,7 @@ export default {
       "code": "كود",
       "codeblock": "كتلة كود",
       "quote": "نص اقتباس",
-      "table": "| العمود 1 | العمود 2 | العمود 3 |\n|------|------|------|\n| محتوى | محتوى | محتوى |"
+      "table": "{'|'} العمود 1 {'|'} العمود 2 {'|'} العمود 3 {'|'}\n{'|'}------{'|'}------{'|'}------{'|'}\n{'|'} محتوى {'|'} محتوى {'|'} محتوى {'|'}"
     },
     "copySuffix": "(نسخة)",
     "jsExampleCustomTitle": "مرحبًا"

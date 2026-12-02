@@ -101,7 +101,7 @@ export default {
       "echSockoptHint": "Options de socket appliquées aux connexions ECH (JSON, même structure que streamSettings.sockopt, par ex. interfaceName / mark / tcpFastOpen / domainStrategy) ; laisser vide pour ne rien écrire.",
       "sniUsedBy": "{sni} (utilisé par {by})",
       "sniConflictList": "Conflit de Server Names (SNI) : {list}",
-      "socketPathSuffix": "ou @name (socket abstrait)"
+      "socketPathSuffix": "ou {'@'}name (socket abstrait)"
     },
     "xrayDns": {
       "expectedIps": "DNS requêtes pour ce domaine : n'acceptez que les réponses dont les adresses se situent dans ces plages IP/géoip (un champ distinct des adresses IP attendues)"
@@ -1835,7 +1835,7 @@ export default {
       "dgramHint": "Privilèges réduits, côté client uniquement (Linux/Mac/iOS)",
       "ips": "IP",
       "realmUrl": "URL",
-      "realmUrlHint": "domaine://public@xxx/votre-nom-de-domaine",
+      "realmUrlHint": "domaine://public{'@'}xxx/votre-nom-de-domaine",
       "stunServers": "Serveurs STUN",
       "realmTls": "Realm TLS (facultatif)",
       "serverName": "Nom du serveur",
@@ -5710,7 +5710,7 @@ export default {
       },
       "customHtml": "<div>Contenu personnalisé</div>",
       "freeform": {
-        "html": "<div class=\"my-module\">\n  <h3>{{ title }}</h3>\n  <p>Zone de contenu personnalisé</p>\n  <button @click=\"count++\">Cliquez sur {{ count }}</button>\n</div>",
+        "html": "<div class=\"my-module\">\n  <h3>{{ title }}</h3>\n  <p>Zone de contenu personnalisé</p>\n  <button {'@'}click=\"count++\">Cliquez sur {{ count }}</button>\n</div>",
         "js": "// ctx contient :\n// ctx.ref / ctx.computed / ctx.watch — API de réactivité Vue\n// ctx.data.client / ctx.data.token — données utilisateur\n// ctx.api.get/post/put/delete(path, body) — appels API\n// ctx.formatBytes / ctx.copyText / ctx.elMessage — fonctions utilitaires\n\nvar ref = ctx.ref\n\nreturn {\n  title: ref(\"Mon module personnalisé\"),\n  count: ref(0),\n}"
       }
     },
@@ -5729,7 +5729,7 @@ export default {
       "code": "Code",
       "codeblock": "Bloc de code",
       "quote": "Citation",
-      "table": "| Colonne 1 | Colonne 2 | Colonne 3 |\n|------|------|------|\n| Contenu | Contenu | Contenu |"
+      "table": "{'|'} Colonne 1 {'|'} Colonne 2 {'|'} Colonne 3 {'|'}\n{'|'}------{'|'}------{'|'}------{'|'}\n{'|'} Contenu {'|'} Contenu {'|'} Contenu {'|'}"
     },
     "copySuffix": "(copie)",
     "jsExampleCustomTitle": "Bienvenue"

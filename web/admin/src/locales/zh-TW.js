@@ -101,7 +101,7 @@ export default {
       "echSockoptHint": "ECH 連線套用 socket 選項（JSON，與 streamSettings.sockopt 同結構，如 interfaceName / mark / tcpFastOpen / domainStrategy 等）；留空則不寫。",
       "sniUsedBy": "{sni}（已被 {by} 使用）",
       "sniConflictList": "Server Names（SNI）衝突：{list}",
-      "socketPathSuffix": "或 @name（抽象 socket）"
+      "socketPathSuffix": "或 {'@'}name（抽象 socket）"
     },
     "xrayDns": {
       "expectedIps": "符合該網域的 DNS 查詢：只接受解析結果落在這些 IP/geoip 裡的應答（與 expectedIPs 是兩個獨立欄位）"
@@ -5710,7 +5710,7 @@ export default {
       },
       "customHtml": "<div>自訂內容</div>",
       "freeform": {
-        "html": "<div class=\"my-module\">\n  <h3>{{ title }}</h3>\n  <p>自訂內容區域</p>\n  <button @click=\"count++\">點擊 {{ count }}</button>\n</div>",
+        "html": "<div class=\"my-module\">\n  <h3>{{ title }}</h3>\n  <p>自訂內容區域</p>\n  <button {'@'}click=\"count++\">點擊 {{ count }}</button>\n</div>",
         "js": "// ctx 包含：\n// ctx.ref / ctx.computed / ctx.watch  — Vue 響應式 API\n// ctx.data.client / ctx.data.token  — 使用者資料\n// ctx.api.get/post/put/delete(path, body)  — API 呼叫\n// ctx.formatBytes / ctx.copyText / ctx.elMessage  — 工具函式\n\nvar ref = ctx.ref\n\nreturn {\n  title: ref(\"我的自訂模組\"),\n  count: ref(0),\n}"
       }
     },
@@ -5729,7 +5729,7 @@ export default {
       "code": "程式碼",
       "codeblock": "程式碼區塊",
       "quote": "引用文字",
-      "table": "| 欄1 | 欄2 | 欄3 |\n|------|------|------|\n| 內容 | 內容 | 內容 |"
+      "table": "{'|'} 欄1 {'|'} 欄2 {'|'} 欄3 {'|'}\n{'|'}------{'|'}------{'|'}------{'|'}\n{'|'} 內容 {'|'} 內容 {'|'} 內容 {'|'}"
     },
     "copySuffix": "(副本)",
     "jsExampleCustomTitle": "歡迎"

@@ -101,7 +101,7 @@ export default {
       "echSockoptHint": "ECH bağlantılarına uygulanan socket seçenekleri (JSON, streamSettings.sockopt ile aynı yapı, ör. interfaceName / mark / tcpFastOpen / domainStrategy); boş bırakılırsa yazılmaz.",
       "sniUsedBy": "{sni} ({by} tarafından kullanılıyor)",
       "sniConflictList": "Server Names (SNI) çakışması: {list}",
-      "socketPathSuffix": "veya @name (soyut yuva)"
+      "socketPathSuffix": "veya {'@'}name (soyut yuva)"
     },
     "xrayDns": {
       "expectedIps": "Bu etki alanı için DNS sorgu: yalnızca adresleri bu IP/coğrafi IP aralıklarına (beklenenIP'lerden ayrı bir alan) giren yanıtları kabul edin"
@@ -1835,7 +1835,7 @@ export default {
       "dgramHint": "Daha düşük yetki, yalnızca istemci (Linux/Mac/iOS)",
       "ips": "IP'ler",
       "realmUrl": "URL",
-      "realmUrlHint": "bölge://genel@xxx/bölgenizin-adı",
+      "realmUrlHint": "bölge://genel{'@'}xxx/bölgenizin-adı",
       "stunServers": "STUN sunucuları",
       "realmTls": "Realm TLS (isteğe bağlı)",
       "serverName": "Sunucu adı",
@@ -5710,7 +5710,7 @@ export default {
       },
       "customHtml": "<div>Özel içerik</div>",
       "freeform": {
-        "html": "<div class=\"my-module\">\n  <h3>{{ title }}</h3>\n  <p>Özel içerik alanı</p>\n  <button @click=\"count++\">Tıkla {{ count }}</button>\n</div>",
+        "html": "<div class=\"my-module\">\n  <h3>{{ title }}</h3>\n  <p>Özel içerik alanı</p>\n  <button {'@'}click=\"count++\">Tıkla {{ count }}</button>\n</div>",
         "js": "// ctx şunları içerir:\n// ctx.ref / ctx.computed / ctx.watch  — Vue reaktif API'si\n// ctx.data.client / ctx.data.token  — kullanıcı verileri\n// ctx.api.get/post/put/delete(path, body)  — API çağrıları\n// ctx.formatBytes / ctx.copyText / ctx.elMessage  — yardımcı işlevler\n\nvar ref = ctx.ref\n\nreturn {\n  title: ref(\"Özel modülüm\"),\n  count: ref(0),\n}"
       }
     },
@@ -5729,7 +5729,7 @@ export default {
       "code": "Kod",
       "codeblock": "Kod bloğu",
       "quote": "Alıntı metni",
-      "table": "| Sütun 1 | Sütun 2 | Sütun 3 |\n|------|------|------|\n| İçerik | İçerik | İçerik |"
+      "table": "{'|'} Sütun 1 {'|'} Sütun 2 {'|'} Sütun 3 {'|'}\n{'|'}------{'|'}------{'|'}------{'|'}\n{'|'} İçerik {'|'} İçerik {'|'} İçerik {'|'}"
     },
     "copySuffix": "(Kopya)",
     "jsExampleCustomTitle": "Hoş geldiniz"

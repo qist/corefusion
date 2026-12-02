@@ -101,7 +101,7 @@ export default {
       "echSockoptHint": "Параметры сокета для ECH-соединений (JSON, та же структура, что и streamSettings.sockopt, например interfaceName / mark / tcpFastOpen / domainStrategy); пусто — не записывать.",
       "sniUsedBy": "{sni} (используется в {by})",
       "sniConflictList": "Конфликт Server Names (SNI): {list}",
-      "socketPathSuffix": "или @name (абстрактный сокет)"
+      "socketPathSuffix": "или {'@'}name (абстрактный сокет)"
     },
     "xrayDns": {
       "expectedIps": "DNS запросы для этого домена: принимать только ответы, адреса которых попадают в эти диапазоны IP/geoip (отдельное поле от ожидаемых IP-адресов)"
@@ -1835,7 +1835,7 @@ export default {
       "dgramHint": "Меньше привилегий, только клиент (Linux/Mac/iOS)",
       "ips": "IP-адреса",
       "realmUrl": "URL",
-      "realmUrlHint": "область://public@xxx/имя-вашей-области",
+      "realmUrlHint": "область://public{'@'}xxx/имя-вашей-области",
       "stunServers": "STUN-серверы",
       "realmTls": "Realm TLS (необязательно)",
       "serverName": "Имя сервера",
@@ -2873,7 +2873,7 @@ export default {
       "type": "Тип базы данных",
       "typeHint": "После смены типа базы данных перезапустите панель",
       "dsn": "Строка подключения (DSN)",
-      "dsnHint": "SQLite: путь к файлу; MySQL: mysql://user:pass@tcp(host:port)/db; PostgreSQL: postgres://user:pass@host:port/db",
+      "dsnHint": "SQLite: путь к файлу; MySQL: mysql://user:pass{'@'}tcp(host:port)/db; PostgreSQL: postgres://user:pass{'@'}host:port/db",
       "maxOpenConns": "Максимальное количество открытых подключений",
       "maxIdleConns": "Максимальное количество простаивающих подключений",
       "testConnection": "Проверить подключение",
@@ -2884,7 +2884,7 @@ export default {
       "targetType": "Тип целевой базы данных",
       "targetDSN": "Строка подключения к целевой базе данных",
       "targetDSNPlaceholder": "Введите полную строку подключения к целевой базе данных",
-      "targetDSNHint": "SQLite: путь к файлу; MySQL: mysql://user:pass@tcp(host:port)/db; PostgreSQL: postgres://user:pass@host:port/db",
+      "targetDSNHint": "SQLite: путь к файлу; MySQL: mysql://user:pass{'@'}tcp(host:port)/db; PostgreSQL: postgres://user:pass{'@'}host:port/db",
       "migrateData": "Начать миграцию",
       "migrateHint": "Данные будут скопированы из текущей базы данных в целевую, данные целевых таблиц будут заменены",
       "migrateConfirm": "Вы уверены, что хотите перенести данные из текущей базы данных в целевую? Данные таблиц целевой базы будут удалены и заменены! Это действие нельзя отменить.",
@@ -5710,7 +5710,7 @@ export default {
       },
       "customHtml": "<div>Пользовательское содержимое</div>",
       "freeform": {
-        "html": "<div class=\"my-module\">\n  <h3>{{ title }}</h3>\n  <p>Область пользовательского содержимого</p>\n  <button @click=\"count++\">Нажмите {{ count }}</button>\n</div>",
+        "html": "<div class=\"my-module\">\n  <h3>{{ title }}</h3>\n  <p>Область пользовательского содержимого</p>\n  <button {'@'}click=\"count++\">Нажмите {{ count }}</button>\n</div>",
         "js": "// ctx содержит:\n// ctx.ref / ctx.computed / ctx.watch  — реактивный API Vue\n// ctx.data.client / ctx.data.token  — данные пользователя\n// ctx.api.get/post/put/delete(path, body)  — вызовы API\n// ctx.formatBytes / ctx.copyText / ctx.elMessage  — служебные функции\n\nvar ref = ctx.ref\n\nreturn {\n  title: ref(\"Мой пользовательский модуль\"),\n  count: ref(0),\n}"
       }
     },
@@ -5729,7 +5729,7 @@ export default {
       "code": "Код",
       "codeblock": "Блок кода",
       "quote": "Текст цитаты",
-      "table": "| Столбец 1 | Столбец 2 | Столбец 3 |\n|------|------|------|\n| Содержимое | Содержимое | Содержимое |"
+      "table": "{'|'} Столбец 1 {'|'} Столбец 2 {'|'} Столбец 3 {'|'}\n{'|'}------{'|'}------{'|'}------{'|'}\n{'|'} Содержимое {'|'} Содержимое {'|'} Содержимое {'|'}"
     },
     "copySuffix": "(копия)",
     "jsExampleCustomTitle": "Добро пожаловать"

@@ -101,7 +101,7 @@ export default {
       "echSockoptHint": "ECH 연결에 적용할 소켓 옵션(JSON, streamSettings.sockopt와 동일 구조, 예: interfaceName / mark / tcpFastOpen / domainStrategy). 비우면 기록하지 않습니다.",
       "sniUsedBy": "{sni} ({by} 사용 중)",
       "sniConflictList": "Server Names(SNI) 충돌: {list}",
-      "socketPathSuffix": "또는 @name(추상 소켓)"
+      "socketPathSuffix": "또는 {'@'}name(추상 소켓)"
     },
     "xrayDns": {
       "expectedIps": "이 도메인에 대한 DNS 쿼리: 주소가 해당 IP/geoip 범위에 속하는 응답만 허용합니다(예상 IP와 별도의 필드)."
@@ -1835,7 +1835,7 @@ export default {
       "dgramHint": "낮은 권한, 클라이언트 전용 (Linux/Mac/iOS)",
       "ips": "IP",
       "realmUrl": "URL",
-      "realmUrlHint": "영역://public@xxx/your-realm-name",
+      "realmUrlHint": "영역://public{'@'}xxx/your-realm-name",
       "stunServers": "STUN 서버",
       "realmTls": "Realm TLS (선택)",
       "serverName": "서버 이름",
@@ -5710,7 +5710,7 @@ export default {
       },
       "customHtml": "<div>사용자 정의 콘텐츠</div>",
       "freeform": {
-        "html": "<div class=\"my-module\">\n  <h3>{{ title }}</h3>\n  <p>사용자 정의 콘텐츠 영역</p>\n  <button @click=\"count++\">클릭 {{ count }}</button>\n</div>",
+        "html": "<div class=\"my-module\">\n  <h3>{{ title }}</h3>\n  <p>사용자 정의 콘텐츠 영역</p>\n  <button {'@'}click=\"count++\">클릭 {{ count }}</button>\n</div>",
         "js": "// ctx 포함:\n// ctx.ref / ctx.computed / ctx.watch  — Vue 반응형 API\n// ctx.data.client / ctx.data.token  — 사용자 데이터\n// ctx.api.get/post/put/delete(path, body)  — API 호출\n// ctx.formatBytes / ctx.copyText / ctx.elMessage  — 유틸리티 함수\n\nvar ref = ctx.ref\n\nreturn {\n  title: ref(\"나의 사용자 정의 모듈\"),\n  count: ref(0),\n}"
       }
     },
@@ -5729,7 +5729,7 @@ export default {
       "code": "코드",
       "codeblock": "코드 블록",
       "quote": "인용 텍스트",
-      "table": "| 열1 | 열2 | 열3 |\n|------|------|------|\n| 내용 | 내용 | 내용 |"
+      "table": "{'|'} 열1 {'|'} 열2 {'|'} 열3 {'|'}\n{'|'}------{'|'}------{'|'}------{'|'}\n{'|'} 내용 {'|'} 내용 {'|'} 내용 {'|'}"
     },
     "copySuffix": "(사본)",
     "jsExampleCustomTitle": "환영합니다"

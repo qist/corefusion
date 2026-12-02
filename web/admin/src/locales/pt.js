@@ -101,7 +101,7 @@ export default {
       "echSockoptHint": "Opções de socket aplicadas às conexões ECH (JSON, mesma estrutura de streamSettings.sockopt, ex. interfaceName / mark / tcpFastOpen / domainStrategy); vazio = não gravar.",
       "sniUsedBy": "{sni} (usado por {by})",
       "sniConflictList": "Conflito de Server Names (SNI): {list}",
-      "socketPathSuffix": "ou @name (soquete abstrato)"
+      "socketPathSuffix": "ou {'@'}name (soquete abstrato)"
     },
     "xrayDns": {
       "expectedIps": "DNS consultas para este domínio: aceite apenas respostas cujos endereços se enquadrem nesses intervalos de IP/geoip (um campo separado de IPs esperados)"
@@ -1835,7 +1835,7 @@ export default {
       "dgramHint": "Menos privilégios, somente cliente (Linux/Mac/iOS)",
       "ips": "IPs",
       "realmUrl": "URL",
-      "realmUrlHint": "reino: //public@xxx/seu-nome-do-reino",
+      "realmUrlHint": "reino: //public{'@'}xxx/seu-nome-do-reino",
       "stunServers": "Servidores STUN",
       "realmTls": "Realm TLS (opcional)",
       "serverName": "Nome do servidor",
@@ -2873,7 +2873,7 @@ export default {
       "type": "Tipo de banco de dados",
       "typeHint": "Após alterar o tipo de banco de dados, reinicie o painel para aplicar.",
       "dsn": "String de conexão (DSN)",
-      "dsnHint": "SQLite: caminho do arquivo; MySQL: mysql://user:pass@tcp(host:port)/db; PostgreSQL: postgres://user:pass@host:port/db",
+      "dsnHint": "SQLite: caminho do arquivo; MySQL: mysql://user:pass{'@'}tcp(host:port)/db; PostgreSQL: postgres://user:pass{'@'}host:port/db",
       "maxOpenConns": "Número máximo de conexões abertas",
       "maxIdleConns": "Número máximo de conexões ociosas",
       "testConnection": "Testar conexão",
@@ -2884,7 +2884,7 @@ export default {
       "targetType": "Tipo de banco de dados de destino",
       "targetDSN": "String de conexão do banco de dados de destino",
       "targetDSNPlaceholder": "Insira a string de conexão completa do banco de dados de destino",
-      "targetDSNHint": "SQLite: caminho do arquivo; MySQL: mysql://user:pass@tcp(host:port)/db; PostgreSQL: postgres://user:pass@host:port/db",
+      "targetDSNHint": "SQLite: caminho do arquivo; MySQL: mysql://user:pass{'@'}tcp(host:port)/db; PostgreSQL: postgres://user:pass{'@'}host:port/db",
       "migrateData": "Iniciar migração",
       "migrateHint": "Os dados serão copiados do banco de dados atual para o banco de dados de destino, e os dados das tabelas de destino serão substituídos.",
       "migrateConfirm": "Tem certeza de que deseja migrar os dados do banco de dados atual para o banco de dados de destino? Os dados das tabelas do banco de dados de destino serão apagados e substituídos! Esta operação não pode ser desfeita.",
@@ -5710,7 +5710,7 @@ export default {
       },
       "customHtml": "<div>Conteúdo personalizado</div>",
       "freeform": {
-        "html": "<div class=\"my-module\">\n  <h3>{{ title }}</h3>\n  <p>Área de conteúdo personalizado</p>\n  <button @click=\"count++\">Clique em {{ count }}</button>\n</div>",
+        "html": "<div class=\"my-module\">\n  <h3>{{ title }}</h3>\n  <p>Área de conteúdo personalizado</p>\n  <button {'@'}click=\"count++\">Clique em {{ count }}</button>\n</div>",
         "js": "// ctx contém:\n// ctx.ref / ctx.computed / ctx.watch — APIs reativas do Vue\n// ctx.data.client / ctx.data.token — dados do usuário\n// ctx.api.get/post/put/delete(path, body) — chamadas à API\n// ctx.formatBytes / ctx.copyText / ctx.elMessage — funções utilitárias\n\nvar ref = ctx.ref\n\nreturn {\n  title: ref(\"Meu módulo personalizado\"),\n  count: ref(0),\n}"
       }
     },
@@ -5729,7 +5729,7 @@ export default {
       "code": "Código",
       "codeblock": "Bloco de código",
       "quote": "Texto de citação",
-      "table": "| Coluna 1 | Coluna 2 | Coluna 3 |\n|------|------|------|\n| Conteúdo | Conteúdo | Conteúdo |"
+      "table": "{'|'} Coluna 1 {'|'} Coluna 2 {'|'} Coluna 3 {'|'}\n{'|'}------{'|'}------{'|'}------{'|'}\n{'|'} Conteúdo {'|'} Conteúdo {'|'} Conteúdo {'|'}"
     },
     "copySuffix": "(cópia)",
     "jsExampleCustomTitle": "Bem-vindo"

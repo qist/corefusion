@@ -101,7 +101,7 @@ export default {
       "echSockoptHint": "Socket-Optionen für ECH-Verbindungen (JSON, gleiche Struktur wie streamSettings.sockopt, z. B. interfaceName / mark / tcpFastOpen / domainStrategy); leer lassen = nicht schreiben.",
       "sniUsedBy": "{sni} (verwendet von {by})",
       "sniConflictList": "Server-Names-(SNI-)Konflikt: {list}",
-      "socketPathSuffix": "oder @name (abstrakter Socket)"
+      "socketPathSuffix": "oder {'@'}name (abstrakter Socket)"
     },
     "xrayDns": {
       "expectedIps": "DNS Abfragen für diese Domain: Akzeptieren Sie nur Antworten, deren Adressen in diese IP-/GeoIP-Bereiche fallen (ein separates Feld von „expectedIPs“)."
@@ -1835,7 +1835,7 @@ export default {
       "dgramHint": "Geringere Berechtigungen, nur Client (Linux/Mac/iOS)",
       "ips": "IPs",
       "realmUrl": "URL",
-      "realmUrlHint": "realm://public@xxx/Ihr-Realm-Name",
+      "realmUrlHint": "realm://public{'@'}xxx/Ihr-Realm-Name",
       "stunServers": "STUN-Server",
       "realmTls": "Realm-TLS (optional)",
       "serverName": "Servername",
@@ -5710,7 +5710,7 @@ export default {
       },
       "customHtml": "<div>Benutzerdefinierter Inhalt</div>",
       "freeform": {
-        "html": "<div class=\"my-module\">\n  <h3>{{ title }}</h3>\n  <p>Benutzerdefinierter Inhaltsbereich</p>\n  <button @click=\"count++\">Auf {{ count }} klicken</button>\n</div>",
+        "html": "<div class=\"my-module\">\n  <h3>{{ title }}</h3>\n  <p>Benutzerdefinierter Inhaltsbereich</p>\n  <button {'@'}click=\"count++\">Auf {{ count }} klicken</button>\n</div>",
         "js": "// ctx enthält:\n// ctx.ref / ctx.computed / ctx.watch  — Vue-Reaktivitäts-API\n// ctx.data.client / ctx.data.token  — Benutzerdaten\n// ctx.api.get/post/put/delete(path, body)  — API-Aufrufe\n// ctx.formatBytes / ctx.copyText / ctx.elMessage  — Hilfsfunktionen\n\nvar ref = ctx.ref\n\nreturn {\n  title: ref(\"Mein benutzerdefiniertes Modul\"),\n  count: ref(0),\n}"
       }
     },
@@ -5729,7 +5729,7 @@ export default {
       "code": "Code",
       "codeblock": "Codeblock",
       "quote": "Zitat",
-      "table": "| Spalte 1 | Spalte 2 | Spalte 3 |\n|------|------|------|\n| Inhalt | Inhalt | Inhalt |"
+      "table": "{'|'} Spalte 1 {'|'} Spalte 2 {'|'} Spalte 3 {'|'}\n{'|'}------{'|'}------{'|'}------{'|'}\n{'|'} Inhalt {'|'} Inhalt {'|'} Inhalt {'|'}"
     },
     "copySuffix": "(Kopie)",
     "jsExampleCustomTitle": "Willkommen"

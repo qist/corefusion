@@ -101,7 +101,7 @@ export default {
       "echSockoptHint": "گزینه‌های سوکت برای اتصال‌های ECH (JSON، همان ساختار streamSettings.sockopt، مانند interfaceName / mark / tcpFastOpen / domainStrategy)؛ خالی = نوشته نشود.",
       "sniUsedBy": "{sni} (در استفاده {by})",
       "sniConflictList": "تعارض Server Names (SNI): {list}",
-      "socketPathSuffix": "یا @name (سوکت انتزاعی)"
+      "socketPathSuffix": "یا {'@'}name (سوکت انتزاعی)"
     },
     "xrayDns": {
       "expectedIps": "DNS پرس‌وجو برای این دامنه: فقط پاسخ‌هایی را می‌پذیرید که آدرس‌هایشان در این محدوده‌های IP/geoip قرار می‌گیرد (یک فیلد مجزا از IPهای مورد انتظار)"
@@ -1835,7 +1835,7 @@ export default {
       "dgramHint": "دسترسی کمتر، فقط کلاینت (Linux/Mac/iOS)",
       "ips": "IPها",
       "realmUrl": "URL",
-      "realmUrlHint": "realm://public@xxx/your-realm-name",
+      "realmUrlHint": "realm://public{'@'}xxx/your-realm-name",
       "stunServers": "سرورهای STUN",
       "realmTls": "Realm TLS (اختیاری)",
       "serverName": "نام سرور",
@@ -5710,7 +5710,7 @@ export default {
       },
       "customHtml": "<div>محتوای سفارشی</div>",
       "freeform": {
-        "html": "<div class=\"my-module\">\n  <h3>{{ title }}</h3>\n  <p>ناحیه محتوای سفارشی</p>\n  <button @click=\"count++\">کلیک {{ count }}</button>\n</div>",
+        "html": "<div class=\"my-module\">\n  <h3>{{ title }}</h3>\n  <p>ناحیه محتوای سفارشی</p>\n  <button {'@'}click=\"count++\">کلیک {{ count }}</button>\n</div>",
         "js": "// ctx شامل: ctx.ref / ctx.computed / ctx.watch — APIهای واکنش‌گرای Vue\n// ctx.data.client / ctx.data.token — داده‌های کاربر\n// ctx.api.get/post/put/delete(path, body) — فراخوانی API\n// ctx.formatBytes / ctx.copyText / ctx.elMessage — توابع کمکی\n\nvar ref = ctx.ref\n\nreturn {\n  title: ref(\"ماژول سفارشی من\"),\n  count: ref(0),\n}"
       }
     },
@@ -5729,7 +5729,7 @@ export default {
       "code": "کد",
       "codeblock": "بلوک کد",
       "quote": "متن نقل‌قول",
-      "table": "| ستون 1 | ستون 2 | ستون 3 |\n|------|------|------|\n| محتوا | محتوا | محتوا |"
+      "table": "{'|'} ستون 1 {'|'} ستون 2 {'|'} ستون 3 {'|'}\n{'|'}------{'|'}------{'|'}------{'|'}\n{'|'} محتوا {'|'} محتوا {'|'} محتوا {'|'}"
     },
     "copySuffix": "(کپی)",
     "jsExampleCustomTitle": "خوش آمدید"

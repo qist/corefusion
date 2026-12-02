@@ -101,7 +101,7 @@ export default {
       "echSockoptHint": "Opciones de socket aplicadas a las conexiones ECH (JSON, misma estructura que streamSettings.sockopt, p. ej. interfaceName / mark / tcpFastOpen / domainStrategy); vacío = no escribir.",
       "sniUsedBy": "{sni} (usado por {by})",
       "sniConflictList": "Conflicto de Server Names (SNI): {list}",
-      "socketPathSuffix": "o @name (zócalo abstracto)"
+      "socketPathSuffix": "o {'@'}name (zócalo abstracto)"
     },
     "xrayDns": {
       "expectedIps": "DNS consultas para este dominio: solo acepte respuestas cuyas direcciones se encuentren en estos rangos de IP/geoip (un campo separado de las IP esperadas)"
@@ -1835,7 +1835,7 @@ export default {
       "dgramHint": "Menos privilegios, solo cliente (Linux/Mac/iOS)",
       "ips": "IP",
       "realmUrl": "URL",
-      "realmUrlHint": "reino://public@xxx/tu-nombre-de-reino",
+      "realmUrlHint": "reino://public{'@'}xxx/tu-nombre-de-reino",
       "stunServers": "Servidores STUN",
       "realmTls": "Realm TLS (opcional)",
       "serverName": "Nombre del servidor",
@@ -5710,7 +5710,7 @@ export default {
       },
       "customHtml": "<div>Contenido personalizado</div>",
       "freeform": {
-        "html": "<div class=\"my-module\">\n  <h3>{{ title }}</h3>\n  <p>Área de contenido personalizado</p>\n  <button @click=\"count++\">Haz clic en {{ count }}</button>\n</div>",
+        "html": "<div class=\"my-module\">\n  <h3>{{ title }}</h3>\n  <p>Área de contenido personalizado</p>\n  <button {'@'}click=\"count++\">Haz clic en {{ count }}</button>\n</div>",
         "js": "// ctx contiene:\n// ctx.ref / ctx.computed / ctx.watch  — API reactiva de Vue\n// ctx.data.client / ctx.data.token  — datos del usuario\n// ctx.api.get/post/put/delete(path, body)  — llamadas a la API\n// ctx.formatBytes / ctx.copyText / ctx.elMessage  — funciones auxiliares\n\nvar ref = ctx.ref\n\nreturn {\n  title: ref(\"Mi módulo personalizado\"),\n  count: ref(0),\n}"
       }
     },
@@ -5729,7 +5729,7 @@ export default {
       "code": "Código",
       "codeblock": "Bloque de código",
       "quote": "Texto de cita",
-      "table": "| Columna 1 | Columna 2 | Columna 3 |\n|------|------|------|\n| Contenido | Contenido | Contenido |"
+      "table": "{'|'} Columna 1 {'|'} Columna 2 {'|'} Columna 3 {'|'}\n{'|'}------{'|'}------{'|'}------{'|'}\n{'|'} Contenido {'|'} Contenido {'|'} Contenido {'|'}"
     },
     "copySuffix": "(copia)",
     "jsExampleCustomTitle": "Bienvenido"

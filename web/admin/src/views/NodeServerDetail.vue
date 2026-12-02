@@ -469,7 +469,7 @@
               :page-sizes="[20, 50, 100]"
               layout="total, sizes, prev, pager, next"
               background
-              small
+              size="small"
               @size-change="onOnlineSizeChange"
               @current-change="onOnlinePageChange"
             />
@@ -563,7 +563,7 @@
                 :page-sizes="[50, 100, 200]"
                 layout="total, sizes, prev, pager, next"
                 background
-                small
+                size="small"
                 @current-change="loadSingboxConnections"
                 @size-change="onConnFilterChange"
               />

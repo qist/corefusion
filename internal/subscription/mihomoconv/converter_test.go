@@ -4,6 +4,7 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
+	"net/url"
 	"strings"
 	"testing"
 )
@@ -164,5 +165,24 @@ func TestVlessLinkECHToMihomo(t *testing.T) {
 	}
 	if cfg, _ := opts["config"].(string); !strings.HasPrefix(cfg, "AEb+DQBC") {
 		t.Fatalf("ech-opts.config = %q", cfg)
+	}
+}
+
+// hysteria2 / tuic 链接的 ech= 同样要转成 ech-opts（mihomo 两种 QUIC 协议都支持）。
+func TestQuicLinksECHToMihomo(t *testing.T) {
+	ech := url.QueryEscape("AEb+DQBCAAAgACBNAUAMb9tfGiJwzCa0A7mmwNz1Fr5Ex6CRVNKdUEVkMgAMAAEAAQABAAIAAQADAAtleGFtcGxlLmNvbQAA")
+	links := []string{
+		"hysteria2://pass@1.2.3.4:443?sni=example.com&ech=" + ech + "#hy2",
+		"tuic://00000000-0000-0000-0000-000000000001:pass@1.2.3.4:443?sni=example.com&ech=" + ech + "&alpn=h3#tuic",
+	}
+	proxies, err := ConvertsV2Ray([]byte(strings.Join(links, "\n")))
+	if err != nil || len(proxies) != 2 {
+		t.Fatalf("转换失败: %v / %d", err, len(proxies))
+	}
+	for _, p := range proxies {
+		opts, ok := p["ech-opts"].(map[string]any)
+		if !ok || opts["enable"] != true {
+			t.Fatalf("%s 缺 ech-opts: %v", p["type"], p)
+		}
 	}
 }

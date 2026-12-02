@@ -149,6 +149,9 @@ func ConvertsV2Ray(buf []byte) ([]map[string]any, error) {
 			hysteria2["obfs-password"] = query.Get("obfs-password")
 			hysteria2["sni"] = query.Get("sni")
 			hysteria2["skip-cert-verify"], _ = strconv.ParseBool(query.Get("insecure"))
+			if ech := query.Get("ech"); ech != "" {
+				hysteria2["ech-opts"] = map[string]any{"enable": true, "config": ech}
+			}
 			if alpn := query.Get("alpn"); alpn != "" {
 				hysteria2["alpn"] = strings.Split(alpn, ",")
 			}
@@ -382,6 +385,9 @@ func ConvertsV2Ray(buf []byte) ([]map[string]any, error) {
 			}
 			if query.Get("disable_sni") == "1" {
 				tuic["disable-sni"] = true
+			}
+			if ech := query.Get("ech"); ech != "" {
+				tuic["ech-opts"] = map[string]any{"enable": true, "config": ech}
 			}
 			if udpRelayMode := query.Get("udp_relay_mode"); udpRelayMode != "" {
 				tuic["udp-relay-mode"] = udpRelayMode

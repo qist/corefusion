@@ -322,6 +322,15 @@ func generateHysteriaLink(n Node) string {
 		if sni := getString(tls, "serverName", ""); sni != "" {
 			params.Set("sni", sni)
 		}
+		// ECH：mihomo/sing-box 的 hysteria2（QUIC + TLS1.3）支持 tls.ech / ech-opts；
+		// 公开配置优先 echConfigList，只填 echServerKeys 的入站从密钥推导。
+		echList := getString(tls, "echConfigList", "")
+		if echList == "" {
+			echList = ECHConfigListB64(getString(tls, "echServerKeys", ""))
+		}
+		if echList != "" {
+			params.Set("ech", echList)
+		}
 	}
 
 	// Obfs / bbr-profile / insecure：sing-box 侧由 singbox_share 归一化进 hysteriaSettings
@@ -459,6 +468,14 @@ func generateTuicLink(n Node) string {
 	}
 	if sni := getString(tls, "serverName", ""); sni != "" {
 		params.Set("sni", sni)
+	}
+	// ECH：tuic（QUIC + TLS1.3）与 hysteria2 同口径。
+	echList := getString(tls, "echConfigList", "")
+	if echList == "" {
+		echList = ECHConfigListB64(getString(tls, "echServerKeys", ""))
+	}
+	if echList != "" {
+		params.Set("ech", echList)
 	}
 
 	// sing-box 把 tuic 的拥塞控制 / UDP 中继模式放在**顶层**，由

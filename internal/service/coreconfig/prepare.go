@@ -820,14 +820,34 @@ func isUnixSocketListen(listen string) bool {
 	return strings.HasPrefix(l, "/") || strings.HasPrefix(l, "@")
 }
 
+// wireguardEndpointKeys 是 sing-box wireguard endpoint 合法字段（含
+// DialerOptions）。存量 endpoint_configs 里出现过把 masque/表单字段
+// （headers/path/tls_*/server_port/version…）整体混进 wireguard 端点的情况，
+// sing-box strict decode 会逐个 unknown field FATAL——按白名单兜底清洗。
+var wireguardEndpointKeys = map[string]bool{
+	"type": true, "tag": true, "system": true, "name": true, "mtu": true,
+	"address": true, "private_key": true, "listen_port": true, "peers": true,
+	"udp_timeout": true, "udp_mapping": true, "udp_filtering": true,
+	"udp_nat_max": true, "workers": true, "on_demand": true,
+	// DialerOptions / AbstractDialerOptions
+	"detour": true, "bind_interface": true, "inet4_bind_address": true,
+	"inet6_bind_address": true, "bind_address_no_port": true, "protect_path": true,
+	"routing_mark": true, "reuse_addr": true, "netns": true, "connect_timeout": true,
+	"tcp_fast_open": true, "tcp_multi_path": true, "disable_tcp_keep_alive": true,
+	"tcp_keep_alive": true, "tcp_keep_alive_interval": true, "udp_fragment": true,
+	"domain_resolver": true, "network_strategy": true, "network_type": true,
+	"fallback_network_type": true, "fallback_delay": true, "domain_strategy": true,
+}
+
 // cleanSingboxEndpoints 渲染前清洗 sing-box endpoints：
 //  1. 剔除 `_` 前缀内部字段（wireguard 顶层公钥就是 `_public_key` 存库的，
 //     sing-box strict decode 遇到会 FATAL）；
 //  2. 兜底存量数据里历史上直接写成顶层 public_key 的记录；
-//  3. `disable_path_mtu_discovery` 只属于 QUIC/HTTP3 端点（masque）——早期
-//     面板版本给 wireguard 端点也写过，存量数据下发后核心报
-//     `unknown field "disable_path_mtu_discovery"` 直接 FATAL，这里按类型剔除；
-//  4. 网卡名合法化（`system` / `system_interface` 开启时必须 ≤15 字节且只含
+//  3. wireguard 端点按白名单清洗：早期面板版本把 masque 字段整体写进过
+//     wireguard 端点，核心报 unknown field 直接 FATAL；
+//  4. `disable_path_mtu_discovery` 只属于 QUIC/HTTP3 端点（masque），
+//     其余类型一律剔除；
+//  5. 网卡名合法化（`system` / `system_interface` 开启时必须 ≤15 字节且只含
 //     字母数字 ._-，历史默认值 `WireGuard-<6位>` 正好 16 字符会启动失败）。
 func cleanSingboxEndpoints(fullConfig map[string]interface{}) {
 	eps, ok := fullConfig["endpoints"].([]interface{})
@@ -844,10 +864,18 @@ func cleanSingboxEndpoints(fullConfig map[string]interface{}) {
 				delete(m, k)
 			}
 		}
-		if m["type"] == "wireguard" {
+		typeName, _ := m["type"].(string)
+		if strings.EqualFold(strings.TrimSpace(typeName), "wireguard") {
 			delete(m, "public_key")
+			for k := range m {
+				if !wireguardEndpointKeys[k] {
+					delete(m, k)
+				}
+			}
 		}
-		if t, _ := m["type"].(string); !strings.EqualFold(strings.TrimSpace(t), "masque") {
+		if !strings.EqualFold(strings.TrimSpace(typeName), "masque") &&
+			!strings.EqualFold(strings.TrimSpace(typeName), "masque-client") &&
+			!strings.EqualFold(strings.TrimSpace(typeName), "masque-server") {
 			delete(m, "disable_path_mtu_discovery")
 		}
 		tag, _ := m["tag"].(string)

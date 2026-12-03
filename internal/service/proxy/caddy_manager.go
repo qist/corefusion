@@ -176,6 +176,11 @@ func (m *CaddyManager) withDerivedSNISites(ctx context.Context, serverID int64, 
 	if m.inboundRepo == nil {
 		return sites
 	}
+	// SNI 总开关关闭时不派生任何规则（派生规则只在 443 SNI 分流里才有意义）。
+	sniSettings, err := m.GetSNISettingsForServer(ctx, serverID)
+	if err != nil || sniSettings == nil || !sniSettings.Enabled {
+		return sites
+	}
 	cfgs, err := m.inboundRepo.ListByServerID(ctx, serverID)
 	if err != nil {
 		log.Printf("[CaddyManager] list inbounds for SNI derivation failed: %v", err)
@@ -248,6 +253,11 @@ func (m *CaddyManager) GenerateConfigForSites(ctx context.Context, serverID, sou
 
 	for _, site := range sites {
 		if site.Template == "sni" {
+			// SNI 总开关关闭时，库里的 sni 规则（含显式规则）一律不生成；
+			// 关闭状态下只保留 L4 等非 SNI 规则。
+			if sniSettings == nil || !sniSettings.Enabled {
+				continue
+			}
 			// Caddy 的 layer4 站点地址只接受 `:端口`。迁移/复用 nginx 规则时 Path 里
 			// 可能带 IP（如 203.0.113.10:443 / [::]:443）——直接拼会生成
 			// `:203.0.113.10:443` 这种非法地址，且同一端口的等价写法会被拆成多个

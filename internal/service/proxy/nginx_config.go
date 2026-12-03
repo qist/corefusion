@@ -228,6 +228,14 @@ func (m *NginxManager) withDerivedSNISites(ctx context.Context, serverID, source
 	if m.inboundRepo == nil {
 		return sites
 	}
+	// SNI 总开关关闭时不派生任何规则。
+	sniOn := false
+	if s, serr := m.GetNginxSettingsForServer(ctx, sourceServerID); serr == nil && s != nil {
+		sniOn = s.StreamSNIEnabled
+	}
+	if !sniOn {
+		return sites
+	}
 	cfgs, err := m.inboundRepo.ListByServerID(ctx, sourceServerID)
 	if err != nil {
 		log.Printf("[NginxManager] list inbounds for SNI derivation failed: %v", err)

@@ -714,16 +714,11 @@ func (h *ProxyHandler) UpdateConfig(c *gin.Context) {
 // GetSNISettings handles GET /api/v1/node-servers/:id/proxy/sni-settings.
 // 必须按 :id 返回该节点自己的设置，不能读面板本机的全局键。
 func (h *ProxyHandler) GetSNISettings(c *gin.Context) {
-	serverID, _ := h.applyServerID(c)
 	if h.caddyMgr == nil {
-		settings, err := h.proxyMgr.GetSNISettings(c.Request.Context())
-		if err != nil {
-			response.InternalError(c, "FETCH_FAILED", err.Error())
-			return
-		}
-		response.OK(c, settings)
+		response.InternalError(c, "NOT_CONFIGURED", "caddy manager not configured")
 		return
 	}
+	serverID, _ := h.applyServerID(c)
 	settings, err := h.caddyMgr.GetSNISettings(c.Request.Context(), serverID)
 	if err != nil {
 		response.InternalError(c, "FETCH_FAILED", err.Error())
@@ -734,6 +729,10 @@ func (h *ProxyHandler) GetSNISettings(c *gin.Context) {
 
 // SaveSNISettings handles POST /api/v1/node-servers/:id/proxy/sni-settings.
 func (h *ProxyHandler) SaveSNISettings(c *gin.Context) {
+	if h.caddyMgr == nil {
+		response.InternalError(c, "NOT_CONFIGURED", "caddy manager not configured")
+		return
+	}
 	serverID, _ := h.applyServerID(c)
 	var req struct {
 		Enabled    bool   `json:"enabled"`
@@ -749,12 +748,7 @@ func (h *ProxyHandler) SaveSNISettings(c *gin.Context) {
 		ListenPort: req.ListenPort,
 		LocalPort:  req.LocalPort,
 	}
-	var err error
-	if h.caddyMgr == nil {
-		err = h.proxyMgr.SaveSNISettings(c.Request.Context(), settings)
-	} else {
-		err = h.caddyMgr.SaveSNISettings(c.Request.Context(), serverID, settings)
-	}
+	err := h.caddyMgr.SaveSNISettings(c.Request.Context(), serverID, settings)
 	if err != nil {
 		response.InternalError(c, "SAVE_FAILED", err.Error())
 		return

@@ -2887,52 +2887,6 @@ type SNISettings struct {
 	ProxyProtocolRules []string `json:"proxy_protocol_rules"`
 }
 
-// GetSNISettings reads SNI settings from database.
-func (m *Manager) GetSNISettings(ctx context.Context) (*SNISettings, error) {
-	settings := &SNISettings{
-		Enabled:    false,
-		ListenPort: "443",
-		LocalPort:  "8443",
-	}
-	if m.settingStore == nil {
-		return settings, nil
-	}
-	if v, err := m.settingStore.GetByKey(ctx, "proxy.sni_enabled"); err == nil && v == "true" {
-		settings.Enabled = true
-	}
-	if v, err := m.settingStore.GetByKey(ctx, "proxy.sni_listen_port"); err == nil && v != "" {
-		settings.ListenPort = v
-	}
-	if v, err := m.settingStore.GetByKey(ctx, "proxy.sni_local_port"); err == nil && v != "" {
-		settings.LocalPort = v
-	}
-	return settings, nil
-}
-
-// SaveSNISettings saves SNI settings to database.
-func (m *Manager) SaveSNISettings(ctx context.Context, settings *SNISettings) error {
-	if m.settingStore == nil {
-		return nil
-	}
-	enabled := "false"
-	if settings.Enabled {
-		enabled = "true"
-	}
-	if err := m.settingStore.Set(ctx, "proxy.sni_enabled", enabled); err != nil {
-		return err
-	}
-	if settings.ListenPort == "" {
-		settings.ListenPort = "443"
-	}
-	if settings.LocalPort == "" {
-		settings.LocalPort = "8443"
-	}
-	if err := m.settingStore.Set(ctx, "proxy.sni_listen_port", settings.ListenPort); err != nil {
-		return err
-	}
-	return m.settingStore.Set(ctx, "proxy.sni_local_port", settings.LocalPort)
-}
-
 // BatchUpdatePorts updates HTTPS site listen ports and domain suffixes.
 // Caddy: adds/removes :port suffix on domain (e.g. example.com -> example.com:8443).
 // Nginx: only changes listen_port, domain stays unchanged.

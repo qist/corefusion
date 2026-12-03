@@ -364,6 +364,12 @@ func (m *CaddyManager) GenerateConfigForSites(ctx context.Context, serverID, sou
 				localPort = "8443"
 			}
 			sb.WriteString(fmt.Sprintf("\t\t:%s {\n", port))
+			// fallback 目标不写死：优先本节点设置里的默认后端，没有才用本节点
+			// 的本地 HTTPS 端口（sni_local_port）。绝不读面板/其它节点的值。
+			localFallbackTarget := strings.TrimSpace(sniSettings.DefaultTarget)
+			if localFallbackTarget == "" {
+				localFallbackTarget = fmt.Sprintf("127.0.0.1:%s", localPort)
+			}
 			var ruleFallback []string
 			fallbackPP := "off"
 			for _, site := range sniSites {
@@ -372,12 +378,14 @@ func (m *CaddyManager) GenerateConfigForSites(ctx context.Context, serverID, sou
 				if raw == "" {
 					raw = site.Upstream
 				}
-				if raw == "" {
-					raw = "127.0.0.1:443"
-				}
 				targets := splitCaddyTargets(raw)
 				if len(targets) == 0 {
-					targets = []string{"127.0.0.1:443"}
+					if domain == "fallback" || domain == "" {
+						// 兜底规则未填目标：交由本节点默认后端处理，这里不写死。
+						fallbackPP = caddySiteProxyProtocolVersion(site)
+						continue
+					}
+					targets = []string{localFallbackTarget}
 				}
 				if domain == "fallback" || domain == "" {
 					ruleFallback = targets

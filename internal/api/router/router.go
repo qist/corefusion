@@ -4578,37 +4578,42 @@ func (p *proxySettingsProvider) GetNginxSettingsForServer(ctx context.Context, s
 
 // GetCaddySNISettingsForServer returns caddy SNI settings for a specific server as JSON string.
 func (p *proxySettingsProvider) GetCaddySNISettingsForServer(ctx context.Context, serverID int64) (string, error) {
-	// Build per-node keys
-	enabledKey := fmt.Sprintf("proxy.sni_enabled.%d", serverID)
-	listenPortKey := fmt.Sprintf("proxy.sni_listen_port.%d", serverID)
-	localPortKey := fmt.Sprintf("proxy.sni_local_port.%d", serverID)
-	rulesKey := fmt.Sprintf("proxy.proxy_protocol_rules.%d", serverID)
-
-	// 每个节点只读自己的键；缺失用默认值，绝不继承面板/其它节点。
-	enabled, _ := p.settingStore.GetByKey(ctx, enabledKey)
-	if enabled == "" {
-		enabled = "false"
+	// 每个节点只读自己的键：本机（<=1）用裸键，远程用 <key>.<id>。
+	keyOf := func(base string) string {
+		if serverID <= 1 {
+			return base
+		}
+		return fmt.Sprintf("%s.%d", base, serverID)
 	}
 
-	listenPort, _ := p.settingStore.GetByKey(ctx, listenPortKey)
+	// 缺失用默认值，绝不继承面板/其它节点。
+	enabled, _ := p.settingStore.GetByKey(ctx, keyOf("proxy.sni_enabled"))
+	listenPort, _ := p.settingStore.GetByKey(ctx, keyOf("proxy.sni_listen_port"))
+	localPort, _ := p.settingStore.GetByKey(ctx, keyOf("proxy.sni_local_port"))
+	defaultTarget, _ := p.settingStore.GetByKey(ctx, keyOf("proxy.sni_default_target"))
+	rules, _ := p.settingStore.GetByKey(ctx, keyOf("proxy.proxy_protocol_rules"))
 	if listenPort == "" {
 		listenPort = "443"
 	}
-
-	localPort, _ := p.settingStore.GetByKey(ctx, localPortKey)
 	if localPort == "" {
 		localPort = "8443"
 	}
-
-	rules, _ := p.settingStore.GetByKey(ctx, rulesKey)
 	if rules == "" {
 		rules = `["127.0.0.0/8", "::1/128"]`
 	}
 
-	// Build JSON response
-	result := fmt.Sprintf(`{"enabled":%s,"listen_port":"%s","local_port":"%s","proxy_protocol_rules":%s}`,
-		enabled, listenPort, localPort, rules)
-	return result, nil
+	out := map[string]interface{}{
+		"enabled":              enabled == "true",
+		"listen_port":          listenPort,
+		"local_port":           localPort,
+		"default_target":       defaultTarget,
+		"proxy_protocol_rules": json.RawMessage(rules),
+	}
+	b, err := json.Marshal(out)
+	if err != nil {
+		return "", err
+	}
+	return string(b), nil
 }
 
 // portalEnabledSettingKey 是客户门户总开关（panel.portal_enabled）。

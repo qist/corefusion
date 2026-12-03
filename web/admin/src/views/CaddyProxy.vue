@@ -1351,7 +1351,8 @@ async function ensureSniFallback(existing, port) {
   }
   await client.post(`${caddyApi.value}/sites`, {
     domain: 'fallback', upstream: '', template: 'sni',
-    sni_target: defTarget || `127.0.0.1:${port}`,
+    // 不写死默认目标：留空时由生成器按本节点默认后端 / 本地 HTTPS 端口解析。
+    sni_target: defTarget,
     local_port: port,
     proxy_protocol: true, proxy_protocol_version: 'v2', is_panel: false, priority: 999,
     path: sniSettings.value.listen_port

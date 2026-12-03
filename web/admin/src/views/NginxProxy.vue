@@ -1646,14 +1646,16 @@ function parseInboundConfig(item) {
 async function fetchInbounds() {
   // ⚠ 以前只取 xray ✗ → sing-box 的入站根本不在下拉里 ✓（"xray 能一键导入、sing-box 不行" ✓）。
   // 现在两种内核都取 ✓ 并合并 ✓（各自的 config 结构由 parseInboundConfig 归一化 ✓）。
+  const sid = props.serverId
   try {
     const [xr, sb] = await Promise.all([
       client.get(`${apiBase.value}/inbound-configs`, { params: { core_type: 'xray' } }).catch(() => []),
       client.get(`${apiBase.value}/inbound-configs`, { params: { core_type: 'singbox' } }).catch(() => []),
     ])
+    if (sid !== props.serverId) return
     const mark = (arr, core) => (arr || []).map(it => ({ ...parseInboundConfig(it), _core: it.core_type || core }))
     inbounds.value = [...mark(xr, 'xray'), ...mark(sb, 'singbox')]
-  } catch { inbounds.value = [] }
+  } catch { if (sid === props.serverId) inbounds.value = [] }
 }
 function onInboundSelect(id) {
   if (!id) return
@@ -1820,10 +1822,13 @@ function wafRuleDesc(name) {
 }
 
 async function fetchWAFConfig() {
+  const sid = props.serverId
   try {
     const data = await client.get(`${apiBase.value}/waf/config`, { params: { proxy_type: 'nginx' } })
+    if (sid !== props.serverId) return
     wafConfigContent.value = data.content || ''
-  } catch { wafConfigContent.value = '' }
+  } catch { if (sid === props.serverId) wafConfigContent.value = '' }
+  if (sid !== props.serverId) return
   parseWAFConfigForm()
 }
 async function saveWAFConfig() {
@@ -1992,10 +1997,12 @@ async function saveWAFConfigForm() {
   await saveWAFConfig()
 }
 async function fetchWAFRules() {
+  const sid = props.serverId
   try {
     const data = await client.get(`${apiBase.value}/waf/rules`)
+    if (sid !== props.serverId) return
     wafRules.value = Array.isArray(data) ? data : (data.items || [])
-  } catch { wafRules.value = [] }
+  } catch { if (sid === props.serverId) wafRules.value = [] }
 }
 async function openWAFRule(row) {
   wafRuleName.value = row.name
@@ -2359,6 +2366,7 @@ watch(() => props.serverId, () => {
   inbounds.value = []
   certificates.value = []
   settings.value = {}
+  nginxLogMode.value = 'file'
   wafConfigContent.value = ''
   wafRules.value = []
   fetchProxyInfo()
@@ -2387,8 +2395,12 @@ function formatTime(ts) {
 }
 
 async function fetchSites() {
+const sid = props.serverId
 try {
-allSites.value = await client.get(`${nginxApi.value}/sites`) || []
+const sites = await client.get(`${nginxApi.value}/sites`) || []
+// 切节点后旧响应直接丢弃，避免把上一个节点的站点列表渲染到当前节点
+if (sid !== props.serverId) return
+allSites.value = sites
 // WAF 两套独立机制：
 //   ① location 级（本站点）—— 直接读站点自身的 waf_enabled（关 → 生成 set $waf_enable off）
 //   ② 站点模式（域名级 domain.json）—— 读 waf/domain-status（global/site/off）
@@ -2405,7 +2417,7 @@ if (wafMasterEnabled.value) {
     }
   }
 }
-} catch (e) { allSites.value = [] }
+} catch (e) { if (sid === props.serverId) allSites.value = [] }
 }
 
 // 门户/面板/订阅为系统托管的转发站点：站点模式下拉里不下发「全局」选项
@@ -2472,10 +2484,12 @@ async function fetchCertificates() {
 }
 
 async function fetchWAFStatus() {
+  const sid = props.serverId
   try {
     const data = await client.get(`${apiBase.value}/waf/status`)
+    if (sid !== props.serverId) return
     wafMasterEnabled.value = data.enabled || false
-  } catch { wafMasterEnabled.value = false }
+  } catch { if (sid === props.serverId) wafMasterEnabled.value = false }
 }
 async function saveWafMasterSwitch(val) {
   wafStatusSaving.value = true
@@ -2493,13 +2507,17 @@ async function saveWafMasterSwitch(val) {
   }
 }
 async function fetchSettings() {
+  const sid = props.serverId
   try {
     const data = await client.get(`${nginxApi.value}/settings`)
+    // 丢弃切节点后返回的旧响应，避免把上一个节点的监听/SNI 等设置渲染到当前节点
+    if (sid !== props.serverId) return
     if (data) settings.value = data
   } catch (e) { ElMessage.error(t('common.failed')) }
   // Load log output mode (per-node)
   try {
-    const cfg = await client.get('/log-manage/log-output', { params: { server_id: props.serverId } })
+    const cfg = await client.get('/log-manage/log-output', { params: { server_id: sid } })
+    if (sid !== props.serverId) return
     if (cfg?.nginx?.mode) nginxLogMode.value = cfg.nginx.mode === 'off' ? 'off' : 'file'
   } catch (e) { ElMessage.error(t('common.failed')) }
 }

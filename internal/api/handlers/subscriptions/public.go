@@ -3331,14 +3331,13 @@ func (h *PublicHandler) sharePort(ctx context.Context, cfg entity.InboundConfig,
 		return cfg.Port
 	}
 	if h.systemSettingRepo != nil {
-		for _, key := range []string{
-			fmt.Sprintf("proxy.sni_listen_port.%d", cfg.ServerID),
-			"proxy.sni_listen_port",
-		} {
-			v, err := h.systemSettingRepo.GetByKey(ctx, key)
-			if err != nil {
-				continue
-			}
+		key := "proxy.sni_listen_port"
+		if cfg.ServerID > 1 {
+			key = fmt.Sprintf("proxy.sni_listen_port.%d", cfg.ServerID)
+		}
+		// 只读入站所在节点自己的 SNI 端口；缺失用 443，绝不回落到面板设置
+		// （不同节点可能监听不同端口，回落到面板会给客户端发错端口）。
+		if v, err := h.systemSettingRepo.GetByKey(ctx, key); err == nil {
 			if p, err := strconv.Atoi(strings.TrimSpace(v)); err == nil && p > 0 {
 				return p
 			}

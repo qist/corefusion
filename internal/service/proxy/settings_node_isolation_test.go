@@ -3,6 +3,7 @@ package proxy
 import (
 	"context"
 	"errors"
+	"strings"
 	"testing"
 )
 
@@ -102,5 +103,29 @@ func TestCaddySNISettingsPerNodeIsolation(t *testing.T) {
 	}
 	if s5.Enabled || s5.ListenPort != "443" || s5.LocalPort != "8443" || s5.DefaultTarget != "" {
 		t.Errorf("节点 5 无配置时回落到面板设置：%+v", s5)
+	}
+}
+
+// TestNginxLogModePerNodeIsolation 锁定：远程节点没有自己的日志模式时，
+// 生成配置不能沿用面板的 off（否则该节点错误日志被丢进 /dev/null）。
+func TestNginxLogModePerNodeIsolation(t *testing.T) {
+	m := newNginxTestManager(t, nil, `{}`)
+	m.settingStore = missingErrStore{m: map[string]string{
+		"proxy.log_output_config": `{"nginx":{"mode":"off"}}`,
+		"panel.listen_port":       "8080",
+	}}
+	cfg := generateFor(t, m)
+	if strings.Contains(cfg, "error_log /dev/null;") {
+		t.Errorf("节点 2 无日志配置，却沿用了面板的 off：\n%s", cfg)
+	}
+}
+
+// TestCaddyLogModePerNodeIsolation 锁定：caddy 日志模式同样不得跨节点回落。
+func TestCaddyLogModePerNodeIsolation(t *testing.T) {
+	m := &CaddyManager{settingStore: missingErrStore{m: map[string]string{
+		"proxy.log_output_config": `{"caddy":{"mode":"off"}}`,
+	}}}
+	if got := m.getCaddyLogModeForServer(context.Background(), 2); got != "file" {
+		t.Errorf("节点 2 无日志配置时 caddy 模式 = %q, 期望默认 file（不能是面板的 off）", got)
 	}
 }

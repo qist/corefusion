@@ -1286,7 +1286,7 @@ func SanitizeLogName(domain string) string {
 }
 
 // getCaddyLogModeForServer reads the caddy log output mode for a specific server.
-// Uses per-node key for remote nodes, global key for local node.
+// 只读该节点自己的键；缺失用默认 file，绝不回落到面板/其它节点。
 func (m *CaddyManager) getCaddyLogModeForServer(ctx context.Context, serverID int64) string {
 	caddyLogMode := "file"
 	if m.settingStore == nil {
@@ -1295,11 +1295,7 @@ func (m *CaddyManager) getCaddyLogModeForServer(ctx context.Context, serverID in
 	key := perNodeSNISettingsKey("proxy.log_output_config", serverID)
 	v, err := m.settingStore.GetByKey(ctx, key)
 	if err != nil || v == "" {
-		// Fall back to global key
-		v, err = m.settingStore.GetByKey(ctx, "proxy.log_output_config")
-		if err != nil || v == "" {
-			return caddyLogMode
-		}
+		return caddyLogMode
 	}
 	var cfg struct {
 		Caddy struct {

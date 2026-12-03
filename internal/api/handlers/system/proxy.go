@@ -54,6 +54,15 @@ func parseServerID(c *gin.Context) int64 {
 	return id
 }
 
+// perNodeProxySettingKey 返回节点自己的设置键：本机（<=1）用裸键，远程用 <key>.<id>。
+// 用于尚未迁到各 Manager 的零散代理设置，避免远程节点读写面板的全局键。
+func perNodeProxySettingKey(base string, serverID int64) string {
+	if serverID <= 1 {
+		return base
+	}
+	return base + "." + strconv.FormatInt(serverID, 10)
+}
+
 // localServerID is the server ID of the local node.
 const localServerID = int64(1)
 
@@ -753,15 +762,17 @@ func (h *ProxyHandler) SaveSNISettings(c *gin.Context) {
 	response.OK(c, settings)
 }
 
-// GetLogSettings handles GET /api/v1/proxy/log-settings.
+// GetLogSettings handles GET /api/v1/node-servers/:id/proxy/log-settings.
+// 按节点读自己的日志设置；缺失用默认 file，不继承面板。
 func (h *ProxyHandler) GetLogSettings(c *gin.Context) {
+	serverID, _ := h.applyServerID(c)
 	// 标准输出模式已下线，默认文件模式。
 	output := "file"
 	path := ""
-	if v, err := h.proxyMgr.GetSetting(c.Request.Context(), "proxy.log_output"); err == nil && v != "" {
+	if v, err := h.proxyMgr.GetSetting(c.Request.Context(), perNodeProxySettingKey("proxy.log_output", serverID)); err == nil && v != "" {
 		output = v
 	}
-	if v, err := h.proxyMgr.GetSetting(c.Request.Context(), "proxy.log_path"); err == nil && v != "" {
+	if v, err := h.proxyMgr.GetSetting(c.Request.Context(), perNodeProxySettingKey("proxy.log_path", serverID)); err == nil && v != "" {
 		path = v
 	}
 	response.OK(c, gin.H{"output": output, "path": path})
@@ -793,8 +804,9 @@ func (h *ProxyHandler) SaveNginxSettings(c *gin.Context) {
 	response.OK(c, settings)
 }
 
-// SaveLogSettings handles POST /api/v1/proxy/log-settings.
+// SaveLogSettings handles POST /api/v1/node-servers/:id/proxy/log-settings.
 func (h *ProxyHandler) SaveLogSettings(c *gin.Context) {
+	serverID, _ := h.applyServerID(c)
 	var req struct {
 		Output string `json:"output"`
 		Path   string `json:"path"`
@@ -803,8 +815,8 @@ func (h *ProxyHandler) SaveLogSettings(c *gin.Context) {
 		response.BadRequest(c, "INVALID_REQUEST", err.Error())
 		return
 	}
-	h.proxyMgr.SetSetting(c.Request.Context(), "proxy.log_output", req.Output)
-	h.proxyMgr.SetSetting(c.Request.Context(), "proxy.log_path", req.Path)
+	h.proxyMgr.SetSetting(c.Request.Context(), perNodeProxySettingKey("proxy.log_output", serverID), req.Output)
+	h.proxyMgr.SetSetting(c.Request.Context(), perNodeProxySettingKey("proxy.log_path", serverID), req.Path)
 	response.OK(c, gin.H{"output": req.Output, "path": req.Path})
 }
 
@@ -865,14 +877,16 @@ func (h *ProxyHandler) ToggleSNI(c *gin.Context) {
 	response.OK(c, gin.H{"updated": count})
 }
 
-// GetL4Settings handles GET /api/v1/proxy/l4-settings.
+// GetL4Settings handles GET /api/v1/node-servers/:id/proxy/l4-settings.
 func (h *ProxyHandler) GetL4Settings(c *gin.Context) {
-	enabled := h.proxyMgr.GetL4Enabled(c.Request.Context())
+	serverID, _ := h.applyServerID(c)
+	enabled := h.proxyMgr.GetL4Enabled(c.Request.Context(), serverID)
 	response.OK(c, gin.H{"enabled": enabled})
 }
 
-// SaveL4Settings handles POST /api/v1/proxy/l4-settings.
+// SaveL4Settings handles POST /api/v1/node-servers/:id/proxy/l4-settings.
 func (h *ProxyHandler) SaveL4Settings(c *gin.Context) {
+	serverID, _ := h.applyServerID(c)
 	var req struct {
 		Enabled bool `json:"enabled"`
 	}
@@ -880,7 +894,7 @@ func (h *ProxyHandler) SaveL4Settings(c *gin.Context) {
 		response.BadRequest(c, "INVALID_REQUEST", err.Error())
 		return
 	}
-	if err := h.proxyMgr.SetL4Enabled(c.Request.Context(), req.Enabled); err != nil {
+	if err := h.proxyMgr.SetL4Enabled(c.Request.Context(), serverID, req.Enabled); err != nil {
 		response.InternalError(c, "SAVE_FAILED", err.Error())
 		return
 	}

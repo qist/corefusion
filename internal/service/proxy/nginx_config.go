@@ -361,17 +361,12 @@ func (m *NginxManager) GenerateConfigForSites(ctx context.Context, serverID, sou
 	// （dmesg 固定崩溃地址，2026-10-13 真机复现 ✓）→ 一改配置就崩、healthcheck 反复重启 ✗。
 	// 该开关前端从未暴露 ✓（用户改不了 ✓），所以不再读设置里的旧值，直接写死 ✓。
 	sb.WriteString("master_process on;\n")
-	// Error log - check log output mode (per-node first, then global)
+	// Error log - check log output mode (只看本节点，缺失用默认 file)
 	logOutputMode := "file"
 	if m.settingStore != nil {
-		// Try per-node key first
 		logOutputKey := perNodeNginxSettingsKey(serverID)
 		logOutputKey = strings.Replace(logOutputKey, "proxy.nginx_settings", "proxy.log_output_config", 1)
 		v, err := m.settingStore.GetByKey(ctx, logOutputKey)
-		if err != nil || v == "" {
-			// Fallback to global key
-			v, err = m.settingStore.GetByKey(ctx, "proxy.log_output_config")
-		}
 		if err == nil && v != "" {
 			var cfg struct {
 				Nginx struct {

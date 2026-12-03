@@ -695,17 +695,13 @@ func (b *DataSyncBuilder) BuildSyncDataRequest(ctx context.Context, serverID int
 		}
 
 		// Proxy manually_stopped config (for auto-start on agent startup)
-		// Mirror nodes use their own manually_stopped state (not the primary's).
+		// 只认该节点自己的键；远程节点绝不能继承面板的“手动停止”状态。
 		nginxManuallyStoppedKey := perNodeSettingsKey("proxy.nginx.manually_stopped", serverID)
 		if v, err := rdp.systemSettingRepo.GetByKey(ctx, nginxManuallyStoppedKey); err == nil && v == "true" {
-			req.NginxManuallyStopped = true
-		} else if v, err := rdp.systemSettingRepo.GetByKey(ctx, "proxy.nginx.manually_stopped"); err == nil && v == "true" {
 			req.NginxManuallyStopped = true
 		}
 		caddyManuallyStoppedKey := perNodeSettingsKey("proxy.caddy.manually_stopped", serverID)
 		if v, err := rdp.systemSettingRepo.GetByKey(ctx, caddyManuallyStoppedKey); err == nil && v == "true" {
-			req.CaddyManuallyStopped = true
-		} else if v, err := rdp.systemSettingRepo.GetByKey(ctx, "proxy.caddy.manually_stopped"); err == nil && v == "true" {
 			req.CaddyManuallyStopped = true
 		}
 
@@ -1019,8 +1015,8 @@ func (b *DataSyncBuilder) resolveLogMode(ctx context.Context, serverID int64, co
 
 // readProxyGuardianSettings reads proxy guardian settings (auto_start, auto_restart,
 // max_restarts) from the Panel's system_settings DB for a specific server and proxy type.
-// It first tries per-server keys (proxy.server_{id}.{type}.xxx), then falls back to
-// global keys (proxy.{type}.xxx) for backward compatibility.
+// 只读该节点自己的键（proxy.server_{id}.{type}.xxx），缺失用默认值，
+// 绝不回落到面板的 proxy.{type}.xxx。
 // Returns defaults if no settings are found: autoStart=true, autoRestart=false, maxRestarts=5.
 func readProxyGuardianSettings(ctx context.Context, repo *repository.SystemSettingRepository, serverID int64, proxyType string) (autoStart, autoRestart bool, maxRestarts int32) {
 	autoStart = true

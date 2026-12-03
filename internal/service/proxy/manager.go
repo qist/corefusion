@@ -707,7 +707,7 @@ func (m *Manager) GenerateConfig(ctx context.Context, serverID int64, isLocal bo
 		sb.WriteString("\t\tprotocols h1 h2\n")
 		sb.WriteString("\t}\n")
 	}
-	// Log configuration - check log output mode (per-node)
+	// Log configuration - 只看本节点的日志模式，缺失用默认 file
 	caddyLogMode := "file"
 	if m.settingStore != nil {
 		logKey := "proxy.log_output_config"
@@ -715,10 +715,6 @@ func (m *Manager) GenerateConfig(ctx context.Context, serverID int64, isLocal bo
 			logKey = fmt.Sprintf("%s.%d", logKey, serverID)
 		}
 		v, err := m.settingStore.GetByKey(ctx, logKey)
-		if err != nil || v == "" {
-			// Fall back to global key
-			v, err = m.settingStore.GetByKey(ctx, "proxy.log_output_config")
-		}
 		if err == nil && v != "" {
 			var cfg struct {
 				Caddy struct {
@@ -3064,25 +3060,34 @@ func (m *Manager) DeleteByTemplate(ctx context.Context, serverID int64, template
 	return count, nil
 }
 
-// GetL4Enabled reads L4 enabled state from database.
-func (m *Manager) GetL4Enabled(ctx context.Context) bool {
+// GetL4Enabled reads L4 enabled state from database for a specific server.
+// 每个节点只读自己的键，缺失即关闭。
+func (m *Manager) GetL4Enabled(ctx context.Context, serverID int64) bool {
 	if m.settingStore == nil {
 		return false
 	}
-	v, err := m.settingStore.GetByKey(ctx, "proxy.l4_enabled")
+	key := "proxy.l4_enabled"
+	if serverID > 1 {
+		key = fmt.Sprintf("proxy.l4_enabled.%d", serverID)
+	}
+	v, err := m.settingStore.GetByKey(ctx, key)
 	return err == nil && v == "true"
 }
 
-// SetL4Enabled saves L4 enabled state to database.
-func (m *Manager) SetL4Enabled(ctx context.Context, enabled bool) error {
+// SetL4Enabled saves L4 enabled state to database for a specific server.
+func (m *Manager) SetL4Enabled(ctx context.Context, serverID int64, enabled bool) error {
 	if m.settingStore == nil {
 		return nil
+	}
+	key := "proxy.l4_enabled"
+	if serverID > 1 {
+		key = fmt.Sprintf("proxy.l4_enabled.%d", serverID)
 	}
 	v := "false"
 	if enabled {
 		v = "true"
 	}
-	return m.settingStore.Set(ctx, "proxy.l4_enabled", v)
+	return m.settingStore.Set(ctx, key, v)
 }
 
 // isHTTPStatusCode 判断字符串是否为合法 HTTP 状态码（100-599）。

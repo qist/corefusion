@@ -1141,14 +1141,16 @@ function parseInboundConfig(item) {
 async function fetchInbounds() {
   // ⚠ 以前只取 xray ✗ → sing-box 的入站根本不在下拉里 ✓（"xray 能一键导入、sing-box 不行" ✓）。
   // 现在两种内核都取 ✓ 并合并 ✓（各自的 config 结构由 parseInboundConfig 归一化 ✓）。
+  const sid = props.serverId
   try {
     const [xr, sb] = await Promise.all([
       client.get(`${apiBase.value}/inbound-configs`, { params: { core_type: 'xray' } }).catch(() => []),
       client.get(`${apiBase.value}/inbound-configs`, { params: { core_type: 'singbox' } }).catch(() => []),
     ])
+    if (sid !== props.serverId) return
     const mark = (arr, core) => (arr || []).map(it => ({ ...parseInboundConfig(it), _core: it.core_type || core }))
     inbounds.value = [...mark(xr, 'xray'), ...mark(sb, 'singbox')]
-  } catch { inbounds.value = [] }
+  } catch { if (sid === props.serverId) inbounds.value = [] }
 }
 function onInboundSelect(id) {
   if (!id) return
@@ -1423,8 +1425,12 @@ function formatTime(ts) {
 }
 
 async function fetchSites() {
+const sid = props.serverId
 try {
-allSites.value = await client.get(`${caddyApi.value}/sites`) || []
+const sites = await client.get(`${caddyApi.value}/sites`) || []
+// 切节点后旧响应直接丢弃，避免把上一个节点的站点列表渲染到当前节点
+if (sid !== props.serverId) return
+allSites.value = sites
 // WAF 两套独立机制：
 //   ① location 级（本站点）—— 直接读站点自身的 waf_enabled（关 → 注入 caddyguard waf_enable off）
 //   ② 站点模式（域名级 domain.json）—— 读 waf/domain-status（global/site/off）
@@ -1439,10 +1445,11 @@ site._waf_status = res.status || 'global'
 site._waf_status = 'global'
 }
 }
-} catch (e) { allSites.value = [] }
+} catch (e) { if (sid === props.serverId) allSites.value = [] }
 // Load log output mode (per-node)
 try {
-const cfg = await client.get('/log-manage/log-output', { params: { server_id: props.serverId } })
+const cfg = await client.get('/log-manage/log-output', { params: { server_id: sid } })
+if (sid !== props.serverId) return
 if (cfg?.caddy?.mode) caddyLogMode.value = cfg.caddy.mode === 'off' ? 'off' : 'file'
 } catch (e) { ElMessage.error(t('common.failed')) }
 }
@@ -1536,8 +1543,11 @@ async function fetchCertificates() {
 }
 
 async function fetchSNISettings() {
+  const sid = props.serverId
   try {
     const data = await client.get(`${caddyApi.value}/sni-settings`)
+    // 丢弃切节点后返回的旧响应，避免把上一个节点的 SNI 配置写进当前页面
+    if (sid !== props.serverId) return
     if (data) sniSettings.value = data
   } catch (e) { ElMessage.error(t('common.failed')) }
 }
@@ -2046,10 +2056,12 @@ const wafConfigForm = ref({
 })
 
 async function fetchWAFStatus() {
+  const sid = props.serverId
   try {
     const data = await client.get(`${apiBase.value}/waf/status`)
+    if (sid !== props.serverId) return
     wafMasterEnabled.value = data.enabled || false
-  } catch { wafMasterEnabled.value = false }
+  } catch { if (sid === props.serverId) wafMasterEnabled.value = false }
 }
 async function saveWafMasterSwitch(val) {
   wafStatusSaving.value = true
@@ -2067,10 +2079,13 @@ async function saveWafMasterSwitch(val) {
   }
 }
 async function fetchWAFConfig() {
+  const sid = props.serverId
   try {
     const data = await client.get(`${apiBase.value}/waf/config`, { params: { proxy_type: 'caddy' } })
+    if (sid !== props.serverId) return
     wafConfigContent.value = data.content || ''
-  } catch { wafConfigContent.value = '' }
+  } catch { if (sid === props.serverId) wafConfigContent.value = '' }
+  if (sid !== props.serverId) return
   parseWAFConfigForm()
 }
 async function saveWAFConfig() {
@@ -2154,10 +2169,12 @@ async function saveWAFConfigForm() {
 }
 
 async function fetchWAFRules() {
+const sid = props.serverId
 try {
 const data = await client.get(`${apiBase.value}/waf/rules`)
+if (sid !== props.serverId) return
 wafRules.value = Array.isArray(data) ? data : (data.items || [])
-} catch { wafRules.value = [] }
+} catch { if (sid === props.serverId) wafRules.value = [] }
 }
 async function openWAFRule(row) {
 wafRuleName.value = row.name
@@ -2341,6 +2358,10 @@ watch(() => props.serverId, () => {
   inbounds.value = []
   wafConfigContent.value = ''
   wafRules.value = []
+  // SNI 设置/日志模式必须同步清空：以前只清 proxyInfo，切换节点后若新节点
+  // 请求失败或返回较慢，页面会继续显示上一个节点（常是面板本机）的 SNI 开关/端口。
+  sniSettings.value = { enabled: false, listen_port: '443', local_port: '8443', default_target: '', proxy_protocol_rules: ['127.0.0.0/8', '::1'] }
+  caddyLogMode.value = 'file'
   fetchProxyInfo()
   fetchPanelConfig()
   fetchSites()

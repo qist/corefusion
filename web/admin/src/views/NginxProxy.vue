@@ -1427,6 +1427,9 @@ const guardianConfig = ref({ autoRestart: true, maxRestarts: 5 })
 const allSites = ref([])
 const certificates = ref([])
 const settings = ref({})
+// 最近一次从服务端读到的本地 HTTPS 端口：一键迁移时作为源端口，
+// 否则把 8443 改成 7443 后站点仍监听 8443，迁移一个都匹配不到。
+const savedLocalPort = ref('')
 const wafMasterEnabled = ref(false)
 const wafStatusSaving = ref(false)
 const settingsTab = useQueryState('tab', 'worker')
@@ -2514,7 +2517,10 @@ async function fetchSettings() {
     const data = await client.get(`${nginxApi.value}/settings`)
     // 丢弃切节点后返回的旧响应，避免把上一个节点的监听/SNI 等设置渲染到当前节点
     if (sid !== props.serverId) return
-    if (data) settings.value = data
+    if (data) {
+      savedLocalPort.value = String(data.sni_local_port || '').trim()
+      settings.value = data
+    }
   } catch (e) { ElMessage.error(t('common.failed')) }
   // Load log output mode (per-node)
   try {
@@ -2553,6 +2559,7 @@ async function onNginxLogModeChange(mode) {
 
 async function onSNIToggle(enabled) {
   try {
+    const fromPort = savedLocalPort.value
     settings.value.stream_sni_enabled = enabled
     await saveSettings()
     if (enabled) {
@@ -2560,7 +2567,11 @@ async function onSNIToggle(enabled) {
       const localPort = localHttpsPort()
       const existing = await client.get(`${nginxApi.value}/sites`)
       await ensureSniFallback(existing, localPort)
-      const res = await client.post(`${nginxApi.value}/batch-update-ports`, { port: localPort, enable: true })
+      const res = await client.post(`${nginxApi.value}/batch-update-ports`, {
+        port: localPort,
+        from_port: fromPort && fromPort !== localPort ? fromPort : '',
+        enable: true
+      })
       ElMessage.success(t('proxy.sniEnabled', { count: res.updated || 0 }))
     } else {
       settings.value.https_listen = '443'
@@ -2576,11 +2587,18 @@ async function onSNIToggle(enabled) {
 
 async function batchMigrate() {
   const port = localHttpsPort()
+  // 迁移前记住服务端当前的本地 HTTPS 端口：改 8443→7443 时站点还监听 8443，
+  // 后端需要它作为源端口；若不传则只会迁移 443 上的站点。
+  const fromPort = savedLocalPort.value
   try {
     await saveSettings()
     const existing = await client.get(`${nginxApi.value}/sites`)
     await ensureSniFallback(existing, port)
-    const res = await client.post(`${nginxApi.value}/batch-update-ports`, { port, enable: true })
+    const res = await client.post(`${nginxApi.value}/batch-update-ports`, {
+      port,
+      from_port: fromPort && fromPort !== port ? fromPort : '',
+      enable: true
+    })
     await applyConfig()
     ElMessage.success(t('proxy.migrationComplete', { count: res.updated || 0 }))
     fetchSites()

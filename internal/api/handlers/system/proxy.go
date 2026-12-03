@@ -818,14 +818,15 @@ func (h *ProxyHandler) SaveLogSettings(c *gin.Context) {
 func (h *ProxyHandler) BatchUpdatePorts(c *gin.Context) {
 	serverID, _ := h.applyServerID(c)
 	var req struct {
-		Port   string `json:"port" binding:"required"`
-		Enable bool   `json:"enable"`
+		Port     string `json:"port" binding:"required"`
+		FromPort string `json:"from_port"`
+		Enable   bool   `json:"enable"`
 	}
 	if err := c.ShouldBindJSON(&req); err != nil {
 		response.BadRequest(c, "INVALID_REQUEST", err.Error())
 		return
 	}
-	count, err := h.proxyMgr.BatchUpdatePorts(c.Request.Context(), serverID, req.Port, req.Enable)
+	count, err := h.proxyMgr.BatchUpdatePortsFrom(c.Request.Context(), serverID, req.Port, req.FromPort, req.Enable)
 	if err != nil {
 		response.InternalError(c, "UPDATE_FAILED", err.Error())
 		return

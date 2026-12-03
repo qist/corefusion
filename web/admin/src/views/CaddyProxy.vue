@@ -1304,6 +1304,8 @@ const configViewContent = ref('')
 
 // SNI
 const sniSettings = ref({ enabled: false, listen_port: '443', local_port: '8443', default_target: '', proxy_protocol_rules: ['127.0.0.0/8', '::1'] })
+// 最近一次从服务端读到的本地 HTTPS 端口，作为一键迁移的源端口（8443 → 7443 时需要）。
+const savedLocalPort = ref('')
 
 // SNI 默认后端（未知 SNI 的 TLS 流量）：候选为已有规则目标 + TLS/Reality 入站 + 本地端口。
 const sniDefaultPlaceholder = computed(() => `127.0.0.1:${sniSettings.value.local_port || '8443'}`)
@@ -1548,7 +1550,10 @@ async function fetchSNISettings() {
     const data = await client.get(`${caddyApi.value}/sni-settings`)
     // 丢弃切节点后返回的旧响应，避免把上一个节点的 SNI 配置写进当前页面
     if (sid !== props.serverId) return
-    if (data) sniSettings.value = data
+    if (data) {
+      savedLocalPort.value = String(data.local_port || '').trim()
+      sniSettings.value = data
+    }
   } catch (e) { ElMessage.error(t('common.failed')) }
 }
 
@@ -1564,6 +1569,7 @@ async function saveSNISettings() {
 
 async function onSNIToggle(enabled) {
   try {
+    const fromPort = savedLocalPort.value
     sniSettings.value.enabled = enabled
     await client.post(`${caddyApi.value}/sni-settings`, sniSettings.value)
     if (enabled) {
@@ -1573,9 +1579,13 @@ async function onSNIToggle(enabled) {
       const localPort = sniSettings.value.local_port
       const existing = await client.get(`${caddyApi.value}/sites`)
       await ensureSniFallback(existing, localPort)
-      // Batch migrate HTTPS sites
+      // Batch migrate HTTPS sites（带上旧端口，支持 8443 → 7443）
       const port = localPort
-      const res = await client.post(`${caddyApi.value}/batch-update-ports`, { port, enable: true })
+      const res = await client.post(`${caddyApi.value}/batch-update-ports`, {
+        port,
+        from_port: fromPort && fromPort !== port ? fromPort : '',
+        enable: true
+      })
       ElMessage.success(t('proxy.sniEnabled', { count: res.updated || 0 }))
     } else {
       // Disable SNI rules (keep in DB)
@@ -1591,11 +1601,17 @@ async function onSNIToggle(enabled) {
 
 async function batchMigrate() {
   const port = sniSettings.value.local_port
+  // 迁移前记住旧端口（8443 → 7443 时站点还带 :8443）。
+  const fromPort = savedLocalPort.value
   try {
     await client.post(`${caddyApi.value}/sni-settings`, sniSettings.value)
     const existing = await client.get(`${caddyApi.value}/sites`)
     await ensureSniFallback(existing, port)
-    const res = await client.post(`${caddyApi.value}/batch-update-ports`, { port, enable: true })
+    const res = await client.post(`${caddyApi.value}/batch-update-ports`, {
+      port,
+      from_port: fromPort && fromPort !== port ? fromPort : '',
+      enable: true
+    })
     await applyConfig()
     ElMessage.success(t('proxy.migrateDone', { count: res.updated || 0 }))
     fetchSites()

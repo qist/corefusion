@@ -162,6 +162,16 @@ func (m *NginxManager) deleteByTemplate(ctx context.Context, serverID int64, tem
 }
 
 func (m *NginxManager) BatchUpdatePorts(ctx context.Context, serverID int64, port string, enable bool) (int, error) {
+	return m.BatchUpdatePortsFrom(ctx, serverID, port, "", enable)
+}
+
+// BatchUpdatePortsFrom 与 BatchUpdatePorts 相同，但允许指定迁移的源端口 fromPort。
+//
+// 「一键迁移」会把本地 HTTPS 端口从一个本地端口改到另一个（如 8443 → 7443）：
+// 此时站点当前监听的是旧的本地端口，而不再是公网 443。只认 443 会导致一个站点都
+// 迁不动（真机复现）。fromPort 为空时表示源端口未知，迁移所有有证书的非 SNI/L4/
+// Reality 站点；指定时只迁 443 或 fromPort 的站点，避免误伤自定义端口。
+func (m *NginxManager) BatchUpdatePortsFrom(ctx context.Context, serverID int64, port, fromPort string, enable bool) (int, error) {
 	sites, err := m.siteRepo.List(ctx, serverID)
 	if err != nil {
 		return 0, err
@@ -177,9 +187,9 @@ func (m *NginxManager) BatchUpdatePorts(ctx context.Context, serverID int64, por
 			continue
 		}
 		if enable {
-			// **只迁移当前监听公网 443 的站点** ✓：
-			// 原来只看"有证书" ✗ → Reality（有证书却监听 9443 ✓）也被改成 8443 ✗；自定义端口（2053 等）同样不该动 ✓
-			if site.ListenPort != publicHTTPSPort {
+			// 迁移 443 上的站点，或从 fromPort（旧本地 HTTPS 端口）迁到新端口；
+			// fromPort 为空时迁所有有证书的非特殊站点。
+			if fromPort != "" && site.ListenPort != publicHTTPSPort && site.ListenPort != fromPort {
 				continue
 			}
 			site.ListenPort = port

@@ -2900,9 +2900,15 @@ const publicHTTPSPort = "443"
 
 // BatchUpdatePorts updates HTTPS site listen ports and proxy_protocol.
 //
-// 迁移（enable=true）**只针对当前监听公网 443 的站点** ✓；l4/sni/reality 与自定义端口的站点一律不动 ✓。
-// 回滚（enable=false）只还原"当前正监听迁移端口"的那批 ✓。
+// 迁移（enable=true）针对当前监听公网 443、或 fromPort（旧本地 HTTPS 端口）的站点；
+// l4/sni/reality 与其它自定义端口的站点不动。
+// 回滚（enable=false）只还原"当前正监听迁移端口"的那批。
 func (m *Manager) BatchUpdatePorts(ctx context.Context, serverID int64, port string, enable bool) (int, error) {
+	return m.BatchUpdatePortsFrom(ctx, serverID, port, "", enable)
+}
+
+// BatchUpdatePortsFrom 支持显式指定源端口 fromPort（见 NginxManager 同名方法说明）。
+func (m *Manager) BatchUpdatePortsFrom(ctx context.Context, serverID int64, port, fromPort string, enable bool) (int, error) {
 	sites, err := m.siteRepo.List(ctx, serverID)
 	if err != nil {
 		return 0, err
@@ -2923,9 +2929,9 @@ func (m *Manager) BatchUpdatePorts(ctx context.Context, serverID int64, port str
 		if site.ProxyType == "nginx" {
 			// Nginx: change listen_port and proxy_protocol
 			if enable {
-				// **只迁移当前监听公网 443 的站点** ✓：原来只判断"有证书" ✗ →
-				// Reality（有证书却监听 9443 ✓）、自定义端口（2053 等 ✓）都会被误改 ✗。
-				if site.ListenPort != publicHTTPSPort {
+				// 迁 443 或 fromPort（旧的本地 HTTPS 端口，如 8443 → 7443）；
+				// fromPort 为空时迁所有有证书的非特殊站点。
+				if fromPort != "" && site.ListenPort != publicHTTPSPort && site.ListenPort != fromPort {
 					continue
 				}
 				site.ListenPort = port
@@ -2942,8 +2948,17 @@ func (m *Manager) BatchUpdatePorts(ctx context.Context, serverID int64, port str
 			// Caddy: add/remove :port suffix on domain
 			domain := site.Domain
 			if enable {
-				// 带 `:端口` 的说明不是 443 ✓（Reality 的 `:9443` 等 ✓）→ 跳过 ✓
-				if strings.Contains(domain, ":") {
+				if fromPort != "" {
+					switch {
+					case !strings.Contains(domain, ":"):
+						// 公网 443，直接迁移
+					case strings.HasSuffix(domain, ":"+fromPort):
+						domain = strings.TrimSuffix(domain, ":"+fromPort)
+					default:
+						// 自定义端口 / Reality 的 `:9443` 等 → 跳过
+						continue
+					}
+				} else if strings.Contains(domain, ":") {
 					continue
 				}
 				site.Domain = domain + ":" + port

@@ -1136,6 +1136,12 @@ func (m *CaddyManager) deleteByTemplate(ctx context.Context, serverID int64, tem
 
 // BatchUpdatePorts updates HTTPS site domains to add/remove port suffix.
 func (m *CaddyManager) BatchUpdatePorts(ctx context.Context, serverID int64, port string, enable bool) (int, error) {
+	return m.BatchUpdatePortsFrom(ctx, serverID, port, "", enable)
+}
+
+// BatchUpdatePortsFrom 支持指定源端口 fromPort（旧本地 HTTPS 端口），
+// 这样把本地 HTTPS 端口从 8443 改到 7443 时能迁移已经带 `:8443` 的站点。
+func (m *CaddyManager) BatchUpdatePortsFrom(ctx context.Context, serverID int64, port, fromPort string, enable bool) (int, error) {
 	sites, err := m.siteRepo.List(ctx, serverID)
 	if err != nil {
 		return 0, err
@@ -1151,7 +1157,17 @@ func (m *CaddyManager) BatchUpdatePorts(ctx context.Context, serverID int64, por
 		}
 		domain := site.Domain
 		if enable {
-			if strings.Contains(domain, ":") {
+			if fromPort != "" {
+				switch {
+				case !strings.Contains(domain, ":"):
+					// 公网 443，直接迁移
+				case strings.HasSuffix(domain, ":"+fromPort):
+					domain = strings.TrimSuffix(domain, ":"+fromPort)
+				default:
+					// 自定义端口 / Reality 的 `:9443` 等 → 跳过
+					continue
+				}
+			} else if strings.Contains(domain, ":") {
 				continue
 			}
 			site.Domain = domain + ":" + port

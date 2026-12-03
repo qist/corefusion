@@ -1695,3 +1695,38 @@ export function parseEndpoint(ep) {
       return base
   }
 }
+
+// wireguard 端点合法键：与后端 coreconfig.cleanSingboxEndpoints 白名单一致。
+// 历史 core_configs.endpoints 文档里可能混入 masque/表单字段（headers、path、
+// version、server_port、tls_* 等），迁移进 endpoint_configs 前先按类型清洗，
+// 否则核心 strict decode 会报 unknown field 直接 FATAL。
+const WIREGUARD_ENDPOINT_KEYS = new Set([
+  'type', 'tag', 'system', 'name', 'mtu', 'address', 'private_key',
+  'listen_port', 'peers', 'udp_timeout', 'udp_mapping', 'udp_filtering',
+  'udp_nat_max', 'workers', 'on_demand',
+  // DialerOptions / AbstractDialerOptions
+  'detour', 'bind_interface', 'inet4_bind_address', 'inet6_bind_address',
+  'bind_address_no_port', 'protect_path', 'routing_mark', 'reuse_addr',
+  'netns', 'connect_timeout', 'tcp_fast_open', 'tcp_multi_path',
+  'disable_tcp_keep_alive', 'tcp_keep_alive', 'tcp_keep_alive_interval',
+  'udp_fragment', 'domain_resolver', 'network_strategy', 'network_type',
+  'fallback_network_type', 'fallback_delay', 'domain_strategy',
+])
+
+// sanitizeEndpointConfig 按端点类型清洗配置（迁移/导入历史端点时用）：
+//   - wireguard：白名单清洗，剔除所有非法/跨类型字段；
+//   - 非 masque：剔除 QUIC 专用的 disable_path_mtu_discovery；
+//   - masque 系列：保留（合法字段）。
+export function sanitizeEndpointConfig(ep) {
+  if (!ep || typeof ep !== 'object') return ep
+  const out = { ...ep }
+  const type = String(out.type || 'wireguard').toLowerCase()
+  if (type === 'wireguard') {
+    for (const k of Object.keys(out)) {
+      if (!WIREGUARD_ENDPOINT_KEYS.has(k)) delete out[k]
+    }
+  } else if (type !== 'masque-client' && type !== 'masque-server' && type !== 'masque') {
+    delete out.disable_path_mtu_discovery
+  }
+  return out
+}

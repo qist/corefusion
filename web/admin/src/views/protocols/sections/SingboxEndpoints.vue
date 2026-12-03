@@ -1704,7 +1704,7 @@ import { useQueryState } from '../../../composables/useQueryState'
 import PaginationBar from '../../../components/PaginationBar.vue'
 import MobileCards from '../../../components/MobileCards.vue'
 import { useIsMobile } from '../../../composables/useIsMobile'
-import { buildEndpoint, parseEndpoint, endpointDefaultsForType, defaultTagForType, TAG_PREFIX_BY_TYPE, ENDPOINT_TYPES, ENDPOINT_TYPE_LABELS, IFACE_NAME_MAX_LEN } from './singbox/utils/singboxEndpointBuild'
+import { buildEndpoint, parseEndpoint, endpointDefaultsForType, defaultTagForType, TAG_PREFIX_BY_TYPE, ENDPOINT_TYPES, ENDPOINT_TYPE_LABELS, IFACE_NAME_MAX_LEN, sanitizeEndpointConfig } from './singbox/utils/singboxEndpointBuild'
 import EndpointDialFields from './singbox/endpoints/EndpointDialFields.vue'
 import DetourSelect from './singbox/common/DetourSelect.vue'
 import InterfaceSelect from './singbox/common/InterfaceSelect.vue'
@@ -2167,7 +2167,7 @@ async function adoptLegacyDocEndpoints(apiItems) {
         remark: ep.tag,
         tag: ep.tag,
         enabled: true,
-        config_json: ep,
+        config_json: sanitizeEndpointConfig(ep),
       })
       known.add(ep.tag)
       adopted++

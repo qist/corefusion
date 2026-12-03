@@ -400,10 +400,12 @@ func (m *CaddyManager) GenerateConfigForSites(ctx context.Context, serverID, sou
 				writeCaddyProxyBlock(&sb, "\t\t\t\t", targets, caddySiteProxyProtocolVersion(site), site.LbPolicy)
 				sb.WriteString("\t\t\t}\n")
 			}
-			// 优先级与 nginx 一致：设置里的默认后端 > fallback 规则 > 本地 HTTPS 端口。
+			// 优先级与 nginx 一致：fallback 规则显式目标 > 设置里的默认后端 > 本地 HTTPS 端口。
 			fallbackTargets := ruleFallback
-			if dt := strings.TrimSpace(sniSettings.DefaultTarget); dt != "" {
-				fallbackTargets = splitCaddyTargets(dt)
+			if len(fallbackTargets) == 0 {
+				if dt := strings.TrimSpace(sniSettings.DefaultTarget); dt != "" {
+					fallbackTargets = splitCaddyTargets(dt)
+				}
 			}
 			if len(fallbackTargets) == 0 {
 				fallbackTargets = splitCaddyTargets(fmt.Sprintf("127.0.0.1:%s", localPort))

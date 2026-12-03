@@ -52,19 +52,32 @@ func TestNginxConfigStreamNonTLSTarget(t *testing.T) {
 	}
 }
 
-// 显式选择的「默认后端」必须覆盖 fallback 规则（否则一键迁移后 default 又被改回本地 HTTPS）。
-func TestNginxConfigStreamDefaultTargetOverridesFallback(t *testing.T) {
+// fallback 规则显式目标优先于「默认后端」；规则为空才用 stream_default_target。
+func TestNginxConfigFallbackRuleTakesPrecedence(t *testing.T) {
+	sites := []entity.NginxSite{
+		{ServerID: 2, Domain: "a.example.com", Template: "sni", Path: "203.0.113.10:443", SNITarget: "127.0.0.1:9001", Enabled: true},
+		{ServerID: 2, Domain: "fallback", Template: "sni", Path: "203.0.113.10:443", SNITarget: "127.0.0.1:443", Enabled: true},
+	}
+	cfg := generateFor(t, newNginxTestManager(t, sites,
+		`{"stream_sni_enabled": true, "stream_default_target": "127.0.0.1:9443"}`))
+	if !strings.Contains(cfg, "upstream sni_fallback {\n    server 127.0.0.1:443;") {
+		t.Fatalf("fallback 规则显式目标应优先：\n%s", cfg)
+	}
+	if strings.Contains(cfg, "    server 127.0.0.1:9443;") {
+		t.Fatalf("规则有目标时不应再使用默认后端：\n%s", cfg)
+	}
+}
+
+// fallback 规则未填目标时，才使用设置里的 stream_default_target。
+func TestNginxConfigStreamDefaultTargetWhenRuleEmpty(t *testing.T) {
 	sites := []entity.NginxSite{
 		{ServerID: 2, Domain: "a.example.com", Template: "sni", Path: "443", SNITarget: "127.0.0.1:9001", Enabled: true},
-		{ServerID: 2, Domain: "fallback", Template: "sni", Path: "443", SNITarget: "127.0.0.1:443", Enabled: true},
+		{ServerID: 2, Domain: "fallback", Template: "sni", Path: "443", Enabled: true},
 	}
 	cfg := generateFor(t, newNginxTestManager(t, sites,
 		`{"stream_sni_enabled": true, "stream_default_target": "127.0.0.1:9443"}`))
 	if !strings.Contains(cfg, "upstream sni_fallback {\n    server 127.0.0.1:9443;") {
-		t.Fatalf("默认后端应使用 stream_default_target：\n%s", cfg)
-	}
-	if strings.Contains(cfg, "    server 127.0.0.1:443;") {
-		t.Fatalf("默认后端不应再指向 fallback 规则：\n%s", cfg)
+		t.Fatalf("规则未填目标时应使用 stream_default_target：\n%s", cfg)
 	}
 }
 

@@ -129,7 +129,7 @@ func TestCaddyRealitySingboxPortWithoutProxyProtocol(t *testing.T) {
 }
 
 // 显式设置默认后端时优先于 fallback 规则（与 nginx 一致）。
-func TestCaddySNIDefaultTargetOverridesFallback(t *testing.T) {
+func TestCaddySNIFallbackRuleTakesPrecedence(t *testing.T) {
 	sites := []entity.CaddySite{
 		{ServerID: 2, Domain: "fallback", Template: "sni", Path: "443", SNITarget: "127.0.0.1:8443", LocalPort: "8443", Enabled: true},
 		{ServerID: 2, Domain: "a.example.com", Template: "sni", Path: "443", SNITarget: "127.0.0.1:9001", Enabled: true},
@@ -137,8 +137,22 @@ func TestCaddySNIDefaultTargetOverridesFallback(t *testing.T) {
 	cfg := generateCaddyFor(t, newCaddyTestManager(t, sites, map[string]string{
 		"proxy.sni_default_target.2": "127.0.0.1:443",
 	}))
+	if !strings.Contains(cfg, "# fallback -> 127.0.0.1:8443") {
+		t.Fatalf("fallback 规则显式目标应优先于默认后端：\n%s", cfg)
+	}
+}
+
+// fallback 规则未填目标时，才使用设置里的默认后端。
+func TestCaddySNIDefaultTargetWhenRuleEmpty(t *testing.T) {
+	sites := []entity.CaddySite{
+		{ServerID: 2, Domain: "fallback", Template: "sni", Path: "443", Enabled: true},
+		{ServerID: 2, Domain: "a.example.com", Template: "sni", Path: "443", SNITarget: "127.0.0.1:9001", Enabled: true},
+	}
+	cfg := generateCaddyFor(t, newCaddyTestManager(t, sites, map[string]string{
+		"proxy.sni_default_target.2": "127.0.0.1:443",
+	}))
 	if !strings.Contains(cfg, "# fallback -> 127.0.0.1:443") {
-		t.Fatalf("默认后端应使用设置里的 127.0.0.1:443：\n%s", cfg)
+		t.Fatalf("规则未填目标时应使用设置默认后端：\n%s", cfg)
 	}
 }
 

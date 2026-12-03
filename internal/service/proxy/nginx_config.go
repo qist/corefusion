@@ -1567,31 +1567,33 @@ func (m *NginxManager) GenerateConfigForSites(ctx context.Context, serverID, sou
 				}
 
 				// Fallback upstream（SNI map 的 default：未知 SNI 的 TLS 流量）
-				// 优先级：设置里显式选择的「默认后端」> fallback 规则 > 本地 HTTPS 目标。
+				// 优先级：fallback 规则显式目标 > 设置里的默认后端 > 规则 local_port > 本地 HTTPS 目标。
+				// "有就读它本身的值"：规则里写了目标就按规则；规则为空才用设置默认值。
 				localFallback := sniLocalFallbackTarget(s.SNILocalPort, s.HTTPSListen)
-				var siteFallback string
+				var explicitFallback string
+				var fallbackSiteLocalPort string
 				var fallbackPP bool
 				for _, site := range portSites {
 					if site.Domain == "fallback" || site.Domain == "" {
-						siteFallback = site.SNITarget
-						if siteFallback == "" {
-							siteFallback = site.Upstream
+						explicitFallback = strings.TrimSpace(site.SNITarget)
+						if explicitFallback == "" {
+							explicitFallback = strings.TrimSpace(site.Upstream)
 						}
-						if siteFallback == "" {
-							// 规则自身 local_port > 派生出的本地 HTTPS 目标。
-							if localPort := strings.TrimSpace(site.LocalPort); localPort != "" {
-								siteFallback = "127.0.0.1:" + listenPortOnly(localPort)
-							} else {
-								siteFallback = localFallback
-							}
-						}
+						fallbackSiteLocalPort = strings.TrimSpace(site.LocalPort)
 						fallbackPP = site.ProxyProtocol
 						break
 					}
 				}
-				fallbackTarget := strings.TrimSpace(s.StreamDefaultTarget)
+				fallbackTarget := explicitFallback
 				if fallbackTarget == "" {
-					fallbackTarget = siteFallback
+					fallbackTarget = strings.TrimSpace(s.StreamDefaultTarget)
+				}
+				if fallbackTarget == "" {
+					if fallbackSiteLocalPort != "" {
+						fallbackTarget = "127.0.0.1:" + listenPortOnly(fallbackSiteLocalPort)
+					} else {
+						fallbackTarget = localFallback
+					}
 				}
 				// 自指兜底：fallback 指到本组 SNI 监听 socket 自身会让 stream 把流量
 				// 转回自己（连接死循环）。这里只纠正「同一个 socket」；具体公网 IP

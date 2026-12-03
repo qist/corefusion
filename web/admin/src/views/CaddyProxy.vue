@@ -1327,11 +1327,12 @@ const sniDefaultOptions = computed(() => {
   return Array.from(map, ([value, label]) => ({ value, label }))
 })
 const sniDefaultEffective = computed(() => {
-  const v = String(sniSettings.value.default_target || '').trim()
-  if (v) return v
+  // 与实际生成器一致：fallback 规则显式目标优先，规则为空才用「默认后端」，再为空才用本地 HTTPS 端口。
   const fb = sniRules.value.find(s => s.domain === 'fallback' || !s.domain)
   const t = fb ? String(fb.sni_target || fb.upstream || '').trim() : ''
-  return t || sniDefaultPlaceholder.value
+  if (t) return t
+  const v = String(sniSettings.value.default_target || '').trim()
+  return v || sniDefaultPlaceholder.value
 })
 function querySniDefault(query, cb) {
   const q = String(query || '').trim().toLowerCase()
@@ -1344,9 +1345,7 @@ async function ensureSniFallback(existing, port) {
   const defTarget = String(sniSettings.value.default_target || '').trim()
   const fb = (existing || []).find(s => s.template === 'sni' && (s.domain === 'fallback' || s.domain === ''))
   if (fb) {
-    if (defTarget && String(fb.sni_target || '') !== defTarget) {
-      await client.put(`${caddyApi.value}/sites/${fb.id}`, { sni_target: defTarget })
-    }
+    // 已有 fallback 规则时保留规则自己的目标（生成器以规则为准），不覆盖用户配置。
     return
   }
   await client.post(`${caddyApi.value}/sites`, {

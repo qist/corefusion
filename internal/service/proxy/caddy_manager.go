@@ -1197,39 +1197,23 @@ func (m *CaddyManager) GetSNISettingsForServer(ctx context.Context, serverID int
 	if v, err := m.settingStore.GetByKey(ctx, enabledKey); err == nil {
 		// per-node key exists — use its value directly
 		settings.Enabled = v == "true"
-	} else if serverID > 1 {
-		// per-node key doesn't exist — fall back to global key
-		if v, err := m.settingStore.GetByKey(ctx, "proxy.sni_enabled"); err == nil && v == "true" {
-			settings.Enabled = true
-		}
 	}
+	// 缺失时保持默认 false：绝不继承面板/其它节点的开关。
 
 	listenPortKey := perNodeSNISettingsKey("proxy.sni_listen_port", serverID)
 	if v, err := m.settingStore.GetByKey(ctx, listenPortKey); err == nil && v != "" {
 		settings.ListenPort = v
-	} else if serverID > 1 {
-		if v, err := m.settingStore.GetByKey(ctx, "proxy.sni_listen_port"); err == nil && v != "" {
-			settings.ListenPort = v
-		}
 	}
 
 	localPortKey := perNodeSNISettingsKey("proxy.sni_local_port", serverID)
 	if v, err := m.settingStore.GetByKey(ctx, localPortKey); err == nil && v != "" {
 		settings.LocalPort = v
-	} else if serverID > 1 {
-		if v, err := m.settingStore.GetByKey(ctx, "proxy.sni_local_port"); err == nil && v != "" {
-			settings.LocalPort = v
-		}
 	}
 
 	// 默认后端：per-node 键存在（含空值）就以它为准，避免远程节点继承本机旧值。
 	defaultKey := perNodeSNISettingsKey("proxy.sni_default_target", serverID)
 	if v, err := m.settingStore.GetByKey(ctx, defaultKey); err == nil {
 		settings.DefaultTarget = v
-	} else if serverID > 1 {
-		if v, err := m.settingStore.GetByKey(ctx, "proxy.sni_default_target"); err == nil {
-			settings.DefaultTarget = v
-		}
 	}
 
 	rulesKey := perNodeSNISettingsKey("proxy.proxy_protocol_rules", serverID)
@@ -1237,13 +1221,6 @@ func (m *CaddyManager) GetSNISettingsForServer(ctx context.Context, serverID int
 		var rules []string
 		if json.Unmarshal([]byte(v), &rules) == nil && len(rules) > 0 {
 			settings.ProxyProtocolRules = rules
-		}
-	} else if serverID > 1 {
-		if v, err := m.settingStore.GetByKey(ctx, "proxy.proxy_protocol_rules"); err == nil && v != "" {
-			var rules []string
-			if json.Unmarshal([]byte(v), &rules) == nil && len(rules) > 0 {
-				settings.ProxyProtocolRules = rules
-			}
 		}
 	}
 	return settings, nil

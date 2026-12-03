@@ -702,9 +702,20 @@ func (h *ProxyHandler) UpdateConfig(c *gin.Context) {
 	response.OK(c, gin.H{"message": "config saved"})
 }
 
-// GetSNISettings handles GET /api/v1/proxy/sni-settings.
+// GetSNISettings handles GET /api/v1/node-servers/:id/proxy/sni-settings.
+// 必须按 :id 返回该节点自己的设置，不能读面板本机的全局键。
 func (h *ProxyHandler) GetSNISettings(c *gin.Context) {
-	settings, err := h.proxyMgr.GetSNISettings(c.Request.Context())
+	serverID, _ := h.applyServerID(c)
+	if h.caddyMgr == nil {
+		settings, err := h.proxyMgr.GetSNISettings(c.Request.Context())
+		if err != nil {
+			response.InternalError(c, "FETCH_FAILED", err.Error())
+			return
+		}
+		response.OK(c, settings)
+		return
+	}
+	settings, err := h.caddyMgr.GetSNISettings(c.Request.Context(), serverID)
 	if err != nil {
 		response.InternalError(c, "FETCH_FAILED", err.Error())
 		return
@@ -712,8 +723,9 @@ func (h *ProxyHandler) GetSNISettings(c *gin.Context) {
 	response.OK(c, settings)
 }
 
-// SaveSNISettings handles POST /api/v1/proxy/sni-settings.
+// SaveSNISettings handles POST /api/v1/node-servers/:id/proxy/sni-settings.
 func (h *ProxyHandler) SaveSNISettings(c *gin.Context) {
+	serverID, _ := h.applyServerID(c)
 	var req struct {
 		Enabled    bool   `json:"enabled"`
 		ListenPort string `json:"listen_port"`
@@ -728,7 +740,13 @@ func (h *ProxyHandler) SaveSNISettings(c *gin.Context) {
 		ListenPort: req.ListenPort,
 		LocalPort:  req.LocalPort,
 	}
-	if err := h.proxyMgr.SaveSNISettings(c.Request.Context(), settings); err != nil {
+	var err error
+	if h.caddyMgr == nil {
+		err = h.proxyMgr.SaveSNISettings(c.Request.Context(), settings)
+	} else {
+		err = h.caddyMgr.SaveSNISettings(c.Request.Context(), serverID, settings)
+	}
+	if err != nil {
 		response.InternalError(c, "SAVE_FAILED", err.Error())
 		return
 	}

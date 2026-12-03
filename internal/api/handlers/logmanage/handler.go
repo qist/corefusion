@@ -28,9 +28,10 @@ func NewHandler(svc *logmanage.Service) *Handler {
 	return &Handler{svc: svc}
 }
 
-// getNginxSettingsForSync returns the raw nginx settings JSON for syncing to remote agents.
-func (h *Handler) getNginxSettingsForSync(ctx context.Context) string {
-	return h.svc.GetNginxSettingsRaw(ctx)
+// getNginxSettingsForSync 返回指定节点自己的 nginx 设置 JSON，用于同步给该节点的 Agent。
+// 不能使用面板（serverID=1）的设置，否则远程节点会按面板的日志路径/模式落盘。
+func (h *Handler) getNginxSettingsForSync(ctx context.Context, serverID int64) string {
+	return h.svc.GetNginxSettingsRawForServer(ctx, serverID)
 }
 
 // --- Policy CRUD ---
@@ -418,7 +419,7 @@ func (h *Handler) SaveLogOutput(c *gin.Context) {
 	// Sync to remote node if needed
 	if serverID > 1 && nodeLogMgrExt != nil {
 		data, _ := json.Marshal(cfg)
-		nginxSettings := h.getNginxSettingsForSync(c.Request.Context())
+		nginxSettings := h.getNginxSettingsForSync(c.Request.Context(), serverID)
 		_ = nodeLogMgrExt.SyncLogConfigToServer(c.Request.Context(), serverID, "", string(data), nginxSettings)
 
 		// Regenerate and sync proxy config with new log mode, then reload/restart
@@ -466,7 +467,7 @@ func (h *Handler) SaveCoreLogOutput(c *gin.Context) {
 	// Sync to remote node if needed
 	if serverID > 1 && nodeLogMgrExt != nil {
 		data, _ := json.Marshal(cfg)
-		nginxSettings := h.getNginxSettingsForSync(c.Request.Context())
+		nginxSettings := h.getNginxSettingsForSync(c.Request.Context(), serverID)
 		_ = nodeLogMgrExt.SyncLogConfigToServer(c.Request.Context(), serverID, string(data), "", nginxSettings)
 	}
 	response.OK(c, cfg)

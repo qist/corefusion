@@ -230,19 +230,13 @@ func (m *NginxManager) GetNginxSettingsForServer(ctx context.Context, serverID i
 		return settings, nil
 	}
 
-	// Try per-node key first
+	// 每个节点只读自己的设置：缺失时返回默认值，绝不回落到面板（server 1）
+	// 或其它节点的设置（历史事故：HK 节点页面显示面板监听地址/SNI 开关，
+	// 保存时又把面板值写成该节点自己的配置）。
 	key := perNodeNginxSettingsKey(serverID)
 	v, err := m.settingStore.GetByKey(ctx, key)
 	if err != nil || v == "" {
-		// Fallback to global key for backward compatibility
-		if serverID > 1 {
-			v, err = m.settingStore.GetByKey(ctx, "proxy.nginx_settings")
-			if err != nil || v == "" {
-				return settings, nil
-			}
-		} else {
-			return settings, nil
-		}
+		return settings, nil
 	}
 	var saved NginxSettings
 	if err := json.Unmarshal([]byte(v), &saved); err != nil {

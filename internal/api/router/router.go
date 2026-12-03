@@ -4564,13 +4564,14 @@ type proxySettingsProvider struct {
 // GetNginxSettingsForServer returns nginx settings for a specific server as JSON string.
 func (p *proxySettingsProvider) GetNginxSettingsForServer(ctx context.Context, serverID int64) (string, error) {
 	key := fmt.Sprintf("proxy.nginx_settings.%d", serverID)
+	if serverID <= 1 {
+		key = "proxy.nginx_settings"
+	}
+	// 只返回该节点自己的设置；缺失返回空串（由 Agent 使用默认值），
+	// 绝不把面板/其它节点的设置下发给远程节点。
 	v, err := p.settingStore.GetByKey(ctx, key)
 	if err != nil || v == "" {
-		// Fallback to global settings
-		v, err = p.settingStore.GetByKey(ctx, "proxy.nginx_settings")
-		if err != nil {
-			return "", err
-		}
+		return "", nil
 	}
 	return v, nil
 }
@@ -4583,32 +4584,23 @@ func (p *proxySettingsProvider) GetCaddySNISettingsForServer(ctx context.Context
 	localPortKey := fmt.Sprintf("proxy.sni_local_port.%d", serverID)
 	rulesKey := fmt.Sprintf("proxy.proxy_protocol_rules.%d", serverID)
 
-	// Try per-node keys first, fallback to global
+	// 每个节点只读自己的键；缺失用默认值，绝不继承面板/其它节点。
 	enabled, _ := p.settingStore.GetByKey(ctx, enabledKey)
 	if enabled == "" {
-		enabled, _ = p.settingStore.GetByKey(ctx, "proxy.sni_enabled")
+		enabled = "false"
 	}
 
 	listenPort, _ := p.settingStore.GetByKey(ctx, listenPortKey)
-	if listenPort == "" {
-		listenPort, _ = p.settingStore.GetByKey(ctx, "proxy.sni_listen_port")
-	}
 	if listenPort == "" {
 		listenPort = "443"
 	}
 
 	localPort, _ := p.settingStore.GetByKey(ctx, localPortKey)
 	if localPort == "" {
-		localPort, _ = p.settingStore.GetByKey(ctx, "proxy.sni_local_port")
-	}
-	if localPort == "" {
 		localPort = "8443"
 	}
 
 	rules, _ := p.settingStore.GetByKey(ctx, rulesKey)
-	if rules == "" {
-		rules, _ = p.settingStore.GetByKey(ctx, "proxy.proxy_protocol_rules")
-	}
 	if rules == "" {
 		rules = `["127.0.0.0/8", "::1/128"]`
 	}

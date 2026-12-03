@@ -35,8 +35,11 @@ func newNginxTestManager(t *testing.T, sites []entity.NginxSite, settingsJSON st
 		configDir: filepath.Join(dataDir, "proxy"),
 		siteRepo:  repo,
 		settingStore: fakeSettingStore{m: map[string]string{
-			"proxy.nginx_settings": settingsJSON,
-			"panel.listen_port":    "8080",
+			// 面板本机（serverID=1）用裸键；远程节点（serverID=2）只用自己
+			// 的 per-node 键——节点间不再有回落，测试必须按节点各自写入。
+			"proxy.nginx_settings":   settingsJSON,
+			"proxy.nginx_settings.2": settingsJSON,
+			"panel.listen_port":      "8080",
 		}},
 	}
 	return m

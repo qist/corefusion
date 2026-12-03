@@ -347,10 +347,17 @@ func (s *Service) GetCoreLogMode(ctx context.Context, coreType string) string {
 // GetNginxSettingsRaw returns the raw JSON of proxy.nginx_settings from the database.
 // Used for syncing nginx settings to remote agents for log path discovery.
 func (s *Service) GetNginxSettingsRaw(ctx context.Context) string {
+	return s.GetNginxSettingsRawForServer(ctx, 1)
+}
+
+// GetNginxSettingsRawForServer 返回指定节点自己的 nginx 设置 JSON。
+// 远程节点同步日志配置时必须用本节点的设置（日志路径/模式），不能沿用面板的。
+func (s *Service) GetNginxSettingsRawForServer(ctx context.Context, serverID int64) string {
 	if s.settingStore == nil {
 		return ""
 	}
-	v, err := s.settingStore.GetByKey(ctx, "proxy.nginx_settings")
+	key := perNodeKey("proxy.nginx_settings", serverID)
+	v, err := s.settingStore.GetByKey(ctx, key)
 	if err != nil {
 		return ""
 	}
@@ -364,8 +371,8 @@ func (s *Service) GetLogMode(ctx context.Context, coreType string) string {
 }
 
 // GetLogModeForServer returns the log mode for a specific server and core type.
-// It reads the per-node key (e.g. "core.log_output_config.2") first, and falls
-// back to the global key ("core.log_output_config") for backward compatibility.
+// It reads only the node's own key (e.g. "core.log_output_config.2").
+// 缺失即默认 file，绝不回落到面板或其它节点。
 // For xray and singbox, the mode is overridden from the actual log section in
 // core_configs to stay in sync with changes made in the protocol center.
 // This implements the configsync.LogModeProvider interface.
@@ -374,15 +381,11 @@ func (s *Service) GetLogModeForServer(ctx context.Context, serverID int64, coreT
 		return "file"
 	}
 
-	// Try per-node key first, fall back to global key
+	// 每个节点只读自己的配置；缺失用默认 file，绝不继承面板/其它节点。
 	key := perNodeKey(settingKeyCoreLogOutput, serverID)
 	v, err := s.settingStore.GetByKey(ctx, key)
 	if err != nil || v == "" {
-		// Fall back to global key (local node config)
-		v, err = s.settingStore.GetByKey(ctx, settingKeyCoreLogOutput)
-		if err != nil || v == "" {
-			return "file"
-		}
+		return "file"
 	}
 
 	var cfg CoreLogOutputConfig

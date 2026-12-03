@@ -344,26 +344,17 @@ func (m *Manager) GetNginxSettings(ctx context.Context) (*NginxSettings, error) 
 }
 
 // GetNginxSettingsForServer reads Nginx settings for a specific server.
-// It reads the per-node key first, and falls back to the global key for backward compatibility.
+// 每个节点只读自己的键：缺失返回默认值，绝不回落到面板（server 1）的设置。
 func (m *Manager) GetNginxSettingsForServer(ctx context.Context, serverID int64) (*NginxSettings, error) {
 	settings := DefaultNginxSettings()
 	if m.settingStore == nil {
 		return settings, nil
 	}
 
-	// Try per-node key first
 	key := perNodeNginxSettingsKey(serverID)
 	v, err := m.settingStore.GetByKey(ctx, key)
 	if err != nil || v == "" {
-		// Fallback to global key for backward compatibility
-		if serverID > 1 {
-			v, err = m.settingStore.GetByKey(ctx, "proxy.nginx_settings")
-			if err != nil || v == "" {
-				return settings, nil
-			}
-		} else {
-			return settings, nil
-		}
+		return settings, nil
 	}
 
 	// Unmarshal into a temp struct, then merge non-empty values onto defaults

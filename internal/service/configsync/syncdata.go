@@ -672,13 +672,12 @@ func (b *DataSyncBuilder) BuildSyncDataRequest(ctx context.Context, serverID int
 		settingsServerID := sourceServerID
 
 		// Nginx settings
+		// 只取该节点的键（面板=proxy.nginx_settings，远程=proxy.nginx_settings.<id>）；
+		// 缺失就不下发，绝不让远程节点继承面板/其它节点的监听地址等设置。
 		nginxKey := perNodeSettingsKey("proxy.nginx_settings", settingsServerID)
 		if v, err := rdp.systemSettingRepo.GetByKey(ctx, nginxKey); err == nil && v != "" {
 			req.NginxSettings = v
 			log.Printf("[DataSyncBuilder] server %d: nginx settings from %s (%d bytes)", serverID, nginxKey, len(v))
-		} else if v, err := rdp.systemSettingRepo.GetByKey(ctx, "proxy.nginx_settings"); err == nil && v != "" {
-			req.NginxSettings = v
-			log.Printf("[DataSyncBuilder] server %d: nginx settings from global (%d bytes)", serverID, len(v))
 		}
 
 		// Log output config
@@ -686,9 +685,6 @@ func (b *DataSyncBuilder) BuildSyncDataRequest(ctx context.Context, serverID int
 		if v, err := rdp.systemSettingRepo.GetByKey(ctx, logOutputKey); err == nil && v != "" {
 			req.LogOutputConfig = v
 			log.Printf("[DataSyncBuilder] server %d: log output config from %s (%d bytes)", serverID, logOutputKey, len(v))
-		} else if v, err := rdp.systemSettingRepo.GetByKey(ctx, "proxy.log_output_config"); err == nil && v != "" {
-			req.LogOutputConfig = v
-			log.Printf("[DataSyncBuilder] server %d: log output config from global (%d bytes)", serverID, len(v))
 		}
 
 		// Core log output config
@@ -696,9 +692,6 @@ func (b *DataSyncBuilder) BuildSyncDataRequest(ctx context.Context, serverID int
 		if v, err := rdp.systemSettingRepo.GetByKey(ctx, coreLogOutputKey); err == nil && v != "" {
 			req.CoreLogOutputConfig = v
 			log.Printf("[DataSyncBuilder] server %d: core log output config from %s (%d bytes)", serverID, coreLogOutputKey, len(v))
-		} else if v, err := rdp.systemSettingRepo.GetByKey(ctx, "core.log_output_config"); err == nil && v != "" {
-			req.CoreLogOutputConfig = v
-			log.Printf("[DataSyncBuilder] server %d: core log output config from global (%d bytes)", serverID, len(v))
 		}
 
 		// Proxy manually_stopped config (for auto-start on agent startup)

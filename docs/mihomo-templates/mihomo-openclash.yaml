@@ -464,8 +464,6 @@ rules:
 - RULE-SET,direct,DIRECT
 - GEOSITE,cn,DIRECT
 - RULE-SET,applications,DIRECT
-- AND,((NETWORK,UDP),(DOMAIN,httpdns.tycng.com)),REJECT
-- AND,((NETWORK,UDP),(DOMAIN,engage.cloudflareclient.com)),REJECT
 - GEOIP,private,DIRECT
 - GEOIP,CN,DIRECT
 - RULE-SET,icloud,🍏 苹果

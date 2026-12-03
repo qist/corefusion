@@ -456,8 +456,6 @@ rules:
 - RULE-SET,reject,🛑 广告拦截
 - GEOSITE,category-ads-all,🛑 广告拦截
 - RULE-SET,applications,DIRECT
-- AND,((NETWORK,UDP),(DOMAIN,httpdns.tycng.com)),REJECT
-- AND,((NETWORK,UDP),(DOMAIN,engage.cloudflareclient.com)),REJECT
 - AND,(AND,(DST-PORT,443),(NETWORK,UDP)),(NOT,((GEOSITE,cn))),REJECT
 - AND,(AND,(DST-PORT,443),(NETWORK,UDP)),(NOT,((GEOIP,CN))),REJECT
 - AND,(AND,(DST-PORT,443),(NETWORK,UDP)),(NOT,((RULE-SET,allcidr))),REJECT

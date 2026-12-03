@@ -8,7 +8,7 @@ import "testing"
 // 真机现象：https://panel.example.com/hiddenpath 转发面板"不跳转、打不开"。
 //
 // ⚠ 站点根 "/" 必须**不跳转**：webPath 是隐藏入口，根路径 302 到 webPath 等于
-// 把随机路径告诉任何直连源站/域名根的人（真机现象：https://23.254.233.185:10111/
+// 把随机路径告诉任何直连源站/域名根的人（真机现象：https://panel.example.com/
 // 返回 302 → /hiddenpath/，隐藏路径形同虚设）。"/" 应与其它未知路径一样 404。
 func TestAdminBaseRedirectTarget(t *testing.T) {
 	cases := []struct {

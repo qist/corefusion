@@ -111,7 +111,10 @@ def main() -> int:
                 # CIDR 网段（a.b.c.0/16）属于规则数据，不算资产泄漏
                 if m.end() < len(line) and line[m.end()] == "/":
                     continue
-                if m.start() > 0 and line[m.start() - 1] == "/":
+                # 跳过路径/版本号里的 a.b.c.d（如 Chrome/120.0.0.0），
+                # 但不跳过 URL 主机（https://1.2.3.4）。
+                if (m.start() > 0 and line[m.start() - 1] == "/"
+                        and not (m.start() > 1 and line[m.start() - 2] == "/")):
                     continue
                 try:
                     ip = ipaddress.ip_address(raw)

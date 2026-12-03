@@ -27,8 +27,8 @@ func (s missingErrStore) Set(_ context.Context, key, value string) error {
 // TestNginxSettingsPerNodeIsolation 锁定：远程节点绝不能读到面板本机的
 // nginx 设置（监听地址、stream SNI 开关、IPv6 监听等）。
 func TestNginxSettingsPerNodeIsolation(t *testing.T) {
-	panel := `{"https_listen":"23.254.233.185:443","stream_sni_enabled":true,` +
-		`"sni_listen_addr":"23.254.233.185:443","stream_ipv6_listen_addr":"[2607:9d00::21dd:ec81]:443"}`
+	panel := `{"https_listen":"203.0.113.10:443","stream_sni_enabled":true,` +
+		`"sni_listen_addr":"203.0.113.10:443","stream_ipv6_listen_addr":"[2001:db8::1]:443"}`
 	store := missingErrStore{m: map[string]string{
 		"proxy.nginx_settings":   panel,
 		"proxy.nginx_settings.4": `{"https_listen":"0.0.0.0:443"}`,
@@ -47,7 +47,7 @@ func TestNginxSettingsPerNodeIsolation(t *testing.T) {
 	if s4.StreamSNIEnabled {
 		t.Error("节点 4 未配置 stream SNI，却继承了面板的开启状态")
 	}
-	if s4.SNIListenAddr == "23.254.233.185:443" || s4.StreamIPv6ListenAddr == "[2607:9d00::21dd:ec81]:443" {
+	if s4.SNIListenAddr == "203.0.113.10:443" || s4.StreamIPv6ListenAddr == "[2001:db8::1]:443" {
 		t.Errorf("节点 4 继承了面板监听地址：%q / %q", s4.SNIListenAddr, s4.StreamIPv6ListenAddr)
 	}
 
@@ -56,7 +56,7 @@ func TestNginxSettingsPerNodeIsolation(t *testing.T) {
 	if err != nil {
 		t.Fatalf("读取节点 5 设置失败：%v", err)
 	}
-	if s5.HTTPSListen == "23.254.233.185:443" || s5.StreamSNIEnabled || s5.SNIListenAddr == "23.254.233.185:443" {
+	if s5.HTTPSListen == "203.0.113.10:443" || s5.StreamSNIEnabled || s5.SNIListenAddr == "203.0.113.10:443" {
 		t.Errorf("节点 5 无配置时回落到面板设置：%+v", s5)
 	}
 }

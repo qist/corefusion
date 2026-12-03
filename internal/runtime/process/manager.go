@@ -200,7 +200,19 @@ func (m *Manager) WriteRuntimeConfig(coreType string, data []byte) error {
 		return fmt.Errorf("create runtime dir: %w", err)
 	}
 	configPath := filepath.Join(runtimeDir, coreType+".jsonc")
-	if err := os.WriteFile(configPath, data, 0640); err != nil {
+	// 先写临时文件并做核心自检，通过后才原子替换：
+	// 坏配置（unknown field/语义错误）直接拒绝落盘，旧配置与运行中的核心保持不动，
+	// 避免「写坏配置 → 崩溃重启」循环。检查器自身异常时 fail-open 放行。
+	tmpPath := configPath + ".tmp"
+	if err := os.WriteFile(tmpPath, data, 0640); err != nil {
+		return fmt.Errorf("write config: %w", err)
+	}
+	if err := m.precheckConfigFile(context.Background(), coreType, tmpPath, true); err != nil {
+		_ = os.Remove(tmpPath)
+		return err
+	}
+	if err := os.Rename(tmpPath, configPath); err != nil {
+		_ = os.Remove(tmpPath)
 		return fmt.Errorf("write config: %w", err)
 	}
 	// Signal to Start() that config is already written — skip configGen
@@ -483,6 +495,18 @@ func (m *Manager) Start(ctx context.Context, serviceID int64, coreType string) e
 	binaryPath, _, err := m.resolver.Resolve(coreType)
 	if err != nil {
 		return fmt.Errorf("binary not found for %s: %w", coreType, err)
+	}
+
+	// 启动前用核心二进制自检运行配置（sing-box `check -c`、xray `-test -config`）。
+	// 目的：把「unknown field / 配置非法」挡在启动之前，避免坏配置把核心打进
+	// 崩溃-重启循环（历史事故：端点混入 masque 字段导致 endpoints[0] 未知字段
+	// FATAL，节点反复重启且无从下手）。
+	//
+	// 语义：
+	//   - 校验不通过 → 拒绝启动，旧进程/旧配置保持不动，错误写进核心日志 + 面板日志；
+	//   - 校验器自身问题（无法执行/超时）→ fail-open 放行，绝不因检查器挡住核心。
+	if err := m.precheckCoreConfig(ctx, coreType, binaryPath, configPath); err != nil {
+		return err
 	}
 
 	// Now acquire lock for the fast in-memory operations

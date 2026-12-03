@@ -1783,7 +1783,9 @@ async function ensureSniFallback(existing, port) {
     sni_target: defTarget || `127.0.0.1:${port}`,
     local_port: port,
     proxy_protocol: true, is_panel: false, priority: 999,
-    path: sniListenAddr(), listen_port: sniListenAddr(),
+    // 监听地址留空 → 跟随该节点自己的全局 sni_listen_addr。
+    // 以前把全局地址写死进站点，面板设置一变（或被别的节点数据污染过）就永久留在规则里。
+    path: '', listen_port: '',
     enable_ipv6: !!settings.value.stream_ipv6
   })
 }

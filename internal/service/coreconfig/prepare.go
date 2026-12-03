@@ -228,33 +228,7 @@ func PrepareFullConfig(opts PrepareFullConfigOptions) ([]byte, error) {
 	//     直接输出会让核心 strict decode FATAL：unknown field）；
 	//  2. 兜底存量数据里历史上直接写成顶层 public_key 的记录。
 	if opts.CoreType == "singbox" {
-		if eps, ok := fullConfig["endpoints"].([]interface{}); ok {
-			for _, raw := range eps {
-				m, ok := raw.(map[string]interface{})
-				if !ok {
-					continue
-				}
-				for k := range m {
-					if strings.HasPrefix(k, "_") {
-						delete(m, k)
-					}
-				}
-				if m["type"] == "wireguard" {
-					delete(m, "public_key")
-				}
-				// 网卡名合法化：`system` / `system_interface` 开启时，name 就是内核
-				// 接口名，必须 ≤15 字节且只含字母数字 ._-，否则核心 FATAL
-				// （`open tun: create ifreq: invalid argument`）。历史默认值
-				// `WireGuard-<6位>` 正好 16 字符，存量数据在这里兜底修正。
-				tag, _ := m["tag"].(string)
-				if name, ok := m["name"].(string); ok && strings.TrimSpace(name) != "" {
-					m["name"] = NormalizeIfaceName(name, tag)
-				}
-				if name, ok := m["system_interface_name"].(string); ok && strings.TrimSpace(name) != "" {
-					m["system_interface_name"] = NormalizeIfaceName(name, tag)
-				}
-			}
-		}
+		cleanSingboxEndpoints(fullConfig)
 	}
 
 	// 8b. If ChainLinkProvider is set, merge chain link outbounds and routing rules.
@@ -844,6 +818,46 @@ func isUnixSocketListen(listen string) bool {
 	}
 	l = strings.TrimPrefix(l, "unix:")
 	return strings.HasPrefix(l, "/") || strings.HasPrefix(l, "@")
+}
+
+// cleanSingboxEndpoints 渲染前清洗 sing-box endpoints：
+//  1. 剔除 `_` 前缀内部字段（wireguard 顶层公钥就是 `_public_key` 存库的，
+//     sing-box strict decode 遇到会 FATAL）；
+//  2. 兜底存量数据里历史上直接写成顶层 public_key 的记录；
+//  3. `disable_path_mtu_discovery` 只属于 QUIC/HTTP3 端点（masque）——早期
+//     面板版本给 wireguard 端点也写过，存量数据下发后核心报
+//     `unknown field "disable_path_mtu_discovery"` 直接 FATAL，这里按类型剔除；
+//  4. 网卡名合法化（`system` / `system_interface` 开启时必须 ≤15 字节且只含
+//     字母数字 ._-，历史默认值 `WireGuard-<6位>` 正好 16 字符会启动失败）。
+func cleanSingboxEndpoints(fullConfig map[string]interface{}) {
+	eps, ok := fullConfig["endpoints"].([]interface{})
+	if !ok {
+		return
+	}
+	for _, raw := range eps {
+		m, ok := raw.(map[string]interface{})
+		if !ok {
+			continue
+		}
+		for k := range m {
+			if strings.HasPrefix(k, "_") {
+				delete(m, k)
+			}
+		}
+		if m["type"] == "wireguard" {
+			delete(m, "public_key")
+		}
+		if t, _ := m["type"].(string); !strings.EqualFold(strings.TrimSpace(t), "masque") {
+			delete(m, "disable_path_mtu_discovery")
+		}
+		tag, _ := m["tag"].(string)
+		if name, ok := m["name"].(string); ok && strings.TrimSpace(name) != "" {
+			m["name"] = NormalizeIfaceName(name, tag)
+		}
+		if name, ok := m["system_interface_name"].(string); ok && strings.TrimSpace(name) != "" {
+			m["system_interface_name"] = NormalizeIfaceName(name, tag)
+		}
+	}
 }
 
 // CleanInboundFields removes all internal (underscore-prefixed) fields from an

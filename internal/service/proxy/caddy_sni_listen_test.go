@@ -33,6 +33,10 @@ func newCaddyTestManager(t *testing.T, sites []entity.CaddySite, settings map[st
 	if settings == nil {
 		settings = map[string]string{}
 	}
+	// 生成 SNI 规则需要总开关开启；测试默认开启，专门验证关闭的用例自行覆盖为 false。
+	if _, ok := settings["proxy.sni_enabled.2"]; !ok {
+		settings["proxy.sni_enabled.2"] = "true"
+	}
 	return &CaddyManager{
 		dataDir:      dataDir,
 		configDir:    filepath.Join(dataDir, "proxy"),

@@ -9,7 +9,7 @@ import (
 // 否则任何人抓一份 /assets/*.js 或 /favicon.ico 就能确认这里跑的是 CoreFusion，
 // 隐藏入口形同虚设（真机现象：直连源站 10111 根路径能拿到面板资源）。
 func TestAdminStaticAssetPath(t *testing.T) {
-	const wp = "/h7zgitxltt5z"
+	const wp = "/hiddenpath"
 	cases := []struct {
 		name    string
 		path    string
@@ -52,7 +52,7 @@ func TestAdminStaticAssetPath(t *testing.T) {
 // index.html 里的根绝对引用必须全部改到隐藏路径下，否则浏览器会去请求已被
 // 404 的根路径（favicon/图标/JS/CSS 全挂），外链与门户路径不受影响。
 func TestRewriteIndexAssetRefs(t *testing.T) {
-	const wp = "/h7zgitxltt5z"
+	const wp = "/hiddenpath"
 	in := `<head>
   <link rel="icon" href="/favicon.ico" sizes="48x48" />
   <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png" />
@@ -98,11 +98,11 @@ func TestRewriteIndexAssetRefs(t *testing.T) {
 // __CF_ASSET_BASE__（资源前缀）。少了任何一个，隐藏路径部署下
 // online-users 这类页面都会去请求根路径 /assets/* → 404（真机现象）。
 func TestAdminBaseScript(t *testing.T) {
-	const wp = "/h7zgitxltt5z"
+	const wp = "/hiddenpath"
 	got := adminBaseScript(wp)
 	for _, want := range []string{
-		`window.__CF_BASE_PATH__="/h7zgitxltt5z/";`,
-		`window.__CF_ASSET_BASE__="/h7zgitxltt5z";`,
+		`window.__CF_BASE_PATH__="/hiddenpath/";`,
+		`window.__CF_ASSET_BASE__="/hiddenpath";`,
 	} {
 		if !strings.Contains(got, want) {
 			t.Errorf("注入脚本缺少 %q\ngot: %s", want, got)

@@ -21,7 +21,7 @@ function getBasePath() {
 
 const basePath = getBasePath()
 
-// 历史 bug 会把 base 拼两次（/h7zgitxltt5z/h7zgitxltt5z/login）：这里自愈一次，
+// 历史 bug 会把 base 拼两次（/hiddenpath/hiddenpath/login）：这里自愈一次，
 // 否则用户从旧书签/旧跳转进来会落到不存在的路由上，表现是"登录页打不开"。
 if (basePath !== '/' && basePath !== '') {
   const doubled = basePath + basePath

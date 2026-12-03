@@ -3215,7 +3215,7 @@ export default {
     "sslGenerate": "Générer/Remplacer",
     "port": "Port",
     "target": "Cible",
-    "sniAutoDerivedHint": "Les serverNames des inbounds Reality sont automatiquement dérivés en règles SNI, aucune règle manuelle nécessaire. N’ajoutez des règles ici que pour les inbounds non-Reality ou les cas de SNI fixe.",
+    "sniAutoDerivedHint": "Les inbounds Reality et TLS classiques ne dérivent des règles SNI qu’après activation et enregistrement du commutateur explicite de l’inbound (« Ajouter au SNI » pour Reality, « Ajouter au routage SNI 443 » pour TLS classique) ; les serverNames / le SNI réel (et le nom public ECH) sont alors dérivés automatiquement. Le commutateur est désactivé par défaut. N’ajoutez des règles ici que si ce commutateur est désactivé, pour des inbounds non-TLS ou des SNI fixes.",
     "nginxCustomLocation": "Directives Location personnalisées",
     "nginxCustomLocationHint": "# Directives personnalisées du bloc Location",
     "hintOff": "Nginx écrit vers /dev/null, aucun journal configuré pour Caddy",

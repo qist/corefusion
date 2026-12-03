@@ -3215,7 +3215,7 @@ export default {
     "sslGenerate": "Oluştur/Değiştir",
     "port": "Bağlantı noktası",
     "target": "Hedef",
-    "sniAutoDerivedHint": "Reality inbound serverNames değerleri otomatik olarak SNI kurallarına türetilir, elle kural oluşturmanız gerekmez. Burada yalnızca Reality dışı inbound’lar veya sabit SNI durumları için kural ekleyin.",
+    "sniAutoDerivedHint": "Hem Reality hem de normal TLS inbound'ları, inbound üzerindeki açık anahtar etkinleştirilip kaydedildikten sonra SNI kuralları türetir (Reality için \"SNI'ye ekle\", normal TLS için \"443 SNI yönlendirmesine ekle\"); ardından serverNames / gerçek SNI (ve ECH genel adı) otomatik türetilir. Anahtar varsayılan olarak kapalıdır. Burada yalnızca anahtar kapalıysa, TLS olmayan inbound'lar veya sabit SNI durumları için kural ekleyin.",
     "nginxCustomLocation": "Özel Location direktifleri",
     "nginxCustomLocationHint": "# Özel Location blok direktifleri",
     "hintOff": "Nginx /dev/null'a çıktı verir, Caddy'de günlük yapılandırılmaz",

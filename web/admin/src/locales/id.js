@@ -3215,7 +3215,7 @@ export default {
     "sslGenerate": "Buat/Ganti",
     "port": "Pelabuhan",
     "target": "Tujuan",
-    "sniAutoDerivedHint": "serverNames pada inbound Reality otomatis diturunkan menjadi aturan SNI, tidak perlu dibuat manual. Tambahkan aturan di sini hanya untuk inbound non-Reality atau SNI tetap.",
+    "sniAutoDerivedHint": "Inbound Reality maupun TLS biasa hanya menurunkan aturan SNI setelah sakelar eksplisit pada inbound diaktifkan dan disimpan (\"Tambahkan ke SNI\" untuk Reality, \"Tambahkan ke routing SNI 443\" untuk TLS biasa); serverNames / SNI asli (dan nama publik ECH) kemudian diturunkan otomatis. Sakelar mati secara default. Tambahkan aturan di sini hanya jika sakelar itu mati, untuk inbound non-TLS, atau SNI tetap.",
     "nginxCustomLocation": "Direktif Location kustom",
     "nginxCustomLocationHint": "# Direktif blok Location kustom",
     "hintOff": "Nginx menulis ke /dev/null, Caddy tidak mengonfigurasi log",

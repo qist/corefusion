@@ -3215,7 +3215,7 @@ export default {
     "sslGenerate": "إنشاء/استبدال",
     "port": "المنفذ",
     "target": "الهدف",
-    "sniAutoDerivedHint": "يتم اشتقاق serverNames لاتصالات Reality تلقائيًا إلى قواعد SNI، لذا لا حاجة لإنشائها يدويًا. أضف القواعد هنا فقط لاتصالات غير Reality أو حالات SNI الثابت.",
+    "sniAutoDerivedHint": "لا تشتق اتصالات Reality وTLS العادية قواعد SNI إلا بعد تفعيل مفتاح الاتصال الصريح وحفظه («إضافة إلى SNI» في Reality، «إضافة إلى توجيه SNI 443» في TLS العادي)؛ عندها يُشتق serverNames / SNI الحقيقي (واسم ECH العام) تلقائيًا. المفتاح مُعطّل افتراضيًا. أضف القواعد هنا فقط عند تعطيل المفتاح أو لاتصالات غير TLS أو حالات SNI الثابت.",
     "nginxCustomLocation": "توجيهات Location مخصصة",
     "nginxCustomLocationHint": "# توجيهات كتلة Location مخصصة",
     "hintOff": "يكتب Nginx إلى /dev/null، ولا يكوّن Caddy أي سجلات",

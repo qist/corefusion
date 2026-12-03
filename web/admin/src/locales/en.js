@@ -3259,7 +3259,7 @@ wafAutoSyncDesc: 'Automatically sync from source on schedule, then push to all n
     addSNIRule: 'Add SNI Rule',
     batchMigrate: 'Batch Migrate',
     sniFallback: 'Fallback Rule',
-    'sniAutoDerivedHint': 'Reality inbound serverNames are derived into SNI rules automatically, no manual rule needed. Add rules here only for non-Reality inbounds or fixed SNI cases.',
+    'sniAutoDerivedHint': 'Both Reality and plain TLS inbounds derive SNI rules only after the explicit per-inbound switch is enabled and saved ("Add to SNI" for Reality, "Add to 443 SNI routing" for plain TLS); serverNames / the real SNI (and ECH public name) are then derived automatically. The switch is off by default. Add rules here only when that switch is off, for non-TLS inbounds, or for fixed SNI cases.',
     settings: 'Settings',
     logSettings: 'Log Settings',
     nginxSettings: 'Nginx Settings',

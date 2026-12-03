@@ -3215,7 +3215,7 @@ export default {
     "sslGenerate": "تولید/جایگزینی",
     "port": "پورت",
     "target": "مقصد",
-    "sniAutoDerivedHint": "serverNames ورودی‌های Reality به‌صورت خودکار به قواعد SNI تبدیل می‌شوند و نیازی به ساخت دستی نیست. قواعد را فقط برای ورودی‌های غیر Reality یا SNI ثابت اینجا اضافه کنید.",
+    "sniAutoDerivedHint": "ورودی‌های Reality و TLS معمولی تنها پس از فعال‌کردن و ذخیره‌ی کلید صریح همان ورودی، قواعد SNI را استخراج می‌کنند («افزودن به SNI» برای Reality و «افزودن به مسیریابی SNI 443» برای TLS معمولی)؛ سپس serverNames / SNI واقعی (و نام عمومی ECH) به‌صورت خودکار استخراج می‌شوند. این کلید به‌طور پیش‌فرض خاموش است. قواعد را اینجا فقط وقتی کلید خاموش است، برای ورودی‌های غیر TLS یا SNI ثابت اضافه کنید.",
     "nginxCustomLocation": "دستورات Location سفارشی",
     "nginxCustomLocationHint": "# دستورات بلوک Location سفارشی",
     "hintOff": "خروجی Nginx به /dev/null، بدون پیکربندی لاگ برای Caddy",

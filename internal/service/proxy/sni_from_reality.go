@@ -247,7 +247,9 @@ func tlsEchSNIRules(cfg entity.InboundConfig, doc, ss map[string]interface{}) []
 		return nil
 	}
 	ppVersion := sniPPVersionOf(doc)
-	proxyProtocol := inboundNeedsProxyProtocol(ss) || ppVersion != ""
+	// 是否真的发送 PROXY 头只看入站是否勾了 acceptProxyProtocol；
+	// 版本选择（v1/v2，默认 v1）只决定发哪个版本，不能单独把 PP 打开。
+	proxyProtocol := inboundNeedsProxyProtocol(ss)
 
 	name, _ := tls["serverName"].(string)
 	name = strings.TrimSpace(name)

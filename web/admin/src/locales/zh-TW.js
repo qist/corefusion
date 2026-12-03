@@ -3215,7 +3215,7 @@ export default {
     "sslGenerate": "產生/取代",
     "port": "連接埠",
     "target": "目標",
-    "sniAutoDerivedHint": "Reality 入站的 serverNames 會自動派生 SNI 分流規則，無需在此手動建立；僅非 Reality 入站或需要固定 SNI 時才手動新增。",
+    "sniAutoDerivedHint": "Reality 與一般 TLS 入站都需要在該入站明確開啟「自動加入至 SNI」（一般 TLS 為「自動加入 443 SNI 分流」）並儲存後，才會把 serverNames / 真實 SNI（及 ECH 公開網域）派生為 SNI 分流規則；預設關閉。僅未開啟該開關、非 TLS 入站或需要固定 SNI 時才在此手動新增。",
     "nginxCustomLocation": "自訂 Location 指令",
     "nginxCustomLocationHint": "# 自訂 Location 區塊指令",
     "hintOff": "Nginx 輸出至 /dev/null，Caddy 不設定日誌",

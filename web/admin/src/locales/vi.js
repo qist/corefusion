@@ -3215,7 +3215,7 @@ export default {
     "sslGenerate": "Tạo/Thay thế",
     "port": "Cổng",
     "target": "Mục tiêu",
-    "sniAutoDerivedHint": "serverNames của inbound Reality được tự động suy ra thành quy tắc SNI, không cần tạo thủ công. Chỉ thêm quy tắc tại đây cho inbound không phải Reality hoặc SNI cố định.",
+    "sniAutoDerivedHint": "Cả inbound Reality và TLS thường chỉ suy ra quy tắc SNI sau khi bật và lưu công tắc riêng của inbound (\"Thêm vào SNI\" cho Reality, \"Thêm vào định tuyến SNI 443\" cho TLS thường); khi đó serverNames / SNI thật (và tên công khai ECH) được suy ra tự động. Công tắc mặc định tắt. Chỉ thêm quy tắc tại đây khi công tắc đó tắt, với inbound không phải TLS hoặc SNI cố định.",
     "nginxCustomLocation": "Chỉ thị Location tùy chỉnh",
     "nginxCustomLocationHint": "# Chỉ thị khối Location tùy chỉnh",
     "hintOff": "Nginx xuất ra /dev/null, Caddy không cấu hình nhật ký",

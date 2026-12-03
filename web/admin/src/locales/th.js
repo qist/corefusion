@@ -3215,7 +3215,7 @@ export default {
     "sslGenerate": "สร้าง/แทนที่",
     "port": "พอร์ต",
     "target": "เป้าหมาย",
-    "sniAutoDerivedHint": "serverNames ของ inbound แบบ Reality จะถูกสร้างเป็นกฎ SNI โดยอัตโนมัติ ไม่จำเป็นต้องสร้างด้วยมือ เพิ่มกฎที่นี่เฉพาะ inbound ที่ไม่ใช่ Reality หรือกรณี SNI แบบคงที่",
+    "sniAutoDerivedHint": "inbound ทั้งแบบ Reality และ TLS ปกติจะสร้างกฎ SNI หลังจากเปิดสวิตช์เฉพาะของ inbound และบันทึกแล้วเท่านั้น (\"เพิ่มไปยัง SNI\" สำหรับ Reality, \"เพิ่มไปยังการแยก SNI 443\" สำหรับ TLS ปกติ) จากนั้น serverNames / SNI จริง (และชื่อสาธารณะ ECH) จะถูกสร้างอัตโนมัติ สวิตช์ปิดเป็นค่าเริ่มต้น เพิ่มกฎที่นี่เฉพาะเมื่อสวิตช์ปิด, inbound ที่ไม่ใช่ TLS หรือกรณี SNI คงที่",
     "nginxCustomLocation": "คำสั่ง Location แบบกำหนดเอง",
     "nginxCustomLocationHint": "# คำสั่งบล็อก Location ที่กำหนดเอง",
     "hintOff": "Nginx ส่งออกไปยัง /dev/null ส่วน Caddy ไม่กำหนดค่าล็อก",

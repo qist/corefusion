@@ -198,7 +198,7 @@
           <span class="hint" style="margin:0">{{ t('singbox.tls.autoSniHint') }}</span>
         </div>
         <el-alert
-          v-if="model._autoSni !== false && nginxPPBlocked"
+          v-if="model._autoSni === true && nginxPPBlocked"
           type="warning" :closable="false" show-icon
           style="margin-top:8px" :title="t('singbox.tls.autoSniNginxBlocked')" />
       </el-form-item>

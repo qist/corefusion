@@ -3215,7 +3215,7 @@ export default {
     "sslGenerate": "생성/교체",
     "port": "포트",
     "target": "대상",
-    "sniAutoDerivedHint": "Reality 인바운드의 serverNames는 자동으로 SNI 규칙으로 파생되므로 수동으로 만들 필요가 없습니다. 비 Reality 인바운드나 고정 SNI 상황에서만 여기에서 규칙을 추가하세요.",
+    "sniAutoDerivedHint": "Reality와 일반 TLS 인바운드 모두 인바운드의 명시적 스위치를 켜고 저장한 뒤에만 SNI 규칙을 파생합니다(Reality는 \"SNI에 추가\", 일반 TLS는 \"443 SNI 라우팅에 추가\"). 켜면 serverNames / 실제 SNI(및 ECH 공개 이름)가 자동으로 파생됩니다. 스위치는 기본적으로 꺼져 있습니다. 여기에서 수동 추가가 필요한 경우는 스위치가 꺼져 있거나, 비 TLS 인바운드이거나, 고정 SNI인 경우뿐입니다.",
     "nginxCustomLocation": "사용자 지정 Location 지시문",
     "nginxCustomLocationHint": "# 사용자 지정 Location 블록 지시문",
     "hintOff": "Nginx는 /dev/null로 출력하고 Caddy는 로그를 구성하지 않음",

@@ -633,7 +633,7 @@ export function buildInbound(ib) {
   out._fwAllow = !!ib._fwAllow
   // 「自动添加到 SNI」开关（与 xray 同一口径）：控制后端是否把 REALITY 的
   // server_name 自动派生到 Caddy/Nginx 的 443 SNI 分流。内部字段，运行前剥离。
-  out._autoSni = ib._autoSni !== false
+  out._autoSni = ib._autoSni === true
   // ECH 公开配置（ECH CONFIGS PEM）：生成密钥对时一并保存，供订阅分享下发。
   // 不是 sing-box 入站字段，核心渲染时按 "_" 前缀剥离，只留在配置库里。
   out._tlsEchConfigPublic = ib._tlsEchConfigPublic || ''
@@ -706,7 +706,7 @@ export function parseInbound(ib) {
   o._realityShortIds = (ib.tls?.reality?.short_id || []).join('\n')
   o._realityMaxTimeDiff = ib.tls?.reality?.max_time_difference || ''
   // 「自动添加到 SNI」：老数据没有该字段时默认开启（保持原有派生行为）。
-  o._autoSni = ib._autoSni !== false
+  o._autoSni = ib._autoSni === true
   o._transportType = ib.transport?.type || ''
   o._transportPath = ib.transport?.path || ''
   // HTTP transport: host is array[] → comma-separated string; httpupgrade: host is string

@@ -3215,7 +3215,7 @@ export default {
     "sslGenerate": "生成/置換",
     "port": "ポート",
     "target": "ターゲット",
-    "sniAutoDerivedHint": "Reality インバウンドの serverNames は自動的に SNI ルールへ派生されるため、手動で作成する必要はありません。手動追加は非 Reality インバウンドや固定 SNI の場合のみ使用してください。",
+    "sniAutoDerivedHint": "Reality と通常の TLS インバウンドは、インバウンド側の明示的なスイッチを有効にして保存した場合にのみ SNI ルールを派生します（Reality は「SNI に追加」、通常 TLS は「443 SNI 分流に追加」）。有効化すると serverNames / 実際の SNI（および ECH 公開名）が自動派生されます。スイッチは既定でオフです。ここで手動追加が必要なのは、スイッチがオフの場合、非 TLS インバウンド、固定 SNI の場合のみです。",
     "nginxCustomLocation": "カスタム Location ディレクティブ",
     "nginxCustomLocationHint": "# カスタム Location ブロックディレクティブ",
     "hintOff": "Nginx は /dev/null に出力、Caddy はログを設定しない",

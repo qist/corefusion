@@ -3142,9 +3142,9 @@ function getDefaultInbound() {
   return {
     _remark: genRemark(), tag: genInboundTag('vless', port), protocol: 'vless',
     listen: '0.0.0.0', port: port, _enabled: true,
-    _listenType: 'tcp', _socketPath: '', _socketPerm: '0666', _echPublicDomain: '', _echSniInject: false, _sniPPVersion: '', _echSniAutoPP: false,
+    _listenType: 'tcp', _socketPath: '', _socketPerm: '0666', _echPublicDomain: '', _echSniInject: false, _sniPPVersion: 'v1', _echSniAutoPP: false,
     settings: { clients: [{ id: genUUID(), email: genEmail(), flow: '', level: 0, _quota: 'unlimited', _expiry: null }], _encryptionType: '', encryption: 'none', decryption: 'none' },
-    streamSettings: { network: 'raw', security: 'reality', tls: { serverName: '', _alpn: ['h2', 'http/1.1', 'h3'], minVersion: '1.2', maxVersion: '1.3', _cipherSuites: [], _curves: [], rejectUnknownSni: false, disableSystemRoot: false, useSystemCA: false, enableSessionResumption: false, masterKeyLog: '', fingerprint: 'chrome', _certMode: 'file', _certId: '', _certName: '', _certificateFile: '', _keyFile: '', _certificateContent: '', _keyContent: '', _certUsage: 'encipherment', _buildChain: false, _ocspStapling: 3600, _oneTimeLoading: false, echServerKeys: '', echConfigList: '', _echSockoptStr: '' }, reality: { target: 'www.amazon.com:443', serverNamesStr: '', privateKey: '', _password: '', shortIdsStr: '', _fingerprint: 'chrome', show: false, xver: 0, minClientVer: '', maxClientVer: '', maxTimeDiff: 0, mldsa65Seed: '', _mldsa65Verify: '', _showLimitUpload: false, limitFallbackUpload: { afterBytes: 0, bytesPerSec: 0, burstBytesPerSec: 0 }, _showLimitDownload: false, limitFallbackDownload: { afterBytes: 0, bytesPerSec: 0, burstBytesPerSec: 0 }, _autoSni: true, _autoSniProxy: false }, raw: { acceptProxyProtocol: false, headerType: 'none', request: { version: '1.1', method: 'GET', _pathsStr: '/', _headers: [] }, response: { version: '1.1', status: '200', reason: 'OK', _headers: [] } }, ws: { acceptProxyProtocol: false, path: '/?ed=2560', host: '', _headers: [], heartbeatPeriod: 0 }, kcp: { mtu: 1350, tti: 50, uplinkCapacity: 5, downlinkCapacity: 20, congestion: false, readBufferSize: 2, writeBufferSize: 2 }, grpc: { serviceName: genId(12), authority: '', settings: { multiMode: false, user_agent: '', idle_timeout: 0, health_check_timeout: 20, permit_without_stream: false, initial_windows_size: 0 } }, httpupgrade: { acceptProxyProtocol: false, path: '/?ed=2560', host: '', _headers: [] }, xhttp: { path: '/', host: '', mode: 'auto', extra: { _showMethod: false, uplinkHTTPMethod: '', noGRPCHeader: false, noSSEHeader: false, _showMaxHeader: false, serverMaxHeaderBytes: 0, _headers: [], xPaddingBytes: '100-1000', xPaddingObfsMode: false, scMaxEachPostBytes: 1000000, scMinPostsIntervalMs: 30, scMaxBufferedPosts: 30, scStreamUpServerSecs: '20-80', xmux: { maxConcurrency: '16-32', maxConnections: 0, cMaxReuseTimes: 0, hMaxRequestTimes: '600-900', hMaxReusableSecs: '1800-3000', hKeepAlivePeriod: 0 } } }, masque: { path: '/.well-known/masque/ip/{target}/{ipproto}/' }, hysteria: { version: 2, udpIdleTimeout: 60, masquerade: { type: '', dir: '', url: '', rewriteHost: false, insecure: false, content: '', _headers: [], statusCode: 0 } }, http: { _hostStr: '', path: '/' } },
+    streamSettings: { network: 'raw', security: 'reality', tls: { serverName: '', _alpn: ['h2', 'http/1.1', 'h3'], minVersion: '1.2', maxVersion: '1.3', _cipherSuites: [], _curves: [], rejectUnknownSni: false, disableSystemRoot: false, useSystemCA: false, enableSessionResumption: false, masterKeyLog: '', fingerprint: 'chrome', _certMode: 'file', _certId: '', _certName: '', _certificateFile: '', _keyFile: '', _certificateContent: '', _keyContent: '', _certUsage: 'encipherment', _buildChain: false, _ocspStapling: 3600, _oneTimeLoading: false, echServerKeys: '', echConfigList: '', _echSockoptStr: '' }, reality: { target: 'www.amazon.com:443', serverNamesStr: '', privateKey: '', _password: '', shortIdsStr: '', _fingerprint: 'chrome', show: false, xver: 0, minClientVer: '', maxClientVer: '', maxTimeDiff: 0, mldsa65Seed: '', _mldsa65Verify: '', _showLimitUpload: false, limitFallbackUpload: { afterBytes: 0, bytesPerSec: 0, burstBytesPerSec: 0 }, _showLimitDownload: false, limitFallbackDownload: { afterBytes: 0, bytesPerSec: 0, burstBytesPerSec: 0 }, _autoSni: false, _autoSniProxy: false }, raw: { acceptProxyProtocol: false, headerType: 'none', request: { version: '1.1', method: 'GET', _pathsStr: '/', _headers: [] }, response: { version: '1.1', status: '200', reason: 'OK', _headers: [] } }, ws: { acceptProxyProtocol: false, path: '/?ed=2560', host: '', _headers: [], heartbeatPeriod: 0 }, kcp: { mtu: 1350, tti: 50, uplinkCapacity: 5, downlinkCapacity: 20, congestion: false, readBufferSize: 2, writeBufferSize: 2 }, grpc: { serviceName: genId(12), authority: '', settings: { multiMode: false, user_agent: '', idle_timeout: 0, health_check_timeout: 20, permit_without_stream: false, initial_windows_size: 0 } }, httpupgrade: { acceptProxyProtocol: false, path: '/?ed=2560', host: '', _headers: [] }, xhttp: { path: '/', host: '', mode: 'auto', extra: { _showMethod: false, uplinkHTTPMethod: '', noGRPCHeader: false, noSSEHeader: false, _showMaxHeader: false, serverMaxHeaderBytes: 0, _headers: [], xPaddingBytes: '100-1000', xPaddingObfsMode: false, scMaxEachPostBytes: 1000000, scMinPostsIntervalMs: 30, scMaxBufferedPosts: 30, scStreamUpServerSecs: '20-80', xmux: { maxConcurrency: '16-32', maxConnections: 0, cMaxReuseTimes: 0, hMaxRequestTimes: '600-900', hMaxReusableSecs: '1800-3000', hKeepAlivePeriod: 0 } } }, masque: { path: '/.well-known/masque/ip/{target}/{ipproto}/' }, hysteria: { version: 2, udpIdleTimeout: 60, masquerade: { type: '', dir: '', url: '', rewriteHost: false, insecure: false, content: '', _headers: [], statusCode: 0 } }, http: { _hostStr: '', path: '/' } },
     sniffing: { enabled: true, destOverride: ['http', 'tls', 'quic'], metadataOnly: false, _domainsExcludedStr: '', _ipsExcludedStr: '', routeOnly: false },
     _fallbackEnabled: false, fallbacks: [],
     sockopt: { _enabled: false, mark: 0, tcpFastOpen: false, tproxy: 'off', domainStrategy: '', interface: '', v6only: false, tcpKeepAliveIdle: 0, tcpKeepAliveInterval: 0, tcpUserTimeout: 10000, tcpcongestion: '', tcpMaxSeg: 1440, tcpWindowClamp: 600, tcpMptcp: false, acceptProxyProtocol: false, dialerProxy: '', addressPortStrategy: '', _trustedXffStr: '', _showHappyEyeballs: false, happyEyeballs: { tryDelayMs: 0, prioritizeIPv6: false, interleave: 1, maxConcurrentTry: 4 }, _showCustomSockopt: false, _customSockopt: [] },
@@ -3747,8 +3747,8 @@ function disableEchSniAutoPP() {
 }
 
 function onEchSniInjectChange(val) {
-  // 开启注入时默认选 v2（xray 收 PROXY v2 是常见口径），用户可显式改 v1
-  if (val && !rf._sniPPVersion) rf._sniPPVersion = 'v2'
+  // 开启注入时默认 v1（与旧行为一致），用户可显式改 v2
+  if (val && !rf._sniPPVersion) rf._sniPPVersion = 'v1'
   if (val) enableEchSniProxyProtocol()
   else disableEchSniAutoPP()
   emit()
@@ -3885,7 +3885,7 @@ function nameLines(v) {
   return lines
 }
 
-function parseRealitySettings(reality, autoSni = true, autoSniProxy = false) {
+function parseRealitySettings(reality, autoSni = false, autoSniProxy = false) {
   const settingsArr = reality.settings || []
   const cs = settingsArr[0] || {}
   const lfu = reality.limitFallbackUpload || {}
@@ -3913,7 +3913,7 @@ function parseRealitySettings(reality, autoSni = true, autoSniProxy = false) {
     _showLimitDownload: !!reality.limitFallbackDownload,
     limitFallbackDownload: { afterBytes: lfd.afterBytes || 0, bytesPerSec: lfd.bytesPerSec || 0, burstBytesPerSec: lfd.burstBytesPerSec || 0 },
     // 是否把 Server Names 自动写入 Caddy/Nginx 的 443 SNI 分流（后端 _autoSni）
-    _autoSni: autoSni !== false,
+    _autoSni: autoSni === true,
     // acceptProxyProtocol 是否由「自动加入 SNI」置上（关闭时只撤销自己置上的）
     _autoSniProxy: autoSniProxy === true,
   }
@@ -4419,15 +4419,14 @@ function parseInbound(ib) {
   // "Unix Socket + 0.0.0.0"，一保存就把 @abstract/路径写坏。
   const listenType = inferListenType(rawListen)
   const [sockPath, sockPerm] = listenType === 'sock' ? splitSocketListen(rawListen) : ['', '']
-  // 「自动添加到 SNI」老数据没有 _autoSni：按旧口径推断（unix socket / 勾了 PROXY 头），
-  // 这样打开再保存不会把原来已派生的 SNI 弄丢。
+  // 「自动添加到 SNI」默认关闭：老数据没有 _autoSni 也按关闭显示。
+  // 必须在该入站显式开启并保存，后端才会派生 SNI（避免"界面显示开启但库里没值"的误导）。
   const autoSni = ib._autoSni === true
-    || (ib._autoSni === undefined && (listenType === 'sock' || !!(ss.sockopt && ss.sockopt.acceptProxyProtocol)))
   return {
     _id: ib._id || null,
     _echPublicDomain: ib._echPublicDomain || '',
     _echSniInject: ib._echSniInject === true,
-    _sniPPVersion: ib._sniPPVersion === 'v1' || ib._sniPPVersion === 'v2' ? ib._sniPPVersion : '',
+    _sniPPVersion: ib._sniPPVersion === 'v1' || ib._sniPPVersion === 'v2' ? ib._sniPPVersion : 'v1',
     _echSniAutoPP: ib._echSniAutoPP === true,
     _remark: ib._remark || ib.tag || '', tag: ib.tag || '', protocol: ib.protocol || 'vless',
     listen: listenType === 'sock' ? '' : (rawListen.replace(/^unix:/, '') || '0.0.0.0'),
@@ -4870,8 +4869,8 @@ function buildInbound(ib, isApiCall = false) {
       if (Object.keys(settingsObj).length) rs.settings = [settingsObj]
       result.streamSettings.realitySettings = rs
       // 面板侧开关（顶层内部字段，渲染运行配置前由 coreconfig 剥离）：
-      // 控制后端是否把 serverNames 自动派生到 Caddy/Nginx 的 443 SNI 分流。
-      result._autoSni = r._autoSni !== false
+      // 控制后端是否把 serverNames 自动派生到 Caddy/Nginx 的 443 SNI 分流（默认关闭）。
+      result._autoSni = r._autoSni === true
       // acceptProxyProtocol 的所有权：true 表示该值由「自动加入 SNI」置上，
       // 关闭自动 SNI 时可安全撤销，不会误关用户手动开启的值。
       result._autoSniProxy = r._autoSniProxy === true
@@ -5184,7 +5183,7 @@ function showAdd() {
   // 新建不得继承上一个入站的 ECH / SNI 派生状态（rf 是共享 reactive 对象）。
   rf._echPublicDomain = d._echPublicDomain || ''
   rf._echSniInject = d._echSniInject === true
-  rf._sniPPVersion = d._sniPPVersion === 'v1' || d._sniPPVersion === 'v2' ? d._sniPPVersion : ''
+  rf._sniPPVersion = d._sniPPVersion === 'v1' || d._sniPPVersion === 'v2' ? d._sniPPVersion : 'v1'
   rf._echSniAutoPP = d._echSniAutoPP === true
   activeTab.value = 'basic'
   dlg.value = true
@@ -5234,7 +5233,7 @@ function showEdit(i) {
   // 上一个入站的开关/公共域名残留到当前编辑框（回显错，保存还会覆盖落库值）。
   rf._echPublicDomain = ib._echPublicDomain || ''
   rf._echSniInject = ib._echSniInject === true
-  rf._sniPPVersion = ib._sniPPVersion === 'v1' || ib._sniPPVersion === 'v2' ? ib._sniPPVersion : ''
+  rf._sniPPVersion = ib._sniPPVersion === 'v1' || ib._sniPPVersion === 'v2' ? ib._sniPPVersion : 'v1'
   rf._echSniAutoPP = ib._echSniAutoPP === true
   rf.settings = JSON.parse(JSON.stringify(ib.settings || {}))
   rf.streamSettings = JSON.parse(JSON.stringify(ib.streamSettings || {}))

@@ -9,7 +9,7 @@ require (
 	github.com/aws/aws-sdk-go-v2/config v1.33.23
 	github.com/aws/aws-sdk-go-v2/credentials v1.21.5
 	github.com/aws/aws-sdk-go-v2/service/route53 v1.73.2
-	github.com/aws/aws-sdk-go-v2/service/s3 v1.116.2
+	github.com/aws/aws-sdk-go-v2/service/s3 v1.117.0
 	github.com/gin-gonic/gin v1.12.0
 	github.com/go-acme/alidns-20150109/v5 v5.6.1
 	github.com/go-acme/lego/v5 v5.8.2

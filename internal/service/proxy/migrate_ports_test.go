@@ -44,6 +44,15 @@ func TestNginxBatchUpdatePortsFromLocalPort(t *testing.T) {
 	if ports["reality"] != "9443" {
 		t.Errorf("Reality 端口不应被迁移：%v", ports)
 	}
+
+	// 重复点击迁移必须幂等：已在 7443 的站点不再计入/写库。
+	n, err = m.BatchUpdatePortsFrom(ctx, 2, "7443", "8443", true)
+	if err != nil {
+		t.Fatalf("重复迁移失败：%v", err)
+	}
+	if n != 0 {
+		t.Errorf("已在目标端口的站点不应再次迁移，实际更新 %d", n)
+	}
 }
 
 // fromPort 为空时（页面刷新后旧端口已不可知）仍应把有证书的 HTTPS 站点迁到新端口。

@@ -2929,6 +2929,10 @@ func (m *Manager) BatchUpdatePortsFrom(ctx context.Context, serverID int64, port
 		if site.ProxyType == "nginx" {
 			// Nginx: change listen_port and proxy_protocol
 			if enable {
+				// 已在目标端口且已开 PROXY → 幂等跳过。
+				if site.ListenPort == port && site.ProxyProtocol {
+					continue
+				}
 				// 迁 443 或 fromPort（旧的本地 HTTPS 端口，如 8443 → 7443）；
 				// fromPort 为空时迁所有有证书的非特殊站点。
 				if fromPort != "" && site.ListenPort != publicHTTPSPort && site.ListenPort != fromPort {
@@ -2948,6 +2952,10 @@ func (m *Manager) BatchUpdatePortsFrom(ctx context.Context, serverID int64, port
 			// Caddy: add/remove :port suffix on domain
 			domain := site.Domain
 			if enable {
+				// 已在目标端口 → 幂等跳过。
+				if strings.HasSuffix(domain, ":"+port) {
+					continue
+				}
 				if fromPort != "" {
 					switch {
 					case !strings.Contains(domain, ":"):

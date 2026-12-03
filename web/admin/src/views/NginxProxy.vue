@@ -832,7 +832,7 @@
             <div style="font-size:11px;color:#909399;margin-top:2px">{{ t('proxy.localHttpsPortHint') }}</div>
           </div>
           <el-button size="small" type="success" @click="saveSettings">{{ t('common.save') }}</el-button>
-          <el-button size="small" type="warning" @click="batchMigrate">{{ t('proxy.batchMigrate') }}</el-button>
+          <el-button v-if="settings.stream_sni_enabled" size="small" type="warning" @click="batchMigrate">{{ t('proxy.batchMigrate') }}</el-button>
         </div>
         <!-- Stream settings inline -->
         <div style="display:flex;gap:16px;align-items:flex-end;flex-wrap:wrap;margin-bottom:16px;padding:12px;background:#f5f7fa;border-radius:4px">
@@ -2586,6 +2586,11 @@ async function onSNIToggle(enabled) {
 }
 
 async function batchMigrate() {
+  // SNI 未开启时不允许迁移：否则会顺手创建 fallback 规则并改动站点端口。
+  if (!settings.value.stream_sni_enabled) {
+    ElMessage.warning(t('proxy.sniDisabled'))
+    return
+  }
   const port = localHttpsPort()
   // 迁移前记住服务端当前的本地 HTTPS 端口：改 8443→7443 时站点还监听 8443，
   // 后端需要它作为源端口；若不传则只会迁移 443 上的站点。

@@ -187,6 +187,10 @@ func (m *NginxManager) BatchUpdatePortsFrom(ctx context.Context, serverID int64,
 			continue
 		}
 		if enable {
+			// 已在目标端口且已开 PROXY：幂等跳过，避免每次点迁移都重复写库/计数。
+			if site.ListenPort == port && site.ProxyProtocol {
+				continue
+			}
 			// 迁移 443 上的站点，或从 fromPort（旧本地 HTTPS 端口）迁到新端口；
 			// fromPort 为空时迁所有有证书的非特殊站点。
 			if fromPort != "" && site.ListenPort != publicHTTPSPort && site.ListenPort != fromPort {

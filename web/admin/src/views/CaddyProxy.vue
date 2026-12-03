@@ -158,7 +158,7 @@
             <div style="font-size:11px;color:#909399;margin-top:2px">{{ t('proxy.sniDefaultBackendHint') }}</div>
           </div>
           <el-button size="small" type="success" @click="saveSNISettings">{{ t('common.save') }}</el-button>
-          <el-button size="small" type="warning" @click="batchMigrate">{{ t('proxy.batchMigrate') }}</el-button>
+          <el-button v-if="sniSettings.enabled" size="small" type="warning" @click="batchMigrate">{{ t('proxy.batchMigrate') }}</el-button>
         </div>
         <!-- Proxy Protocol Rules -->
         <div style="margin-bottom:16px;padding:12px;background:#f5f7fa;border-radius:4px">
@@ -1600,6 +1600,11 @@ async function onSNIToggle(enabled) {
 }
 
 async function batchMigrate() {
+  // SNI 未开启时不允许迁移：否则会顺手创建 fallback 规则并改动站点端口。
+  if (!sniSettings.value.enabled) {
+    ElMessage.warning(t('proxy.sniDisabled'))
+    return
+  }
   const port = sniSettings.value.local_port
   // 迁移前记住旧端口（8443 → 7443 时站点还带 :8443）。
   const fromPort = savedLocalPort.value

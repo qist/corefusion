@@ -1157,6 +1157,10 @@ func (m *CaddyManager) BatchUpdatePortsFrom(ctx context.Context, serverID int64,
 		}
 		domain := site.Domain
 		if enable {
+			// 已经在目标端口：幂等跳过，避免重复写库/计数。
+			if strings.HasSuffix(domain, ":"+port) {
+				continue
+			}
 			if fromPort != "" {
 				switch {
 				case !strings.Contains(domain, ":"):

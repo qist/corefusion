@@ -129,7 +129,7 @@ func (a *LocalAgent) proxyProxyman(ctx context.Context, conn *grpc.ClientConn, r
 			return &agentpb.XrayAPIResponse{Success: false, Error: fmt.Sprintf("parse payload: %v", err)}, nil
 		}
 		outboundConf := new(conf.OutboundDetourConfig)
-		if err := json.Unmarshal(payload.Config, outboundConf); err != nil {
+		if err := json.Unmarshal(rewriteCertPaths(payload.Config, a.dataDir), outboundConf); err != nil {
 			return &agentpb.XrayAPIResponse{Success: false, Error: fmt.Sprintf("parse outbound config: %v", err)}, nil
 		}
 		config, err := outboundConf.Build()

@@ -218,6 +218,8 @@ func (p *ControlProvider) RemoveInbound(ctx context.Context, serverID int64, tag
 // 因为这里先调 removeOutbound 再调 addOutbound。
 func (p *ControlProvider) AddOutbound(ctx context.Context, serverID int64, configJSON []byte) error {
 	if p.isLocal != nil && p.isLocal(serverID) {
+		// 出站也可能带客户端证书（mTLS）；和入站一样先重写成本机 dataDir 下的路径。
+		configJSON = RewriteCertPaths(configJSON, p.dataDir)
 		outbound, tag, err := BuildOutboundConfig(configJSON)
 		if err != nil {
 			return err

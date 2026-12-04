@@ -223,6 +223,11 @@ func (s *NodeTrafficQuotaService) addTrafficDelta(serverID int64, iface string, 
 
 	// Update or create the usage record for this period
 	usage := &entity.NodeTrafficUsage{}
+	// 同一账期只有一行（表上的唯一索引是 server_id + period_start，不含 interface）。
+	// 旧版本可能写过 interface=local/eth0 的 NIC 行；现在 xray-user 是唯一权威来源，
+	// 遇到旧行时直接把它迁移成 xray-user 并用本次增量覆盖，避免：
+	//   1) 找不到 xray-user 行 → INSERT 撞唯一索引，新流量丢失；
+	//   2) 把 xray 流量累加到旧 NIC 总量上，两套统计合并。
 	result := s.db.Where("server_id = ? AND period_start = ?", serverID, periodStart).First(usage)
 
 	if result.Error == gorm.ErrRecordNotFound {
@@ -243,18 +248,38 @@ func (s *NodeTrafficQuotaService) addTrafficDelta(serverID int64, iface string, 
 			log.Printf("[TrafficQuota] failed to create usage record for server %d: %v", serverID, err)
 		}
 	} else if result.Error == nil {
-		// Update existing record
-		s.db.Model(usage).Updates(map[string]interface{}{
-			"rx_bytes":    gorm.Expr("rx_bytes + ?", dRx),
-			"tx_bytes":    gorm.Expr("tx_bytes + ?", dTx),
-			"total_bytes": gorm.Expr("total_bytes + ?", dRx+dTx),
-			"updated_at":  now,
-		})
+		if usage.Interface != iface {
+			// 迁移旧 NIC 行：丢弃旧的网卡口径，改为权威的 xray-user 本轮增量。
+			s.db.Model(usage).Updates(map[string]interface{}{
+				"interface":   iface,
+				"rx_bytes":    dRx,
+				"tx_bytes":    dTx,
+				"total_bytes": dRx + dTx,
+				"updated_at":  now,
+			})
+		} else {
+			s.db.Model(usage).Updates(map[string]interface{}{
+				"rx_bytes":    gorm.Expr("rx_bytes + ?", dRx),
+				"tx_bytes":    gorm.Expr("tx_bytes + ?", dTx),
+				"total_bytes": gorm.Expr("total_bytes + ?", dRx+dTx),
+				"updated_at":  now,
+			})
+		}
 	}
 
-	// Update the cached used_bytes on the server entity
+	// Update the cached used_bytes on the server entity from the authoritative
+	// current-period row, instead of incrementing the cache. Incrementing used to
+	// carry the previous period's total into the new one (and could double count
+	// when a row for the new period already existed).
+	var periodTotal int64
+	if err := s.db.Model(&entity.NodeTrafficUsage{}).
+		Where("server_id = ? AND period_start = ?", serverID, periodStart).
+		Select("COALESCE(total_bytes, 0)").Scan(&periodTotal).Error; err != nil {
+		log.Printf("[TrafficQuota] failed to read period total for server %d: %v", serverID, err)
+		return
+	}
 	s.db.Model(&entity.NodeServer{}).Where("id = ?", serverID).Updates(map[string]interface{}{
-		"traffic_used_bytes":   gorm.Expr("traffic_used_bytes + ?", dRx+dTx),
+		"traffic_used_bytes":   periodTotal,
 		"traffic_period_start": periodStart,
 	})
 }
@@ -288,17 +313,34 @@ func (s *NodeTrafficQuotaService) checkAllQuotas(ctx context.Context) {
 	now := time.Now()
 
 	for _, server := range servers {
-		if !server.HasTrafficQuota() {
-			continue
-		}
-
-		// ── Check if we need to reset the billing period ──
+		// ── 账期重置对所有节点生效 ──
+		// 以前这里先 `if !HasTrafficQuota() { continue }`，没有配额的节点
+		// （包括本地面板节点）traffic_used_bytes 永远不会清零，月流量列会把
+		// 历史累计当成“本月”，越滚越大。配额只影响“超限停机”，不应影响统计周期。
 		periodStart := s.computePeriodStart(now, server.TrafficQuotaResetDay)
 		needsReset := server.TrafficPeriodStart == nil || server.TrafficPeriodStart.Before(periodStart)
 
 		if needsReset {
 			s.resetPeriod(ctx, &server, periodStart)
 			continue // After reset, skip quota check for this cycle
+		}
+
+		// ── 缓存值与本期账期行对账 ──
+		// 旧版本在每次增量时都刷新 traffic_period_start，导致“无配额节点永远不
+		// 进入 needsReset 分支”，traffic_used_bytes 从上个账期一直累加到现在。
+		// 这里以本期 xray-user 行作为权威口径做一次校正，存量虚高值在启动后
+		// 第一轮就会自动恢复；之后增量路径也始终写行总量，不会再漂移。
+		var periodTotal int64
+		if err := s.db.Model(&entity.NodeTrafficUsage{}).
+			Where("server_id = ? AND period_start = ?", server.ID, periodStart).
+			Select("COALESCE(total_bytes, 0)").Scan(&periodTotal).Error; err == nil && periodTotal != server.TrafficUsedBytes {
+			s.db.Model(&entity.NodeServer{}).Where("id = ?", server.ID).
+				Update("traffic_used_bytes", periodTotal)
+			server.TrafficUsedBytes = periodTotal
+		}
+
+		if !server.HasTrafficQuota() {
+			continue
 		}
 
 		// ── Check quota ──
@@ -361,9 +403,17 @@ func (s *NodeTrafficQuotaService) resetPeriod(ctx context.Context, server *entit
 		})
 	}
 
-	// Reset the server's traffic counters
+	// Reset the server's traffic counters. If the new period already has usage
+	// rows (traffic recorded right after the period boundary but before this
+	// reset ran), keep that total instead of zeroing it — otherwise those bytes
+	// are lost from the cached value until the next delta.
+	var periodTotal int64
+	s.db.Model(&entity.NodeTrafficUsage{}).
+		Where("server_id = ? AND period_start = ? AND interface = ?", server.ID, periodStart, TrafficIfaceXrayUser).
+		Select("COALESCE(total_bytes, 0)").Scan(&periodTotal)
+
 	s.db.Model(&entity.NodeServer{}).Where("id = ?", server.ID).Updates(map[string]interface{}{
-		"traffic_used_bytes":   0,
+		"traffic_used_bytes":   periodTotal,
 		"traffic_period_start": periodStart,
 		"traffic_suspended":    false,
 		"traffic_suspended_at": nil,
@@ -461,7 +511,7 @@ func (s *NodeTrafficQuotaService) GetTrafficUsage(ctx context.Context, serverID 
 	periodStart := s.computePeriodStart(now, server.TrafficQuotaResetDay)
 
 	var usage entity.NodeTrafficUsage
-	result := s.db.Where("server_id = ? AND period_start = ?", serverID, periodStart).First(&usage)
+	result := s.db.Where("server_id = ? AND period_start = ? AND interface = ?", serverID, periodStart, TrafficIfaceXrayUser).First(&usage)
 	if result.Error != nil {
 		if result.Error == gorm.ErrRecordNotFound {
 			return nil, nil // No usage record yet

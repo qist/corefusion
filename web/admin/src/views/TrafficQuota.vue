@@ -318,7 +318,8 @@ async function fetchUsage() {
   loadingUsage.value = true
   try {
     // Pull current-period usage for all nodes, then filter by selection.
-    const res = await getTrafficUsageHistory({ months: 1 })
+    // current=1 只取当前账期，避免把上个月的行也显示在“当前用量”里。
+    const res = await getTrafficUsageHistory({ months: 1, current: 1 })
     const data = res.data ?? res
     const all = Array.isArray(data) ? data : (data.items ?? [])
     usageList.value = usageServerID.value ? all.filter(u => u.server_id === usageServerID.value) : all

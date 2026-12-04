@@ -2,6 +2,7 @@ package traffic
 
 import (
 	"strconv"
+	"time"
 
 	"github.com/gin-gonic/gin"
 
@@ -120,10 +121,27 @@ func (h *Handler) GetUsageHistory(c *gin.Context) {
 	for i := range servers {
 		ids = append(ids, servers[i].ID)
 	}
-	usage, err := h.repo.ListTrafficUsage(ctx, ids, months)
+	usage, err := h.repo.ListTrafficUsage(ctx, ids, months, "xray-user")
 	if err != nil {
 		response.InternalError(c, "LIST_FAILED", err.Error())
 		return
+	}
+	// current=1 只返回各节点“当前账期”的行，供“当前用量”页使用；
+	// 否则 months=1 会把上一个账期的记录也带出来（表面看像合并了两个月）。
+	if c.Query("current") == "1" {
+		periods := make(map[int64]time.Time, len(servers))
+		for i := range servers {
+			if servers[i].TrafficPeriodStart != nil {
+				periods[servers[i].ID] = *servers[i].TrafficPeriodStart
+			}
+		}
+		filtered := usage[:0]
+		for _, u := range usage {
+			if ps, ok := periods[u.ServerID]; ok && u.PeriodStart.Equal(ps) {
+				filtered = append(filtered, u)
+			}
+		}
+		usage = filtered
 	}
 	response.OK(c, usage)
 }

@@ -37,10 +37,10 @@ func (r *TrafficQuotaRepository) ListResetLogs(ctx context.Context, subjectType 
 }
 
 // ListTrafficUsage returns raw traffic usage records from node_traffic_usage
-// (the table the quota engine actually writes to). Unlike the quota service's
-// history helpers, this does NOT filter by interface, so it surfaces all
-// recorded accounting rows (e.g. "eth0", "local") for monitoring.
-func (r *TrafficQuotaRepository) ListTrafficUsage(ctx context.Context, serverIDs []int64, months int) ([]entity.NodeTrafficUsage, error) {
+// (the table the quota engine actually writes to). iface optionally filters by
+// interface ("xray-user" is the authoritative user-traffic accounting; pass ""
+// to surface every recorded row, e.g. legacy "eth0"/"local" NIC rows).
+func (r *TrafficQuotaRepository) ListTrafficUsage(ctx context.Context, serverIDs []int64, months int, iface string) ([]entity.NodeTrafficUsage, error) {
 	if months <= 0 {
 		months = 6
 	}
@@ -51,18 +51,21 @@ func (r *TrafficQuotaRepository) ListTrafficUsage(ctx context.Context, serverIDs
 	if len(serverIDs) > 0 {
 		q = q.Where("server_id IN ?", serverIDs)
 	}
+	if iface != "" {
+		q = q.Where("interface = ?", iface)
+	}
 	if err := q.Order("period_start DESC").Find(&items).Error; err != nil {
 		return nil, err
 	}
 	return items, nil
 }
 
-// GetCurrentTrafficUsage returns the node_traffic_usage row for a server's
-// latest period (no interface filter), used by the monitoring view.
+// GetCurrentTrafficUsage returns the latest "xray-user" usage row for a
+// server, used by the monitoring view.
 func (r *TrafficQuotaRepository) GetCurrentTrafficUsage(ctx context.Context, serverID int64) (*entity.NodeTrafficUsage, error) {
 	var u entity.NodeTrafficUsage
 	if err := r.db.WithContext(ctx).
-		Where("server_id = ?", serverID).
+		Where("server_id = ? AND interface = ?", serverID, "xray-user").
 		Order("period_start DESC").
 		First(&u).Error; err != nil {
 		if err == gorm.ErrRecordNotFound {

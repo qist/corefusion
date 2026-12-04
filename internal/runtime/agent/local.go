@@ -230,6 +230,9 @@ func (a *LocalAgent) SyncConfig(ctx context.Context, coreType string, config []b
 					CreatedAt: time.Now(),
 				}).Error; err != nil {
 					log.Printf("[LocalAgent] save config snapshot %s failed: %v", coreType, err)
+				} else {
+					// 每次下发后立即裁剪，避免高频同步在两次定时清理之间堆积大量快照。
+					a.pruneConfigSnapshots(context.Background(), coreType, configSnapshotKeepPerCore)
 				}
 			}
 			log.Printf("[LocalAgent] config synced: %s (version=%d, %d bytes)", coreType, version, len(config))
@@ -271,6 +274,8 @@ func (a *LocalAgent) SyncConfigSync(ctx context.Context, coreType string, config
 			CreatedAt: time.Now(),
 		}).Error; err != nil {
 			log.Printf("[LocalAgent] save config snapshot %s failed: %v", coreType, err)
+		} else {
+			a.pruneConfigSnapshots(context.Background(), coreType, configSnapshotKeepPerCore)
 		}
 	}
 	return nil

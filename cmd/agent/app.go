@@ -475,6 +475,13 @@ func (a *AgentApp) StartLocalDaemons(ctx context.Context) {
 		log.Println("[Agent] log management service started (rotation scheduler)")
 	}
 
+	// 本地库数据清理：配置快照按核心保留最近 N 份；崩溃/轮转日志保留 90 天。
+	// Agent 可能长期离线，不能依赖面板的 log_cleanup_rules。
+	if a.localAgent != nil {
+		a.localAgent.StartDataCleanup(ctx, 6*time.Hour)
+		log.Println("[Agent] local data cleanup started (snapshots/logs)")
+	}
+
 	// 实时在线订阅人上报（与限速完全解耦，不依赖 nft 与限速配置，必须独立启动）
 	a.startOnlineUsersReporter(ctx)
 

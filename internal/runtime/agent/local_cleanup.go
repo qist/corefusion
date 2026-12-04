@@ -26,7 +26,8 @@ func (a *LocalAgent) StartDataCleanup(ctx context.Context, interval time.Duratio
 	if interval <= 0 {
 		interval = 6 * time.Hour
 	}
-	a.RunDataCleanup(ctx)
+	// 首次清理可能涉及几万行删除（历史快照），放到后台避免阻塞核心/代理守护启动。
+	go a.RunDataCleanup(ctx)
 	go func() {
 		ticker := time.NewTicker(interval)
 		defer ticker.Stop()
@@ -47,6 +48,7 @@ func (a *LocalAgent) RunDataCleanup(ctx context.Context) {
 		return
 	}
 	db := a.db.WithContext(ctx)
+	var deleted int64
 
 	// 1) 配置快照：每个 (server_id, core_type) 只保留最近 N 份。
 	// 按库里的实际组合清理，覆盖节点重新配对后 server_id 变化留下的旧数据。
@@ -60,7 +62,7 @@ func (a *LocalAgent) RunDataCleanup(ctx context.Context) {
 			log.Printf("[Agent] list config snapshot keys failed: %v", err)
 		}
 		for _, k := range keys {
-			a.pruneConfigSnapshotsFor(ctx, k.ServerID, k.CoreType, configSnapshotKeepPerCore)
+			deleted += a.pruneConfigSnapshotsFor(ctx, k.ServerID, k.CoreType, configSnapshotKeepPerCore)
 		}
 	}
 
@@ -70,6 +72,7 @@ func (a *LocalAgent) RunDataCleanup(ctx context.Context) {
 		if res := db.Where("crash_at < ?", cutoff).Delete(&entity.CoreCrashLog{}); res.Error != nil {
 			log.Printf("[Agent] cleanup core_crash_logs failed: %v", res.Error)
 		} else if res.RowsAffected > 0 {
+			deleted += res.RowsAffected
 			log.Printf("[Agent] cleaned %d core crash log(s) older than %d days", res.RowsAffected, agentLogRetainDays)
 		}
 	}
@@ -80,7 +83,23 @@ func (a *LocalAgent) RunDataCleanup(ctx context.Context) {
 		if res := db.Where("finished_at < ?", cutoff).Delete(&entity.LogRotationJob{}); res.Error != nil {
 			log.Printf("[Agent] cleanup log_rotation_jobs failed: %v", res.Error)
 		} else if res.RowsAffected > 0 {
+			deleted += res.RowsAffected
 			log.Printf("[Agent] cleaned %d log rotation job(s) older than %d days", res.RowsAffected, agentLogRetainDays)
+		}
+	}
+
+	// SQLite 删除行不会自动缩小文件：首次清理（可能出现几万条旧快照）后回收空间。
+	// 只有删除量较大时才 VACUUM，避免每轮例行 1~2 行也做全库重写。
+	if deleted >= 100 && db.Dialector.Name() == "sqlite" {
+		start := time.Now()
+		if err := db.Exec("VACUUM").Error; err != nil {
+			log.Printf("[Agent] VACUUM after cleanup failed: %v", err)
+		} else {
+			// VACUUM 只重写主库；WAL 仍是旧大小，必须 checkpoint(TRUNCATE) 才真正释放磁盘。
+			if err := db.Exec("PRAGMA wal_checkpoint(TRUNCATE)").Error; err != nil {
+				log.Printf("[Agent] wal_checkpoint after VACUUM failed: %v", err)
+			}
+			log.Printf("[Agent] VACUUM done after cleanup (%d rows, %s)", deleted, time.Since(start).Truncate(time.Millisecond))
 		}
 	}
 }
@@ -95,9 +114,9 @@ func (a *LocalAgent) pruneConfigSnapshots(ctx context.Context, coreType string, 
 	a.pruneConfigSnapshotsFor(ctx, a.serverID, coreType, keep)
 }
 
-func (a *LocalAgent) pruneConfigSnapshotsFor(ctx context.Context, serverID int64, coreType string, keep int) {
+func (a *LocalAgent) pruneConfigSnapshotsFor(ctx context.Context, serverID int64, coreType string, keep int) int64 {
 	if a == nil || a.db == nil || keep <= 0 || serverID <= 0 || coreType == "" {
-		return
+		return 0
 	}
 	db := a.db.WithContext(ctx)
 
@@ -108,15 +127,16 @@ func (a *LocalAgent) pruneConfigSnapshotsFor(ctx context.Context, serverID int64
 		Limit(1).
 		Offset(keep-1).
 		Pluck("id", &cutoffID).Error; err != nil || cutoffID == 0 {
-		return
+		return 0
 	}
 	res := db.Where("server_id = ? AND core_type = ? AND id < ?", serverID, coreType, cutoffID).
 		Delete(&entity.ConfigSnapshot{})
 	if res.Error != nil {
 		log.Printf("[Agent] prune config snapshots (%s) failed: %v", coreType, res.Error)
-		return
+		return 0
 	}
 	if res.RowsAffected > 0 {
 		log.Printf("[Agent] pruned %d old config snapshot(s) for %s", res.RowsAffected, coreType)
 	}
+	return res.RowsAffected
 }

@@ -1984,6 +1984,7 @@ func seedDefaultLogCleanupRules(db *gorm.DB) {
 		// 老库：规则表已有数据，只为「后来新增的日志表」幂等补规则
 		//（新表否则永远没有清理规则，会无限增长）。
 		ensureMissingLogCleanupRules(db)
+		removeObsoleteLogCleanupRules(db)
 		return
 	}
 
@@ -2004,7 +2005,6 @@ func seedDefaultLogCleanupRules(db *gorm.DB) {
 		{Category: "runtime", Table: "runtime_apply_job_targets", DisplayName: "Runtime Apply Job Targets", RetainDays: 90, Enabled: true, CleanupCron: "0 */6 * * *"},
 		{Category: "runtime", Table: "runtime_snapshots", DisplayName: "Runtime Snapshots", RetainDays: 90, Enabled: true, CleanupCron: "0 */6 * * *"},
 		{Category: "runtime", Table: "runtime_apply_jobs", DisplayName: "Runtime Apply Jobs (completed)", RetainDays: 90, Enabled: true, CleanupCron: "0 */6 * * *"},
-		{Category: "runtime", Table: "config_snapshots", DisplayName: "Config Snapshots", RetainDays: 90, Enabled: true, CleanupCron: "0 */6 * * *"},
 		{Category: "runtime", Table: "log_rotation_jobs", DisplayName: "Log Rotation Job History", RetainDays: 90, Enabled: true, CleanupCron: "0 */6 * * *"},
 
 		// ── Commerce log tables (180-day retention, financial logs need longer retention) ──
@@ -2024,7 +2024,6 @@ func seedDefaultLogCleanupRules(db *gorm.DB) {
 
 		// ── Metrics tables (7-day retention, time-series data needs short retention) ──
 		{Category: "metrics", Table: "server_metrics", DisplayName: "Server Metrics", RetainDays: 7, Enabled: true, CleanupCron: "0 */6 * * *"},
-		{Category: "metrics", Table: "speed_test_records", DisplayName: "Speed Test Records", RetainDays: 30, Enabled: true, CleanupCron: "0 */6 * * *"},
 	}
 
 	now := time.Now()
@@ -2038,6 +2037,7 @@ func seedDefaultLogCleanupRules(db *gorm.DB) {
 	log.Printf("seeded %d default log cleanup rules", len(defaults))
 
 	ensureMissingLogCleanupRules(db)
+	removeObsoleteLogCleanupRules(db)
 }
 
 // ensureMissingLogCleanupRules 为「后来新增、但库里已有规则」的日志表补默认清理规则。
@@ -2070,5 +2070,35 @@ func ensureMissingLogCleanupRules(db *gorm.DB) {
 	}
 	if added > 0 {
 		log.Printf("added %d missing log cleanup rules", added)
+	}
+}
+
+// obsoleteLogCleanupTables 是「已经停止建表/从未存在」的日志表清单。
+// 老库里可能残留对应的清理规则：调度器虽然有 HasTable 守卫不会报错，
+// 但前端会展示一条永远删不到东西的规则，且容易误导排障。
+var obsoleteLogCleanupTables = []string{
+	// 已停建的账本/会话表（见 DB_LEGACY_TABLES_CLEANUP.md）
+	"traffic_usage_ledger",
+	"traffic_sessions",
+	// 历史版本种下、但面板/Agent 均不存在的表
+	"security_alerts",
+	"update_jobs",
+	"certificate_jobs",
+	"backup_cleanup_jobs",
+	"speed_test_records",
+	// 只存在于 Agent 本地库，面板规则永远 no-op
+	"config_snapshots",
+}
+
+// removeObsoleteLogCleanupRules 幂等删除遗留/不存在表的清理规则。
+// 只删规则行，不动任何业务表；用户在其他真实表上改过的保留天数/周期不受影响。
+func removeObsoleteLogCleanupRules(db *gorm.DB) {
+	res := db.Where("table_name IN ?", obsoleteLogCleanupTables).Delete(&entity.LogCleanupRule{})
+	if res.Error != nil {
+		log.Printf("WARNING: remove obsolete log cleanup rules failed: %v", res.Error)
+		return
+	}
+	if res.RowsAffected > 0 {
+		log.Printf("removed %d obsolete log cleanup rule(s)", res.RowsAffected)
 	}
 }

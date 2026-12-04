@@ -646,7 +646,6 @@ func NewWithFullConfig(database *gorm.DB, jwtSecret string, webPath string, data
 
 	// Initialize repositories
 	userRepo := repository.NewUserRepository(database)
-	nodeRepo := repository.NewNodeRepository(database)
 	svcRepo := repository.NewServiceRepository(database)
 	endpointRepo := repository.NewEndpointRepository(database)
 	subRepo := repository.NewSubscriptionRepository(database)
@@ -751,7 +750,7 @@ func NewWithFullConfig(database *gorm.DB, jwtSecret string, webPath string, data
 	// 一次性短时票据（M10）：SSE/下载这类无法自定义 Header 的场景用它替代 URL 里的长期 token
 	middleware.InitTicketStore(60 * time.Second)
 	userSvc := userService.NewService(userRepo)
-	nodeSvc := nodeService.NewService(nodeRepo, sharedNodeMgr, subRepo, clientRepo, planTmplRepo)
+	nodeSvc := nodeService.NewService(sharedNodeMgr, subRepo, clientRepo, planTmplRepo)
 	// 「实时连接」需要判断节点是否本机（sing-box clash_api 只在回环）。
 	nodeSvc.SetNodeServerRepo(nodeServerRepoForSync)
 	// 在线列表显示「连接的是哪个入口」：按账号名后缀反查入站。

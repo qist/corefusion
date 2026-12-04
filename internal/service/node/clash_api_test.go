@@ -10,7 +10,6 @@ import (
 
 	agentsvc "corefusion/internal/runtime/agent"
 	agentpb "corefusion/internal/runtime/agent/proto"
-	"corefusion/internal/store/repository"
 )
 
 type fakeOnlineProvider struct {
@@ -38,7 +37,7 @@ func (f *fakeOnlineProvider) FetchSingboxConnectionsOnServer(context.Context, in
 // 未开启 clash_api 时必须直接返回「关闭」，不能回退默认 9090 去连：
 // 否则用户关闭后页面一直显示 connection refused，把关闭误报成故障。
 func TestGetSingboxConnectionsDisabledSkipsProbe(t *testing.T) {
-	svc := &Service{repo: &repository.NodeRepository{}, clashAPIEnabledFn: func() bool { return false }}
+	svc := &Service{clashAPIEnabledFn: func() bool { return false }}
 	res := svc.GetSingboxConnections(context.Background(), 1, SingboxConnectionFilter{})
 	if !res.Unsupported || res.Reason != "clash_api_disabled" {
 		t.Fatalf("unsupported=%v reason=%q, want clash_api_disabled", res.Unsupported, res.Reason)
@@ -64,7 +63,6 @@ func TestGetSingboxConnectionsEnabledReadsConfiguredAddr(t *testing.T) {
 	defer srv.Close()
 
 	svc := &Service{
-		repo:              &repository.NodeRepository{},
 		clashAPIEnabledFn: func() bool { return true },
 		clashAPIAddrFn:    func() string { return strings.TrimPrefix(srv.URL, "http://") },
 	}
@@ -87,7 +85,6 @@ func TestGetSingboxConnectionsEnabledReadsConfiguredAddr(t *testing.T) {
 // 远端 Agent 报告「未开启」时保持关闭语义，而不是拼成不可用错误。
 func TestGetSingboxConnectionsRemoteDisabled(t *testing.T) {
 	svc := &Service{
-		repo: &repository.NodeRepository{},
 		nodeOnline: &fakeOnlineProvider{
 			connErr: errors.New("clash_api_disabled: 该节点未启用 sing-box clash_api"),
 		},

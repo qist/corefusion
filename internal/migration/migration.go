@@ -30,7 +30,6 @@ func Models() []interface{} {
 		&entity.RecoveryCode{},
 
 		// Nodes
-		&entity.Node{},
 
 		// Core Configs
 		&entity.CoreConfig{},

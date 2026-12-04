@@ -141,22 +141,16 @@ func (h *Handler) Overview(c *gin.Context) {
 
 // NodeMetrics handles GET /api/v1/metrics/nodes.
 func (h *Handler) NodeMetrics(c *gin.Context) {
-	var nodes []entity.Node
-	h.db.Find(&nodes)
-
-	var active, inactive int
-	for _, n := range nodes {
-		if n.Status == 1 {
-			active++
-		} else {
-			inactive++
-		}
-	}
+	// 旧实现统计的是已经废弃的 nodes 表（恒为 0）。
+	// 现在按用户可见的节点表 node_servers 统计：active = 已启用。
+	var total, active int64
+	h.db.Model(&entity.NodeServer{}).Count(&total)
+	h.db.Model(&entity.NodeServer{}).Where("enabled = ?", true).Count(&active)
 
 	response.OK(c, gin.H{
-		"total":    len(nodes),
+		"total":    total,
 		"active":   active,
-		"inactive": inactive,
+		"inactive": total - active,
 	})
 }
 

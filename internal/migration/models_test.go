@@ -11,11 +11,11 @@ import (
 // TestModelsUnique 防止模型清单再次漂移：
 // 1) 不能有重复模型（重复 AutoMigrate 会做无用功）；
 // 2) 表名必须唯一；
-// 3) 数量守住 —— 目前 114 个模型，少一个就说明又漏表了。
+// 3) 数量守住 —— 目前 113 个模型，少一个就说明又漏表了。
 func TestModelsUnique(t *testing.T) {
 	models := Models()
-	if len(models) != 114 {
-		t.Fatalf("Models() has %d models, want 114 (update this test when adding a model intentionally)", len(models))
+	if len(models) != 113 {
+		t.Fatalf("Models() has %d models, want 113 (update this test when adding a model intentionally)", len(models))
 	}
 
 	seenType := make(map[string]struct{}, len(models))
@@ -59,6 +59,7 @@ func TestLegacyTablesNotCreated(t *testing.T) {
 		"traffic_usage_ledger",
 		"traffic_sessions",
 		"service_access_policies",
+		"nodes",
 	} {
 		if db.Migrator().HasTable(table) {
 			t.Errorf("legacy table %q should not be created by Models()", table)

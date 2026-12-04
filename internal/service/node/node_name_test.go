@@ -17,14 +17,14 @@ func TestNodeNameUsesNodeServerTable(t *testing.T) {
 	if err != nil {
 		t.Skipf("内存 SQLite 不可用（跳过）：%v", err)
 	}
-	if err := db.AutoMigrate(&entity.Node{}, &entity.NodeServer{}); err != nil {
+	if err := db.AutoMigrate(&entity.NodeServer{}); err != nil {
 		t.Skipf("迁移失败（跳过）：%v", err)
 	}
 	if err := db.Create(&entity.NodeServer{ID: 3, Name: "香港-01", Hostname: "hk1"}).Error; err != nil {
 		t.Fatal(err)
 	}
 
-	svc := NewService(repository.NewNodeRepository(db), nil, nil, nil, nil)
+	svc := NewService(nil, nil, nil, nil)
 	svc.SetNodeServerRepo(repository.NewNodeServerRepository(db))
 	if got := svc.nodeName(3); got != "香港-01" {
 		t.Errorf("nodeName(3) = %q, want 香港-01", got)

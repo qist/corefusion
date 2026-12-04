@@ -18,7 +18,6 @@ import (
 
 // Service handles node business logic.
 type Service struct {
-	repo           *repository.NodeRepository
 	nodeServerRepo *repository.NodeServerRepository
 	nodeOnline     nodeOnlineProvider
 	subRepo        *repository.SubscriptionRepository
@@ -72,8 +71,8 @@ type NodeOnlineFilter struct {
 }
 
 // NewService creates a new node service.
-func NewService(repo *repository.NodeRepository, nodeOnline nodeOnlineProvider, subRepo *repository.SubscriptionRepository, clientRepo *repository.ClientRepository, planTmplRepo *repository.PlanTemplateRepository) *Service {
-	return &Service{repo: repo, nodeOnline: nodeOnline, subRepo: subRepo, clientRepo: clientRepo, planTmplRepo: planTmplRepo}
+func NewService(nodeOnline nodeOnlineProvider, subRepo *repository.SubscriptionRepository, clientRepo *repository.ClientRepository, planTmplRepo *repository.PlanTemplateRepository) *Service {
+	return &Service{nodeOnline: nodeOnline, subRepo: subRepo, clientRepo: clientRepo, planTmplRepo: planTmplRepo}
 }
 
 // SetInboundRepo 注入入站仓储（在线列表显示「连接的是哪个入口」用）。
@@ -671,39 +670,7 @@ func (s *Service) nodeName(serverID int64) string {
 			return srv.Name
 		}
 	}
-	if s.repo != nil {
-		if n, err := s.repo.GetByID(ctx, serverID); err == nil && n != nil && n.Name != "" {
-			return n.Name
-		}
-	}
 	return "#" + strconv.FormatInt(serverID, 10)
-}
-
-// CreateNodeInput is the input for creating a node.
-type CreateNodeInput struct {
-	Name      string `json:"name" binding:"required"`
-	CoreType  string `json:"core_type" binding:"required"`
-	Protocol  string `json:"protocol" binding:"required"`
-	Host      string `json:"host" binding:"required"`
-	Port      int    `json:"port" binding:"required"`
-	Transport string `json:"transport"`
-	TLSMode   string `json:"tls_mode"`
-	Region    string `json:"region"`
-	Tags      string `json:"tags"`
-}
-
-// UpdateNodeInput is the input for updating a node.
-type UpdateNodeInput struct {
-	Name      *string `json:"name"`
-	CoreType  *string `json:"core_type"`
-	Protocol  *string `json:"protocol"`
-	Host      *string `json:"host"`
-	Port      *int    `json:"port"`
-	Transport *string `json:"transport"`
-	TLSMode   *string `json:"tls_mode"`
-	Region    *string `json:"region"`
-	Tags      *string `json:"tags"`
-	Status    *int    `json:"status"`
 }
 
 // SetNodeServerRepo 注入节点服务仓储（判断本机节点用；未注入时按 serverID==1 兜底）。
@@ -786,10 +753,6 @@ func (s *Service) GetSingboxConnections(ctx context.Context, serverID int64, f S
 		Items:     []SingboxConnection{},
 		ByInbound: []SingboxInboundSummary{},
 		UpdatedAt: time.Now().Unix(),
-	}
-	if s.repo == nil {
-		res.Unsupported, res.Reason = true, "node repository not configured"
-		return res
 	}
 	isLocal := true
 	if s.nodeServerRepo != nil {

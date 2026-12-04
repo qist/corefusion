@@ -133,7 +133,7 @@ var (
 
 // initNetworkTrafficAccounting returns the shared nftables tracker (nil if disabled)
 // and starts the accounting bridge exactly once.
-func initNetworkTrafficAccounting(subRepo *repository.SubscriptionRepository, clientRepo *repository.ClientRepository, inboundRepo *repository.InboundConfigRepository) *trafficSvc.SubscriptionIPTracker {
+func initNetworkTrafficAccounting(db *gorm.DB, subRepo *repository.SubscriptionRepository, clientRepo *repository.ClientRepository, inboundRepo *repository.InboundConfigRepository) *trafficSvc.SubscriptionIPTracker {
 	if os.Getenv("CF_NETWORK_TRAFFIC_ACCOUNTING") == "0" {
 		return nil
 	}
@@ -146,7 +146,7 @@ func initNetworkTrafficAccounting(subRepo *repository.SubscriptionRepository, cl
 	}
 	tracker := networkTrafficTracker
 	networkBridgeOnce.Do(func() {
-		bridge := trafficSvc.NewNetworkTrafficBridge(tracker, subRepo, clientRepo, inboundRepo)
+		bridge := trafficSvc.NewNetworkTrafficBridge(db, tracker, subRepo, clientRepo, inboundRepo)
 		go bridge.Run(context.Background(), 30*time.Second)
 	})
 	return tracker
@@ -1218,6 +1218,7 @@ func NewWithFullConfig(database *gorm.DB, jwtSecret string, webPath string, data
 	inboundMgr := clientSvc.NewInboundManager(inboundConfigRepo)
 	inboundMgr.SetServerRepo(nodeServerRepoForSync)
 	clientSvcInst := clientSvc.NewService(clientRepo, planSvcInst, subRepo, inboundConfigRepo, inboundMgr)
+	clientSvcInst.SetTrafficPeriodDB(database)
 
 	// Inject client service into plan service for account synchronization
 	// when new nodes are added to a plan's node group.
@@ -1296,7 +1297,7 @@ func NewWithFullConfig(database *gorm.DB, jwtSecret string, webPath string, data
 	middleware.SetSubscribeDeniedRecorder(publicSubH.RecordDeniedAccess)
 	publicSubH.SetRateLimitPusher(rateLimitSvcInst, nodeServerRepoForSync)
 	publicSubH.SetServerMetricRepo(repository.NewServerMetricRepository(database))
-	if tracker := initNetworkTrafficAccounting(subRepo, clientRepo, inboundConfigRepo); tracker != nil {
+	if tracker := initNetworkTrafficAccounting(database, subRepo, clientRepo, inboundConfigRepo); tracker != nil {
 		publicSubH.SetNetworkTracker(tracker)
 	}
 	clientH := clientHandler.NewHandler(clientSvcInst)
@@ -2179,6 +2180,7 @@ func NewWithFullConfig(database *gorm.DB, jwtSecret string, webPath string, data
 				clientsGroup.GET("", clientH.ListClients)
 				clientsGroup.GET("/:id", clientH.GetClient)
 				clientsGroup.GET("/:id/orders", planH.ListClientOrders)
+				clientsGroup.GET("/:id/traffic-periods", clientH.GetTrafficPeriods)
 				// 写操作对齐客户端管理菜单的 operator 角色：viewer 只读
 				clientWrite := protected.Group("/clients").Use(middleware.RequireRole(domainuser.RoleOperator))
 				{
@@ -2864,8 +2866,8 @@ func NewWithFullConfig(database *gorm.DB, jwtSecret string, webPath string, data
 				nodeServerSvcInst.WithTrafficQuotaService(trafficQuotaSvc)
 				nodeMgrForPhase3.SetTrafficQuotaProcessor(trafficQuotaSvc)
 
-				// Wire node traffic quota service into client auth for GET /client-auth/traffic-history
-				clientauthSvcInst.SetTrafficQuotaSvc(trafficQuotaSvc)
+				// Wire client purchase-cycle traffic repo for GET /client-auth/traffic-history
+				clientauthSvcInst.SetTrafficPeriodRepo(repository.NewClientTrafficPeriodRepository(database))
 
 				// Start the traffic quota checker in the background
 				go trafficQuotaSvc.Start(context.Background())
@@ -4763,11 +4765,8 @@ func NewPortalEngine(database *gorm.DB) *gin.Engine {
 	// P1: 注入 ReferralService — 注册时自动绑定邀请关系 + 套餐激活时触发返利
 	clientauthSvcInst.SetReferralService(referralSvcInst)
 
-	// Wire node traffic quota service for GET /client-auth/traffic-history
-	// (only the DB-backed history query is used; nodeMgr is not required here)
-	nodeServerRepoForTH := repository.NewNodeServerRepository(database)
-	portalTrafficQuotaSvc := nodeServerSvc.NewNodeTrafficQuotaService(database, nodeServerRepoForTH, nil)
-	clientauthSvcInst.SetTrafficQuotaSvc(portalTrafficQuotaSvc)
+	// Wire client purchase-cycle traffic repo for GET /client-auth/traffic-history
+	clientauthSvcInst.SetTrafficPeriodRepo(repository.NewClientTrafficPeriodRepository(database))
 
 	commerceSvcInst.SetReferralService(referralSvcInst)
 
@@ -4911,7 +4910,7 @@ func NewPortalEngine(database *gorm.DB) *gin.Engine {
 	// 订阅被限流（429）也落一条访问日志：429 在 handler 之前返回，
 	// 不带这个钩子的话管理端「订阅访问日志」看不到限流记录。
 	middleware.SetSubscribeDeniedRecorder(portalPublicSubH.RecordDeniedAccess)
-	if tracker := initNetworkTrafficAccounting(subRepo, clientRepo, inboundConfigRepo); tracker != nil {
+	if tracker := initNetworkTrafficAccounting(database, subRepo, clientRepo, inboundConfigRepo); tracker != nil {
 		portalPublicSubH.SetNetworkTracker(tracker)
 	}
 	clientExtH := clientextHandler.NewHandler(

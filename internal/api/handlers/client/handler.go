@@ -162,3 +162,23 @@ func (h *Handler) ResetUsage(c *gin.Context) {
 	}
 	response.OK(c, gin.H{"message": "usage reset"})
 }
+
+// GetTrafficPeriods handles GET /api/v1/clients/:id/traffic-periods.
+// Returns the client's traffic usage per purchase cycle (newest first).
+func (h *Handler) GetTrafficPeriods(c *gin.Context) {
+	id, err := strconv.ParseInt(c.Param("id"), 10, 64)
+	if err != nil {
+		response.BadRequest(c, "INVALID_ID", "invalid client id")
+		return
+	}
+	limit := 0
+	if v, perr := strconv.Atoi(c.Query("limit")); perr == nil {
+		limit = v
+	}
+	items, err := h.svc.ListTrafficPeriods(c.Request.Context(), id, limit)
+	if err != nil {
+		response.InternalError(c, "LIST_FAILED", err.Error())
+		return
+	}
+	response.OK(c, gin.H{"items": items})
+}

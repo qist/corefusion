@@ -6,14 +6,12 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
-	"sort"
 	"strings"
 	"time"
 
 	"corefusion/internal/auth/jwt"
 	"corefusion/internal/auth/password"
 	"corefusion/internal/model/entity"
-	"corefusion/internal/service/nodeserver"
 	"corefusion/internal/service/shortlink"
 	"corefusion/internal/store/repository"
 	"corefusion/pkg/netutil"
@@ -26,15 +24,15 @@ type SettingStore interface {
 
 // Service handles client authentication and self-service operations.
 type Service struct {
-	clientRepo      *repository.ClientRepository
-	tmplRepo        *repository.PlanTemplateRepository
-	subRepo         *repository.SubscriptionRepository
-	balanceRepo     *repository.ClientBalanceRepository
-	referralSvc     *ReferralService // P1: 邀请码注册绑定
-	settingSvc      SettingStore
-	jwt             *jwt.JWT
-	trafficQuotaSvc *nodeserver.NodeTrafficQuotaService
-	shortLinks      *shortlink.Service
+	clientRepo        *repository.ClientRepository
+	tmplRepo          *repository.PlanTemplateRepository
+	subRepo           *repository.SubscriptionRepository
+	balanceRepo       *repository.ClientBalanceRepository
+	referralSvc       *ReferralService // P1: 邀请码注册绑定
+	settingSvc        SettingStore
+	jwt               *jwt.JWT
+	trafficPeriodRepo *repository.ClientTrafficPeriodRepository
+	shortLinks        *shortlink.Service
 	// selfUnbanCheck 由 SelfUnbanService.CanSelfUnban 注入（避免 Service↔SelfUnbanService 循环依赖）。
 	// 登录时判定"被封账号能否走自助解封分支"。
 	selfUnbanCheck func(ctx context.Context, client *entity.Client) (bool, string)
@@ -74,10 +72,9 @@ func (s *Service) SetShortLinkService(svc *shortlink.Service) {
 	s.shortLinks = svc
 }
 
-// SetTrafficQuotaSvc injects the node traffic quota service, used to aggregate a
-// client's traffic history across the billing nodes of their subscription.
-func (s *Service) SetTrafficQuotaSvc(svc *nodeserver.NodeTrafficQuotaService) {
-	s.trafficQuotaSvc = svc
+// SetTrafficPeriodRepo injects the client purchase-cycle traffic repository.
+func (s *Service) SetTrafficPeriodRepo(repo *repository.ClientTrafficPeriodRepository) {
+	s.trafficPeriodRepo = repo
 }
 
 // SetSelfUnbanChecker 注入自解封资格判定（由 router 在构造 SelfUnbanService 后接线）。
@@ -85,66 +82,49 @@ func (s *Service) SetSelfUnbanChecker(fn func(ctx context.Context, client *entit
 	s.selfUnbanCheck = fn
 }
 
-// TrafficHistoryPoint is one monthly data point of a client's aggregated traffic
-// across the billing nodes of their subscription.
+// TrafficHistoryPoint is one purchase-cycle data point of a client's own traffic.
 type TrafficHistoryPoint struct {
-	PeriodStart time.Time `json:"period_start"`
-	RxBytes     int64     `json:"rx_bytes"`
-	TxBytes     int64     `json:"tx_bytes"`
-	TotalBytes  int64     `json:"total_bytes"`
+	PeriodStart time.Time  `json:"period_start"`
+	PeriodEnd   *time.Time `json:"period_end,omitempty"`
+	RxBytes     int64      `json:"rx_bytes"`
+	TxBytes     int64      `json:"tx_bytes"`
+	TotalBytes  int64      `json:"total_bytes"`
+	PlanName    string     `json:"plan_name,omitempty"`
+	Source      string     `json:"source,omitempty"`
+	Status      string     `json:"status,omitempty"`
 }
 
-// GetTrafficHistory returns the authenticated client's traffic usage history (trend),
-// aggregated across the billing nodes (Subscription.BillingNodeIDs) of the client's
-// subscription. Returns an empty slice when the client has no subscription, no billing
-// nodes, or the quota service is not wired. Safe for the portal "future extension"
-// endpoint GET /api/v1/client-auth/traffic-history.
+// GetTrafficHistory returns the authenticated client's own traffic usage per
+// purchase cycle (newest first). Unlike the old implementation, it does not
+// aggregate node-wide counters across billing nodes: those included every
+// user's traffic on the node, not this client's usage.
+//
+// Endpoint: GET /api/v1/client-auth/traffic-history?months=N (1-24, default 6).
 func (s *Service) GetTrafficHistory(ctx context.Context, clientID int64, months int) ([]TrafficHistoryPoint, error) {
 	if months <= 0 || months > 24 {
 		months = 6
 	}
-	if s.trafficQuotaSvc == nil {
+	if s.trafficPeriodRepo == nil {
 		return []TrafficHistoryPoint{}, nil
 	}
-	client, err := s.clientRepo.GetByID(ctx, clientID)
+	rows, err := s.trafficPeriodRepo.ListByClient(ctx, clientID, months)
 	if err != nil {
 		return nil, err
 	}
-	if client.SubscriptionID == nil || *client.SubscriptionID == 0 {
-		return []TrafficHistoryPoint{}, nil
+	points := make([]TrafficHistoryPoint, 0, len(rows))
+	for i := range rows {
+		p := rows[i]
+		points = append(points, TrafficHistoryPoint{
+			PeriodStart: p.StartedAt,
+			PeriodEnd:   p.EndedAt,
+			RxBytes:     p.UsedDown,
+			TxBytes:     p.UsedUp,
+			TotalBytes:  p.UsedTotal,
+			PlanName:    p.PlanName,
+			Source:      p.Source,
+			Status:      p.Status,
+		})
 	}
-	sub, err := s.subRepo.GetByID(ctx, *client.SubscriptionID)
-	if err != nil {
-		return nil, err
-	}
-	nodeIDs := []int64(sub.BillingNodeIDs)
-	if len(nodeIDs) == 0 {
-		return []TrafficHistoryPoint{}, nil
-	}
-	usage, err := s.trafficQuotaSvc.GetTrafficHistoryByServers(ctx, nodeIDs, months)
-	if err != nil {
-		return nil, err
-	}
-	agg := make(map[time.Time]*TrafficHistoryPoint, len(usage))
-	for i := range usage {
-		u := usage[i]
-		total := u.RxBytes + u.TxBytes
-		p, ok := agg[u.PeriodStart]
-		if !ok {
-			p = &TrafficHistoryPoint{PeriodStart: u.PeriodStart}
-			agg[u.PeriodStart] = p
-		}
-		p.RxBytes += u.RxBytes
-		p.TxBytes += u.TxBytes
-		p.TotalBytes += total
-	}
-	points := make([]TrafficHistoryPoint, 0, len(agg))
-	for _, p := range agg {
-		points = append(points, *p)
-	}
-	sort.Slice(points, func(i, j int) bool {
-		return points[i].PeriodStart.After(points[j].PeriodStart)
-	})
 	return points, nil
 }
 

@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"corefusion/internal/model/entity"
+	"corefusion/internal/service/clienttraffic"
 )
 
 var downgradeSchedulerOnce sync.Once
@@ -165,6 +166,13 @@ func (s *Service) applyScheduledChange(ctx context.Context, order *entity.PlanOr
 				"updated_at":           now,
 			}).Error; err != nil {
 			log.Printf("[PlanChange] reset subscription usage for client %d failed: %v", client.ID, err)
+		}
+	}
+
+	// 购买周期：套餐切换生效即开启新的流量周期。
+	if client.SubscriptionID != nil {
+		if err := clienttraffic.Rollover(ctx, s.db, client.ID, *client.SubscriptionID, order.OrderType, variant.Name, &order.ID); err != nil {
+			log.Printf("[PlanChange] open traffic period for client %d failed: %v", client.ID, err)
 		}
 	}
 

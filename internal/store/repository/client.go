@@ -157,6 +157,7 @@ func (r *ClientRepository) PurgeClientScopedData(ctx context.Context, clientID i
 			`DELETE FROM balance_transactions WHERE client_id = ?`,
 			`DELETE FROM client_balances WHERE client_id = ?`,
 			// 其他客户级数据
+			`DELETE FROM client_traffic_periods WHERE client_id = ?`,
 			`DELETE FROM client_gifts WHERE client_id = ?`,
 			`DELETE FROM client_log_packages WHERE client_id = ?`,
 			`DELETE FROM client_oauth_bindings WHERE client_id = ?`,

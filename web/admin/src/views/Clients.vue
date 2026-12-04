@@ -49,13 +49,14 @@
       <el-table-column :label="t('common.status')" width="80">
         <template #default="{row}"><el-tag :type="statusType(row.status)" size="small">{{ statusLabel(row.status) }}</el-tag></template>
       </el-table-column>
-      <el-table-column :label="t('common.actions')" width="640">
+      <el-table-column :label="t('common.actions')" width="720">
         <template #default="{row}">
           <div style="display:flex;gap:2px;align-items:center;white-space:nowrap">
             <el-button size="small" type="primary" @click="showRenewDialog(row)">{{ t('client.renew') }}</el-button>
             <el-button size="small" type="success" @click="showUpgradeDialog(row)">{{ t('client.upgrade') }}</el-button>
             <el-button size="small" @click="showDowngradeDialog(row)">{{ t('client.downgrade') }}</el-button>
             <el-button size="small" @click="showOrdersDialog(row)">{{ t('client.orders') }}</el-button>
+            <el-button size="small" @click="showTrafficPeriods(row)">{{ t('client.trafficPeriods') }}</el-button>
             <el-button v-if="row.status==='active'" size="small" type="warning" @click="suspendClient(row)">{{ t('client.suspend') }}</el-button>
             <el-button v-if="row.status==='suspended'" size="small" type="success" @click="restoreClient(row)">{{ t('client.restore') }}</el-button>
             <el-button size="small" @click="resetUsage(row)">{{ t('client.resetUsage') }}</el-button>
@@ -77,6 +78,7 @@
         <el-button size="small" type="success" @click="showUpgradeDialog(row)">{{ t('client.upgrade') }}</el-button>
         <el-button size="small" @click="showDowngradeDialog(row)">{{ t('client.downgrade') }}</el-button>
         <el-button size="small" @click="showOrdersDialog(row)">{{ t('client.orders') }}</el-button>
+        <el-button size="small" @click="showTrafficPeriods(row)">{{ t('client.trafficPeriods') }}</el-button>
         <el-button v-if="row.status==='active'" size="small" type="warning" @click="suspendClient(row)">{{ t('client.suspend') }}</el-button>
         <el-button v-if="row.status==='suspended'" size="small" type="success" @click="restoreClient(row)">{{ t('client.restore') }}</el-button>
         <el-button size="small" @click="resetUsage(row)">{{ t('client.resetUsage') }}</el-button>
@@ -225,6 +227,42 @@
       </el-table>
     </el-dialog>
 
+    <!-- Traffic Periods Dialog -->
+    <el-dialog v-model="periodsDialog" :title="t('client.trafficPeriods') + (periodsClient ? ' - ' + periodsClient.email : '')" width="860px">
+      <el-table :data="trafficPeriods" v-loading="periodsLoading" stripe size="small" max-height="480">
+        <el-table-column :label="t('client.periodStart')" min-width="150">
+          <template #default="{row}">{{ fmtPeriodTime(row.started_at) }}</template>
+        </el-table-column>
+        <el-table-column :label="t('client.periodEnd')" min-width="150">
+          <template #default="{row}">{{ row.ended_at ? fmtPeriodTime(row.ended_at) : t('client.periodActive') }}</template>
+        </el-table-column>
+        <el-table-column prop="plan_name" :label="t('client.plan')" min-width="110" show-overflow-tooltip />
+        <el-table-column :label="t('client.periodSource')" width="110">
+          <template #default="{row}">
+            <el-tag size="small" :type="periodSourceColor(row.source)">{{ periodSourceLabel(row.source) }}</el-tag>
+          </template>
+        </el-table-column>
+        <el-table-column :label="t('client.periodUpload')" width="110">
+          <template #default="{row}">{{ formatBytes(row.used_up) }}</template>
+        </el-table-column>
+        <el-table-column :label="t('client.periodDownload')" width="110">
+          <template #default="{row}">{{ formatBytes(row.used_down) }}</template>
+        </el-table-column>
+        <el-table-column :label="t('client.periodTotal')" width="110">
+          <template #default="{row}">{{ formatBytes(row.used_total) }}</template>
+        </el-table-column>
+        <el-table-column :label="t('common.status')" width="100">
+          <template #default="{row}">
+            <el-tag size="small" :type="row.status === 'active' ? 'success' : 'info'">
+              {{ row.status === 'active' ? t('client.periodActive') : t('client.periodClosed') }}
+            </el-tag>
+          </template>
+        </el-table-column>
+      </el-table>
+      <el-empty v-if="!periodsLoading && trafficPeriods.length === 0" :description="t('common.noData')" />
+      <div class="hint" style="margin-top:8px">{{ t('client.periodHint') }}</div>
+    </el-dialog>
+
     <!-- Reset Password Dialog -->
     <el-dialog v-model="resetPwdDialog" :title="t('client.resetPwd')" width="400">
       <el-form :model="resetPwdForm" label-width="80px">
@@ -328,6 +366,10 @@ const downgradeLoading = ref(false)
 // Orders
 const ordersDialog = ref(false)
 const clientOrders = ref([])
+const periodsDialog = ref(false)
+const periodsLoading = ref(false)
+const periodsClient = ref(null)
+const trafficPeriods = ref([])
 
 // Reset Password
 const resetPwdDialog = ref(false)
@@ -615,6 +657,25 @@ async function showOrdersDialog(row) {
     clientOrders.value = r.items || []
   } catch { clientOrders.value = [] }
 }
+async function showTrafficPeriods(row) {
+  periodsClient.value = row
+  periodsDialog.value = true
+  periodsLoading.value = true
+  trafficPeriods.value = []
+  try {
+    const r = await client.get(`/clients/${row.id}/traffic-periods`, { params: { limit: 24 } })
+    trafficPeriods.value = Array.isArray(r) ? r : (r?.items || [])
+  } catch { trafficPeriods.value = [] } finally { periodsLoading.value = false }
+}
+const fmtPeriodTime = (v) => v ? String(v).replace('T', ' ').substring(0, 19) : '-'
+const periodSourceLabel = (s) => ({
+  new: t('client.periodSourceNew'), renew: t('client.periodSourceRenew'),
+  upgrade: t('client.periodSourceUpgrade'), downgrade: t('client.periodSourceDowngrade'),
+  trial_convert: t('client.periodSourceTrial'), admin_change: t('client.periodSourceAdmin'),
+  auto: t('client.periodSourceAuto')
+})[s] || s
+const periodSourceColor = (s) => ({ new: 'success', renew: '', upgrade: 'warning', downgrade: 'info', trial_convert: 'danger', admin_change: 'warning', auto: 'info' })[s] || ''
+
 const orderTypeLabel = (type) => ({ new:t('client.orderNew'), renew:t('client.renew'), upgrade:t('client.upgrade'), downgrade:t('client.downgrade'), trial_convert:t('client.trialConvert') })[type] || type
 const orderTypeColor = (type) => ({ new:'success', renew:'', upgrade:'warning', downgrade:'info', trial_convert:'danger' })[type] || ''
 const orderStatusLabel = (s) => ({ pending:t('client.orderPending'), paid:t('client.orderPaid'), scheduled:t('client.orderScheduled'), completed:t('client.orderCompleted'), cancelled:t('client.orderCancelled'), refunded:t('client.orderRefunded') })[s] || s

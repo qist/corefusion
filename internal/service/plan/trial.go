@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"corefusion/internal/model/entity"
+	"corefusion/internal/service/clienttraffic"
 )
 
 var trialSchedulerOnce sync.Once
@@ -153,6 +154,13 @@ func (s *Service) convertTrialToVariant(ctx context.Context, client *entity.Clie
 				"expires_at":       newExpiry,
 				"updated_at":       now,
 			}).Error
+	}
+
+	// 购买周期：试用转正即开启新的流量周期。
+	if client.SubscriptionID != nil {
+		if err := clienttraffic.Rollover(ctx, s.db, client.ID, *client.SubscriptionID, entity.ClientTrafficPeriodSourceTrialConvert, variant.Name, &order.ID); err != nil {
+			log.Printf("[Trial] open traffic period for client %d failed: %v", client.ID, err)
+		}
 	}
 
 	expiryText := "never"

@@ -36,7 +36,7 @@ func TestActivatePlanRenewQuotaPolicy(t *testing.T) {
 			if err != nil {
 				t.Fatalf("open sqlite: %v", err)
 			}
-			if err := db.AutoMigrate(&entity.Client{}, &entity.Subscription{}, &entity.PlanTemplate{}, &entity.PlanVariant{}); err != nil {
+			if err := db.AutoMigrate(&entity.Client{}, &entity.Subscription{}, &entity.PlanTemplate{}, &entity.PlanVariant{}, &entity.ClientTrafficPeriod{}); err != nil {
 				t.Fatalf("migrate: %v", err)
 			}
 			clientRepo := repository.NewClientRepository(db)
@@ -73,7 +73,7 @@ func TestActivatePlanRenewQuotaPolicy(t *testing.T) {
 			}
 			svc := &CommerceService{db: db, clientRepo: clientRepo, subRepo: subRepo}
 
-			if err := svc.activatePlan(ctx, client, tmpl, variant, entity.OrderTypeRenew); err != nil {
+			if err := svc.activatePlan(ctx, client, tmpl, variant, entity.OrderTypeRenew, nil); err != nil {
 				t.Fatalf("activatePlan: %v", err)
 			}
 

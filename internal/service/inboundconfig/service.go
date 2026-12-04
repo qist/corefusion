@@ -16,6 +16,7 @@ import (
 	"corefusion/internal/domain"
 	"corefusion/internal/model/entity"
 	"corefusion/internal/runtime/firewall"
+	"corefusion/internal/service/clienttraffic"
 	coreconfigSvc "corefusion/internal/service/coreconfig"
 	"corefusion/internal/store/repository"
 )
@@ -838,6 +839,12 @@ func (s *Service) updateSubscriptionTraffic(ctx context.Context, statsEmail stri
 			"last_node_usage_at": now,
 		}).Error; err != nil {
 		log.Printf("trafficsync: failed to update client %d usage: %v", client.ID, err)
+	}
+
+	// 购买周期统计：与配额缓存解耦，按增量累加到当前周期行；
+	// 月度配额重置/管理员重置只清配额缓存，不会打断周期统计。
+	if err := clienttraffic.AddUsage(ctx, s.db, client.ID, *client.SubscriptionID, upDelta, downDelta); err != nil {
+		log.Printf("trafficsync: failed to update client %d traffic period: %v", client.ID, err)
 	}
 }
 

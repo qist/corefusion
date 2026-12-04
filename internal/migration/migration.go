@@ -59,6 +59,7 @@ func Models() []interface{} {
 
 		// Traffic & Quota
 		&entity.InboundUserTraffic{},
+		&entity.ClientTrafficPeriod{},
 		&entity.TrafficQuota{},
 		&entity.TrafficUsageLedger{},
 		&entity.TrafficUsageSummary{},

@@ -22,6 +22,7 @@ import (
 
 	"corefusion/internal/model/entity"
 	"corefusion/internal/security/crypto"
+	"corefusion/internal/service/clienttraffic"
 	"corefusion/internal/service/system"
 	"corefusion/internal/store/repository"
 )
@@ -930,7 +931,7 @@ func (s *CommerceService) CreateOrder(ctx context.Context, clientID int64, input
 			return nil, err
 		}
 		if !isScheduled {
-			if err := s.activatePlan(ctx, client, tmpl, variant, input.OrderType); err != nil {
+			if err := s.activatePlan(ctx, client, tmpl, variant, input.OrderType, &order.ID); err != nil {
 				return nil, fmt.Errorf("failed to activate plan: %v", err)
 			}
 		}
@@ -1070,7 +1071,7 @@ func (s *CommerceService) CreateOrder(ctx context.Context, clientID int64, input
 
 		// 激活套餐（升级为预约切换，到点由调度器执行）
 		if !isScheduled {
-			if err := s.activatePlan(ctx, client, tmpl, variant, input.OrderType); err != nil {
+			if err := s.activatePlan(ctx, client, tmpl, variant, input.OrderType, &planOrderID); err != nil {
 				return nil, fmt.Errorf("failed to activate plan: %v", err)
 			}
 		}
@@ -2436,7 +2437,7 @@ func (s *CommerceService) processChargePayment(ctx context.Context, exec *gorm.D
 				if client.PlanID > 0 && client.Status != "expired" {
 					orderType = entity.OrderTypeRenew
 				}
-				if err := s.activatePlanTx(ctx, tx, &client, tmpl, variant, orderType); err != nil {
+				if err := s.activatePlanTx(ctx, tx, &client, tmpl, variant, orderType, nil); err != nil {
 					return err
 				}
 			}
@@ -2520,7 +2521,7 @@ func (s *CommerceService) hasPendingPlanChange(ctx context.Context, clientID int
 }
 
 // activatePlan assigns the plan to the client and creates/updates subscription.
-func (s *CommerceService) activatePlan(ctx context.Context, client *entity.Client, tmpl *entity.PlanTemplate, variant *entity.PlanVariant, orderType string) error {
+func (s *CommerceService) activatePlan(ctx context.Context, client *entity.Client, tmpl *entity.PlanTemplate, variant *entity.PlanVariant, orderType string, orderID *int64) error {
 	now := time.Now()
 	client.PlanID = tmpl.ID
 	client.PlanVariantID = variant.ID
@@ -2627,6 +2628,13 @@ func (s *CommerceService) activatePlan(ctx context.Context, client *entity.Clien
 		s.subRepo.Update(ctx, sub)
 	}
 
+	// 购买周期：套餐生效即开启新的流量周期，历史周期保留。
+	if client.SubscriptionID != nil {
+		if err := clienttraffic.Rollover(ctx, s.db, client.ID, *client.SubscriptionID, orderType, planDisplayName(tmpl, variant), orderID); err != nil {
+			log.Printf("[commerce] failed to open traffic period for client %d: %v", client.ID, err)
+		}
+	}
+
 	// 套餐激活成功后，为客户端在所有入站创建/确保账号。复用 plan.Service.SyncAccountsForTemplate
 	// 已有链路（SyncAccountsForNewInbound → InboundManager.AddUserToInbound）：
 	// 生成 UUID/Password、写入 config_json 持久化、通过 xray gRPC 热添加到运行中的 xray（本地+远程）。
@@ -2647,7 +2655,7 @@ func (s *CommerceService) activatePlan(ctx context.Context, client *entity.Clien
 // gorm.DB executor (which may be a transaction) instead of the service's repos.
 // This ensures plan activation writes are included in the caller's transaction
 // and roll back on failure. (S-4 fix)
-func (s *CommerceService) activatePlanTx(ctx context.Context, tx *gorm.DB, client *entity.Client, tmpl *entity.PlanTemplate, variant *entity.PlanVariant, orderType string) error {
+func (s *CommerceService) activatePlanTx(ctx context.Context, tx *gorm.DB, client *entity.Client, tmpl *entity.PlanTemplate, variant *entity.PlanVariant, orderType string, orderID *int64) error {
 	now := time.Now()
 	client.PlanID = tmpl.ID
 	client.PlanVariantID = variant.ID
@@ -2743,6 +2751,13 @@ func (s *CommerceService) activatePlanTx(ctx context.Context, tx *gorm.DB, clien
 		}
 		sub.NextResetAt = entity.NextQuotaResetAt(sub.QuotaResetCycle, sub.QuotaResetDay, now)
 		tx.Save(&sub)
+	}
+
+	// 购买周期：套餐生效即开启新的流量周期，历史周期保留（与激活同一事务）。
+	if client.SubscriptionID != nil {
+		if err := clienttraffic.RolloverTx(ctx, tx, client.ID, *client.SubscriptionID, orderType, planDisplayName(tmpl, variant), orderID); err != nil {
+			return err
+		}
 	}
 
 	// Account sync is async and side-effectful — do it outside the tx path.
@@ -3191,4 +3206,15 @@ func maskEmail(email string) string {
 		return "***@***"
 	}
 	return email[:1] + "***" + email[at:]
+}
+
+// planDisplayName returns the label stored on a traffic period row.
+func planDisplayName(tmpl *entity.PlanTemplate, variant *entity.PlanVariant) string {
+	if variant != nil && variant.Name != "" {
+		return variant.Name
+	}
+	if tmpl != nil {
+		return tmpl.Name
+	}
+	return ""
 }

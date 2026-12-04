@@ -8,8 +8,11 @@ import (
 	"strings"
 	"time"
 
+	"gorm.io/gorm"
+
 	"corefusion/internal/auth/password"
 	"corefusion/internal/model/entity"
+	"corefusion/internal/service/clienttraffic"
 	"corefusion/internal/service/inbounduser"
 	"corefusion/internal/service/plan"
 	"corefusion/internal/store/repository"
@@ -48,6 +51,8 @@ type Service struct {
 	balanceCleaner BalanceCleaner
 	// rateLimitUpdater 是"客户限速变更 → 节点立即生效"的推送能力 ✓（可选注入 ✓）。
 	rateLimitUpdater RateLimitUpdater
+	// db 用于客户购买周期流量（client_traffic_periods）的读写。
+	db *gorm.DB
 }
 
 // BalanceCleaner 是"按客户 ID 清理余额与余额流水"的能力 ✓（由余额/流水仓储实现 ✓）。
@@ -67,6 +72,17 @@ func (s *Service) SetBalanceCleaner(c BalanceCleaner) { s.balanceCleaner = c }
 
 // SetRateLimitUpdater 注入限速变更推送能力 ✓（router 装配时调用）。
 func (s *Service) SetRateLimitUpdater(u RateLimitUpdater) { s.rateLimitUpdater = u }
+
+// SetTrafficPeriodDB 注入数据库句柄，用于客户购买周期流量的读写。
+func (s *Service) SetTrafficPeriodDB(db *gorm.DB) { s.db = db }
+
+// ListTrafficPeriods returns the client's purchase-cycle traffic rows (newest first).
+func (s *Service) ListTrafficPeriods(ctx context.Context, clientID int64, limit int) ([]entity.ClientTrafficPeriod, error) {
+	if s.db == nil {
+		return []entity.ClientTrafficPeriod{}, nil
+	}
+	return repository.NewClientTrafficPeriodRepository(s.db).ListByClient(ctx, clientID, limit)
+}
 
 // NewService creates a new client service.
 func NewService(
@@ -430,6 +446,7 @@ func (s *Service) UpdateClient(ctx context.Context, id int64, input struct {
 	}
 	// 记录限速旧值：更新后若有变化则推送到节点立即生效（不必等用户重拉订阅）
 	oldDown, oldUp, oldConn := client.SpeedLimitMbps, client.SpeedLimitUpMbps, client.ConcurrentLimit
+	oldVariantID := client.PlanVariantID
 	if input.Password != nil {
 		h, err := hashClientPassword(*input.Password)
 		if err != nil {
@@ -498,6 +515,18 @@ func (s *Service) UpdateClient(ctx context.Context, id int64, input struct {
 	// If plan changed and no subscription exists, generate accounts and create subscription
 	if planChanged && client.SubscriptionID == nil {
 		s.generateAccountsForClient(ctx, client)
+	}
+
+	// 管理员改套餐/规格也是一次购买周期切换。
+	variantChanged := input.PlanVariantID != nil && *input.PlanVariantID != oldVariantID
+	if (planChanged || variantChanged) && s.db != nil && client.SubscriptionID != nil {
+		var planName string
+		if v, err := s.planSvc.GetVariantByID(ctx, client.PlanVariantID); err == nil && v != nil {
+			planName = v.Name
+		}
+		if err := clienttraffic.Rollover(ctx, s.db, client.ID, *client.SubscriptionID, entity.ClientTrafficPeriodSourceAdminChange, planName, nil); err != nil {
+			log.Printf("[client] open traffic period for client %d failed: %v", client.ID, err)
+		}
 	}
 
 	// 限速三字段有变化 → 把生效值推送到所有启用限流的节点（立即生效，异步）。

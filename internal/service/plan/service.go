@@ -12,6 +12,7 @@ import (
 
 	"corefusion/internal/domain"
 	"corefusion/internal/model/entity"
+	"corefusion/internal/service/clienttraffic"
 	"corefusion/internal/store/repository"
 	"corefusion/internal/subscription/providercfg"
 )
@@ -1431,6 +1432,13 @@ func (s *Service) Renew(ctx context.Context, clientID int64, input RenewInput) (
 
 	// Update subscription table to keep quota/expiry consistent
 	s.syncSubscriptionAfterOrder(ctx, client, variant)
+
+	// 购买周期：续费即开启新的流量周期（配额累加不清已用，但周期统计要分段）。
+	if client.SubscriptionID != nil {
+		if err := clienttraffic.Rollover(ctx, s.db, client.ID, *client.SubscriptionID, entity.ClientTrafficPeriodSourceRenew, variant.Name, &order.ID); err != nil {
+			log.Printf("[plan] open traffic period for client %d failed: %v", client.ID, err)
+		}
+	}
 
 	// Sync updated client config to all core servers (local + remote)
 	if s.userSyncer != nil {

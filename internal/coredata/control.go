@@ -29,6 +29,7 @@ type ControlProvider struct {
 	isLocal func(serverID int64) bool
 	addr    AddrResolver
 	remote  RemoteCaller
+	dataDir string
 }
 
 // ControlOptions 构造 ControlProvider 所需依赖。
@@ -39,6 +40,8 @@ type ControlOptions struct {
 	AddrResolver AddrResolver
 	// Remote 远程 Agent RPC 调用方（仅远程节点需要）。
 	Remote RemoteCaller
+	// DataDir 本机数据目录，用于把入站里的证书相对路径重写成绝对路径。
+	DataDir string
 }
 
 // NewControlProvider 构造 ControlProvider。
@@ -47,6 +50,7 @@ func NewControlProvider(opts ControlOptions) *ControlProvider {
 		isLocal: opts.IsLocal,
 		addr:    opts.AddrResolver,
 		remote:  opts.Remote,
+		dataDir: opts.DataDir,
 	}
 }
 

@@ -2341,7 +2341,7 @@ function onGeckoToggle(entry) {
 }
 function onGeckoSizeChange(entry) {
   const min = entry.settings._geckoMin || 1
-  const max = entry.settings._geckoMax || 2048
+  const max = entry.settings._geckoMax || 1200
   entry.settings.packetSize = min + '-' + max
 }
 

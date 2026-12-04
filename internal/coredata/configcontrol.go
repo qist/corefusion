@@ -114,6 +114,9 @@ func (p *ControlProvider) AddInbound(ctx context.Context, serverID int64, config
 // addInboundOnce 执行一次「先删同 tag，再添加」。
 func (p *ControlProvider) addInboundOnce(ctx context.Context, serverID int64, configJSON []byte) error {
 	if p.isLocal != nil && p.isLocal(serverID) {
+		// 本地热下发：xray 在面板进程内解析证书路径，必须先重写到本机 dataDir；
+		// 否则 ../../../certs/... 会被解析成 /certs/...，AddInbound 直接失败。
+		configJSON = RewriteCertPaths(configJSON, p.dataDir)
 		inbound, tag, err := BuildInboundConfig(configJSON)
 		if err != nil {
 			return err

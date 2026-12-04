@@ -124,8 +124,8 @@ func normalizeSalamanderGecko(fm map[string]interface{}) {
 		if min < 1 {
 			min = 1
 		}
-		if max > 2048 {
-			max = 2048
+		if max > 1200 {
+			max = 1200
 		}
 		if min > max {
 			min = max
@@ -883,13 +883,33 @@ func hysteriaViewSettings(config map[string]interface{}) map[string]interface{} 
 		if pwd := getString(obfs, "password", ""); pwd != "" {
 			hy["obfs_password"] = pwd
 		}
-		// gecko 的包长是独立参数，分享链接要能单独下发（"obfs=gecko" 不足以
-		// 表达范围，客户端会退回默认值）。
-		if v := getInt(obfs, "min_packet_size", 0); v > 0 {
-			hy["obfs_min_packet_size"] = v
-		}
-		if v := getInt(obfs, "max_packet_size", 0); v > 0 {
-			hy["obfs_max_packet_size"] = v
+		// gecko 的包长是独立参数；有包长就必须按 gecko 输出，并夹到 MTU 安全上限。
+		min := getInt(obfs, "min_packet_size", 0)
+		max := getInt(obfs, "max_packet_size", 0)
+		if min > 0 || max > 0 {
+			if min <= 0 {
+				min = 512
+			}
+			if max <= 0 {
+				max = 1200
+			}
+			if min > max {
+				min, max = max, min
+			}
+			if min < 1 {
+				min = 1
+			}
+			if max > 1200 {
+				max = 1200
+			}
+			if min > max {
+				min = max
+			}
+			if t, _ := hy["obfs"].(string); t == "" || strings.EqualFold(t, "salamander") {
+				hy["obfs"] = "gecko"
+			}
+			hy["obfs_min_packet_size"] = min
+			hy["obfs_max_packet_size"] = max
 		}
 	}
 	if bbr := getString(config, "bbr_profile", ""); bbr != "" {

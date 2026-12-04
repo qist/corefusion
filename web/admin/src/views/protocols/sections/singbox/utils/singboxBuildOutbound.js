@@ -482,8 +482,12 @@ export function parseOutbound(ob) {
   if (ob.type === 'hysteria2' && ob.obfs && typeof ob.obfs === 'object') {
     o._hy2ObfsType = ob.obfs.type || ''
     o._hy2ObfsPassword = ob.obfs.password || ''
-    o._hy2ObfsMinPacketSize = ob.obfs.min_packet_size || 0
-    o._hy2ObfsMaxPacketSize = ob.obfs.max_packet_size || 0
+    const gecko = normalizeSalamanderPacketSize(ob.obfs.min_packet_size, ob.obfs.max_packet_size, true)
+    o._hy2ObfsMinPacketSize = gecko.min
+    o._hy2ObfsMaxPacketSize = gecko.max
+    if (gecko.min > 0 && (o._hy2ObfsType === '' || o._hy2ObfsType === 'salamander')) {
+      o._hy2ObfsType = 'gecko'
+    }
   }
   o._hy2BbrProfile = ob.bbr_profile || ''
   o._hy2BrutalDebug = ob.brutal_debug || false

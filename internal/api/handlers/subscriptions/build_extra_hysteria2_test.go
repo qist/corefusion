@@ -110,3 +110,18 @@ func TestHysteriaViewSettingsCarriesGeckoPacketSize(t *testing.T) {
 		t.Fatalf("包长丢失: %v", hy)
 	}
 }
+
+// sing-box 侧存的 salamander + 超限包长：归一必须升级成 gecko 并夹到 1200。
+func TestHysteriaViewSettingsClampsSingboxGecko(t *testing.T) {
+	cfg := map[string]interface{}{
+		"type": "hysteria2",
+		"obfs": map[string]interface{}{
+			"type": "salamander", "password": "PW",
+			"min_packet_size": float64(662), "max_packet_size": float64(2039),
+		},
+	}
+	hy := hysteriaViewSettings(cfg)
+	if hy["obfs"] != "gecko" || hy["obfs_min_packet_size"] != 662 || hy["obfs_max_packet_size"] != 1200 {
+		t.Fatalf("sing-box gecko 未升级/夹紧: %v", hy)
+	}
+}

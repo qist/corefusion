@@ -148,20 +148,14 @@ func ConvertsV2Ray(buf []byte) ([]map[string]any, error) {
 			hysteria2["obfs"] = query.Get("obfs")
 			hysteria2["obfs-password"] = query.Get("obfs-password")
 			// gecko 的包长是独立链接参数
-			if v := query.Get("obfs-min-packet-size"); v != "" {
-				if n, err := strconv.Atoi(strings.TrimSpace(v)); err == nil && n > 0 {
-					hysteria2["obfs-min-packet-size"] = n
-					if hysteria2["obfs"] == "salamander" || hysteria2["obfs"] == "" {
-						hysteria2["obfs"] = "gecko"
-					}
-				}
-			}
-			if v := query.Get("obfs-max-packet-size"); v != "" {
-				if n, err := strconv.Atoi(strings.TrimSpace(v)); err == nil && n > 0 {
-					hysteria2["obfs-max-packet-size"] = n
-					if hysteria2["obfs"] == "salamander" || hysteria2["obfs"] == "" {
-						hysteria2["obfs"] = "gecko"
-					}
+			minPS, _ := strconv.Atoi(strings.TrimSpace(query.Get("obfs-min-packet-size")))
+			maxPS, _ := strconv.Atoi(strings.TrimSpace(query.Get("obfs-max-packet-size")))
+			if minPS > 0 || maxPS > 0 {
+				minPS, maxPS = clampGeckoPacketRange(minPS, maxPS)
+				hysteria2["obfs-min-packet-size"] = minPS
+				hysteria2["obfs-max-packet-size"] = maxPS
+				if hysteria2["obfs"] == "salamander" || hysteria2["obfs"] == "" {
+					hysteria2["obfs"] = "gecko"
 				}
 			}
 			hysteria2["sni"] = query.Get("sni")
@@ -1202,6 +1196,29 @@ func randUserAgent() string {
 		"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
 	}
 	return agents[rand.Intn(len(agents))]
+}
+
+// clampGeckoPacketRange 修正 gecko 包长：保证 1 <= min <= max <= 1200。
+func clampGeckoPacketRange(min, max int) (int, int) {
+	if min <= 0 {
+		min = 512
+	}
+	if max <= 0 {
+		max = 1200
+	}
+	if min > max {
+		min, max = max, min
+	}
+	if min < 1 {
+		min = 1
+	}
+	if max > 1200 {
+		max = 1200
+	}
+	if min > max {
+		min = max
+	}
+	return min, max
 }
 
 // parsePacketSizeRange 解析 xray salamander 的 packetSize（"min-max"）。

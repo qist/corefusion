@@ -351,6 +351,29 @@ func generateHysteriaLink(n Node) string {
 	if obfsMax <= 0 {
 		obfsMax = getInt(hy, "obfsMaxPacketSize", 0)
 	}
+	if obfsMin > 0 || obfsMax > 0 {
+		if obfsMin <= 0 {
+			obfsMin = 512
+		}
+		if obfsMax <= 0 {
+			obfsMax = 1200
+		}
+		if obfsMin > obfsMax {
+			obfsMin, obfsMax = obfsMax, obfsMin
+		}
+		if obfsMin < 1 {
+			obfsMin = 1
+		}
+		if obfsMax > 1200 {
+			obfsMax = 1200
+		}
+		if obfsMin > obfsMax {
+			obfsMin = obfsMax
+		}
+		if obfsType == "" || strings.EqualFold(obfsType, "salamander") {
+			obfsType = "gecko"
+		}
+	}
 	if bbr := getString(hy, "bbr_profile", ""); bbr != "" {
 		params.Set("bbr-profile", bbr)
 	}

@@ -327,16 +327,23 @@ func applySingboxHysteria1Params(ob map[string]interface{}, node Node) {
 // obfs{type,password} / up_mbps / down_mbps / bbr_profile / server_ports / hop_interval。
 func applySingboxHysteriaParams(ob map[string]interface{}, node Node) {
 	if obfs, ok := node.Extra["obfs"].(string); ok && obfs != "" {
-		entry := map[string]interface{}{"type": obfs}
+		obfsType := obfs
+		entry := map[string]interface{}{"type": obfsType}
 		if pwd, ok := node.Extra["obfs-password"].(string); ok && pwd != "" {
 			entry["password"] = pwd
 		}
 		// gecko 比 salamander 多了包长范围，漏了客户端会按普通 salamander 握手。
-		if v := anyToInt(node.Extra["obfs-min-packet-size"]); v > 0 {
-			entry["min_packet_size"] = v
-		}
-		if v := anyToInt(node.Extra["obfs-max-packet-size"]); v > 0 {
-			entry["max_packet_size"] = v
+		min, max := clampGeckoPacketRange(
+			anyToInt(node.Extra["obfs-min-packet-size"]),
+			anyToInt(node.Extra["obfs-max-packet-size"]),
+		)
+		if min > 0 && max > 0 {
+			if obfsType == "" || strings.EqualFold(obfsType, "salamander") {
+				obfsType = "gecko"
+				entry["type"] = obfsType
+			}
+			entry["min_packet_size"] = min
+			entry["max_packet_size"] = max
 		}
 		ob["obfs"] = entry
 	}
@@ -1542,13 +1549,16 @@ func buildFinalMaskFromMihomo(extra map[string]interface{}) string {
 			settings["password"] = obfsPwd
 		}
 		// mihomo / sing-box 的 gecko 在 xray 里是 salamander + packetSize。
-		if obfs == "gecko" {
+		min, max := clampGeckoPacketRange(
+			extraToInt(extra, "obfs-min-packet-size"),
+			extraToInt(extra, "obfs-max-packet-size"),
+		)
+		if obfs == "gecko" || (min > 0 && max > 0) {
 			entryType = "salamander"
-			min := extraToInt(extra, "obfs-min-packet-size")
-			max := extraToInt(extra, "obfs-max-packet-size")
-			if min > 0 && max >= min {
-				settings["packetSize"] = fmt.Sprintf("%d-%d", min, max)
+			if min <= 0 && max <= 0 {
+				min, max = 512, 1200
 			}
+			settings["packetSize"] = fmt.Sprintf("%d-%d", min, max)
 		}
 		udpEntry := map[string]interface{}{"type": entryType}
 		if len(settings) > 0 {
@@ -1602,6 +1612,33 @@ func parsePacketSizeRange(raw string) (int, int, bool) {
 		min = max
 	}
 	return min, max, true
+}
+
+// clampGeckoPacketRange 统一修正 gecko 包长：0/0 表示未设置；有值时保证
+// 1 <= min <= max <= 1200（超过 1200 的 UDP 包在常见 MTU 下会被丢弃）。
+func clampGeckoPacketRange(min, max int) (int, int) {
+	if min <= 0 && max <= 0 {
+		return 0, 0
+	}
+	if min <= 0 {
+		min = 512
+	}
+	if max <= 0 {
+		max = 1200
+	}
+	if min > max {
+		min, max = max, min
+	}
+	if min < 1 {
+		min = 1
+	}
+	if max > 1200 {
+		max = 1200
+	}
+	if min > max {
+		min = max
+	}
+	return min, max
 }
 
 // extraToInt extracts an int value from Extra, handling int, float64, and string types.
@@ -2322,18 +2359,24 @@ func formatURI(node Node) string {
 		}
 
 		// Obfs
-		if obfs, ok := node.Extra["obfs"].(string); ok && obfs != "" {
-			params.Set("obfs", obfs)
-		}
+		obfsType, _ := node.Extra["obfs"].(string)
 		if obfsPwd, ok := node.Extra["obfs-password"].(string); ok && obfsPwd != "" {
 			params.Set("obfs-password", obfsPwd)
 		}
 		// gecko 的包长作为独立参数下发，避免只能靠 fm 表达
-		if v := extraToInt(node.Extra, "obfs-min-packet-size"); v > 0 {
-			params.Set("obfs-min-packet-size", strconv.Itoa(v))
+		min, max := clampGeckoPacketRange(
+			extraToInt(node.Extra, "obfs-min-packet-size"),
+			extraToInt(node.Extra, "obfs-max-packet-size"),
+		)
+		if min > 0 && max > 0 {
+			if obfsType == "" || strings.EqualFold(obfsType, "salamander") {
+				obfsType = "gecko"
+			}
+			params.Set("obfs-min-packet-size", strconv.Itoa(min))
+			params.Set("obfs-max-packet-size", strconv.Itoa(max))
 		}
-		if v := extraToInt(node.Extra, "obfs-max-packet-size"); v > 0 {
-			params.Set("obfs-max-packet-size", strconv.Itoa(v))
+		if obfsType != "" {
+			params.Set("obfs", obfsType)
 		}
 
 		// Port hopping range

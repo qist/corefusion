@@ -77,3 +77,38 @@ func TestCleanInboundFieldsSwapsReversedGeckoRange(t *testing.T) {
 		t.Fatalf("packetSize = %v, want 600-1000", st["packetSize"])
 	}
 }
+
+// sing-box 入站/出站顶层 obfs：salamander + 包长要升级成 gecko，并夹到 1200。
+func TestNormalizeSingboxGecko(t *testing.T) {
+	cases := []struct {
+		name string
+		obfs map[string]interface{}
+		want map[string]interface{}
+	}{
+		{
+			name: "salamander+oversize",
+			obfs: map[string]interface{}{"type": "salamander", "min_packet_size": float64(662), "max_packet_size": float64(2039)},
+			want: map[string]interface{}{"type": "gecko", "min_packet_size": 662, "max_packet_size": 1200},
+		},
+		{
+			name: "gecko+reversed",
+			obfs: map[string]interface{}{"type": "gecko", "min_packet_size": float64(1000), "max_packet_size": float64(600)},
+			want: map[string]interface{}{"type": "gecko", "min_packet_size": 600, "max_packet_size": 1000},
+		},
+		{
+			name: "gecko+empty",
+			obfs: map[string]interface{}{"type": "gecko"},
+			want: map[string]interface{}{"type": "gecko"},
+		},
+	}
+	for _, tc := range cases {
+		m := map[string]interface{}{"obfs": tc.obfs}
+		normalizeSingboxGecko(m)
+		got, _ := m["obfs"].(map[string]interface{})
+		for k, v := range tc.want {
+			if got[k] != v {
+				t.Errorf("%s: %s = %v, want %v", tc.name, k, got[k], v)
+			}
+		}
+	}
+}

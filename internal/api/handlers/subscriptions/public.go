@@ -4598,17 +4598,32 @@ func buildExtra(config, ss map[string]interface{}, protocol string) map[string]i
 			obfsPassword = getString(hy, "obfsPassword", "")
 		}
 		// sing-box 入站的 gecko 包长（已在 hysteriaViewSettings 归一到 hysteriaSettings）
-		if v := getInt(hy, "obfs_min_packet_size", 0); v > 0 {
-			extra["obfs-min-packet-size"] = v
-			if obfsType == "" {
+		hyMin := getInt(hy, "obfs_min_packet_size", 0)
+		hyMax := getInt(hy, "obfs_max_packet_size", 0)
+		if hyMin > 0 || hyMax > 0 {
+			if hyMin <= 0 {
+				hyMin = 512
+			}
+			if hyMax <= 0 {
+				hyMax = 1200
+			}
+			if hyMin > hyMax {
+				hyMin, hyMax = hyMax, hyMin
+			}
+			if hyMin < 1 {
+				hyMin = 1
+			}
+			if hyMax > 1200 {
+				hyMax = 1200
+			}
+			if hyMin > hyMax {
+				hyMin = hyMax
+			}
+			if obfsType == "" || strings.EqualFold(obfsType, "salamander") {
 				obfsType = "gecko"
 			}
-		}
-		if v := getInt(hy, "obfs_max_packet_size", 0); v > 0 {
-			extra["obfs-max-packet-size"] = v
-			if obfsType == "" {
-				obfsType = "gecko"
-			}
+			extra["obfs-min-packet-size"] = hyMin
+			extra["obfs-max-packet-size"] = hyMax
 		}
 		if fm != nil {
 			if udp, ok := fm["udp"].([]interface{}); ok {

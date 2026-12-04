@@ -780,8 +780,13 @@ export function parseInbound(ib) {
   if (ib.type === 'hysteria2' && ib.obfs && typeof ib.obfs === 'object') {
     o._hy2ObfsType = ib.obfs.type || ''
     o._hy2ObfsPassword = ib.obfs.password || ''
-    o._hy2ObfsMinPacketSize = ib.obfs.min_packet_size || 0
-    o._hy2ObfsMaxPacketSize = ib.obfs.max_packet_size || 0
+    const gecko = normalizeSalamanderPacketSize(ib.obfs.min_packet_size, ib.obfs.max_packet_size, true)
+    o._hy2ObfsMinPacketSize = gecko.min
+    o._hy2ObfsMaxPacketSize = gecko.max
+    // 有包长就按 gecko 回显（旧数据可能是 salamander + min/max）
+    if (gecko.min > 0 && (o._hy2ObfsType === '' || o._hy2ObfsType === 'salamander')) {
+      o._hy2ObfsType = 'gecko'
+    }
     // Clear the raw obfs so it doesn't get re-output as string
     o.obfs = ''
   }

@@ -171,6 +171,13 @@ func PrepareFullConfig(opts PrepareFullConfigOptions) ([]byte, error) {
 			log.Printf("[PrepareFullConfig] failed to load outbounds for server %d: %v", opts.ServerID, err)
 		}
 		if len(enabledOutbounds) > 0 {
+			for _, ob := range enabledOutbounds {
+				if opts.CoreType == "xray" {
+					normalizeSalamanderPacketSize(ob)
+				} else if opts.CoreType == "singbox" {
+					normalizeSingboxGecko(ob)
+				}
+			}
 			if opts.CoreType == "xray" {
 				// For xray: replace outbounds entirely (database is source of truth)
 				fullConfig["outbounds"] = enabledOutbounds
@@ -928,6 +935,7 @@ func CleanInboundFields(inbound map[string]interface{}, tag, listen, protocol st
 		delete(inbound, "sniff")
 		delete(inbound, "sniff_override_destination")
 		delete(inbound, "domain_strategy")
+		normalizeSingboxGecko(inbound)
 	} else {
 		// xray: inject "port" and "protocol" from DB record
 		if isUnixSocketListen(listen) {
@@ -1103,6 +1111,49 @@ func normalizeSalamanderPacketSize(inbound map[string]interface{}) {
 		}
 		settings["packetSize"] = strconv.Itoa(min) + "-" + strconv.Itoa(max)
 	}
+}
+
+// normalizeSingboxGecko 修正 sing-box 顶层 obfs 的 gecko 包长：
+//   - type=salamander 但带 min/max → 升级成 gecko（否则 sing-box 按普通 salamander 处理）；
+//   - 顺序写反 / 超过 MTU 安全上限（1200）→ 修正。
+func normalizeSingboxGecko(m map[string]interface{}) {
+	obfs, _ := m["obfs"].(map[string]interface{})
+	if obfs == nil {
+		return
+	}
+	obfsType, _ := obfs["type"].(string)
+	min := jsonIntValue(obfs["min_packet_size"])
+	max := jsonIntValue(obfs["max_packet_size"])
+	if min <= 0 && max <= 0 {
+		return
+	}
+	if obfsType == "" || strings.EqualFold(obfsType, "salamander") {
+		obfs["type"] = "gecko"
+		obfsType = "gecko"
+	}
+	if !strings.EqualFold(obfsType, "gecko") {
+		return
+	}
+	if min <= 0 {
+		min = 512
+	}
+	if max <= 0 {
+		max = 1200
+	}
+	if min > max {
+		min, max = max, min
+	}
+	if min < 1 {
+		min = 1
+	}
+	if max > maxGeckoPacketSize {
+		max = maxGeckoPacketSize
+	}
+	if min > max {
+		min = max
+	}
+	obfs["min_packet_size"] = min
+	obfs["max_packet_size"] = max
 }
 
 // maxGeckoPacketSize 是与前端保持一致的安全上限（Hysteria2 gecko 默认 max 1200）。
@@ -1437,6 +1488,9 @@ func mergeChainOutbounds(existing []interface{}, chainOutbounds []interface{}) [
 	}
 	for _, cob := range chainOutbounds {
 		if obMap, ok := cob.(map[string]interface{}); ok {
+			// 链式出站可能来自外部节点/出口入站，同样要修正 gecko 包长
+			normalizeSalamanderPacketSize(obMap)
+			normalizeSingboxGecko(obMap)
 			if tag, ok := obMap["tag"].(string); ok && existingTags[tag] {
 				continue
 			}
@@ -2721,6 +2775,7 @@ func convertChainOutboundsToSingbox(outbounds []interface{}) []interface{} {
 			}
 		}
 
+		normalizeSingboxGecko(sb)
 		result = append(result, sb)
 	}
 	return result

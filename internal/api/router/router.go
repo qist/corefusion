@@ -3467,6 +3467,7 @@ func NewWithFullConfig(database *gorm.DB, jwtSecret string, webPath string, data
 				return processMgr.IsCoreRunning("xray") || processMgr.IsCoreRunning("singbox")
 			})
 			xrayControlH := xrayControlHandler.NewHandler(systemSettingSvc)
+			xrayControlH.SetDataDir(dataDir)
 			xrayControlH.SetCoreConfigService(coreConfigSvc)
 			// 远端控制调用套一层标记：控制面不可达导致的失败记成「待补下发」，
 			// Agent 重连后按数据库期望状态补回来（详见 xray_pending.go）。

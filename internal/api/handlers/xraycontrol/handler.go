@@ -50,6 +50,7 @@ type Handler struct {
 	nodeOperator     RemoteXrayAPI
 	control          *coredata.ControlProvider
 	protocolResolver ProtocolResolver
+	dataDir          string
 }
 
 // NewHandler creates a new xray control handler.
@@ -81,6 +82,12 @@ func (h *Handler) SetCoreConfigService(svc CoreConfigService) {
 	h.rebuildControlProvider()
 }
 
+// SetDataDir 设置本机数据目录（本地热下发重写证书相对路径需要）。
+func (h *Handler) SetDataDir(dir string) {
+	h.dataDir = dir
+	h.rebuildControlProvider()
+}
+
 // SetNodeOperator sets the node operator for remote xray API proxying.
 func (h *Handler) SetNodeOperator(op RemoteXrayAPI) {
 	h.nodeOperator = op
@@ -98,7 +105,8 @@ func (h *Handler) rebuildControlProvider() {
 			}
 			return addr, nil
 		},
-		Remote: h.nodeOperator,
+		Remote:  h.nodeOperator,
+		DataDir: h.dataDir,
 	})
 }
 

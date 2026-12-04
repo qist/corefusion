@@ -4597,6 +4597,19 @@ func buildExtra(config, ss map[string]interface{}, protocol string) map[string]i
 		if obfsPassword == "" {
 			obfsPassword = getString(hy, "obfsPassword", "")
 		}
+		// sing-box 入站的 gecko 包长（已在 hysteriaViewSettings 归一到 hysteriaSettings）
+		if v := getInt(hy, "obfs_min_packet_size", 0); v > 0 {
+			extra["obfs-min-packet-size"] = v
+			if obfsType == "" {
+				obfsType = "gecko"
+			}
+		}
+		if v := getInt(hy, "obfs_max_packet_size", 0); v > 0 {
+			extra["obfs-max-packet-size"] = v
+			if obfsType == "" {
+				obfsType = "gecko"
+			}
+		}
 		if fm != nil {
 			if udp, ok := fm["udp"].([]interface{}); ok {
 				for _, item := range udp {
@@ -4604,13 +4617,22 @@ func buildExtra(config, ss map[string]interface{}, protocol string) map[string]i
 					if !ok || entry["type"] != "salamander" {
 						continue
 					}
+					st := getMap(entry, "settings")
+					if st == nil {
+						continue
+					}
 					if obfsType == "" {
 						obfsType = "salamander"
 					}
 					if obfsPassword == "" {
-						if st := getMap(entry, "settings"); st != nil {
-							obfsPassword = getString(st, "password", "")
-						}
+						obfsPassword = getString(st, "password", "")
+					}
+					// xray 的 gecko = salamander + packetSize；sing-box / mihomo 要的是
+					// 显式 gecko 类型和包长，只给 salamander 会和开启了 gecko 的服务端对不上。
+					if min, max, ok := packetSizeRange(getString(st, "packetSize", "")); ok {
+						obfsType = "gecko"
+						extra["obfs-min-packet-size"] = min
+						extra["obfs-max-packet-size"] = max
 					}
 				}
 			}

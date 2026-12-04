@@ -147,6 +147,23 @@ func ConvertsV2Ray(buf []byte) ([]map[string]any, error) {
 			}
 			hysteria2["obfs"] = query.Get("obfs")
 			hysteria2["obfs-password"] = query.Get("obfs-password")
+			// gecko 的包长是独立链接参数
+			if v := query.Get("obfs-min-packet-size"); v != "" {
+				if n, err := strconv.Atoi(strings.TrimSpace(v)); err == nil && n > 0 {
+					hysteria2["obfs-min-packet-size"] = n
+					if hysteria2["obfs"] == "salamander" || hysteria2["obfs"] == "" {
+						hysteria2["obfs"] = "gecko"
+					}
+				}
+			}
+			if v := query.Get("obfs-max-packet-size"); v != "" {
+				if n, err := strconv.Atoi(strings.TrimSpace(v)); err == nil && n > 0 {
+					hysteria2["obfs-max-packet-size"] = n
+					if hysteria2["obfs"] == "salamander" || hysteria2["obfs"] == "" {
+						hysteria2["obfs"] = "gecko"
+					}
+				}
+			}
 			hysteria2["sni"] = query.Get("sni")
 			hysteria2["skip-cert-verify"], _ = strconv.ParseBool(query.Get("insecure"))
 			if ech := query.Get("ech"); ech != "" {
@@ -222,6 +239,16 @@ func ConvertsV2Ray(buf []byte) ([]map[string]any, error) {
 										if pwd, ok := s["password"].(string); ok && pwd != "" {
 											hysteria2["obfs"] = "salamander"
 											hysteria2["obfs-password"] = pwd
+										}
+									}
+									// xray 的 gecko = salamander + packetSize；mihomo 用独立的
+									// gecko 类型 + 包长，否则服务端开了 gecko 客户端仍按普通
+									// salamander 握手，直接连不上。
+									if ps, ok := s["packetSize"].(string); ok && ps != "" {
+										if min, max, ok := parsePacketSizeRange(ps); ok {
+											hysteria2["obfs"] = "gecko"
+											hysteria2["obfs-min-packet-size"] = min
+											hysteria2["obfs-max-packet-size"] = max
 										}
 									}
 								case "gecko":
@@ -1175,4 +1202,43 @@ func randUserAgent() string {
 		"Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
 	}
 	return agents[rand.Intn(len(agents))]
+}
+
+// parsePacketSizeRange 解析 xray salamander 的 packetSize（"min-max"）。
+func parsePacketSizeRange(raw string) (int, int, bool) {
+	text := strings.TrimSpace(raw)
+	if text == "" {
+		return 0, 0, false
+	}
+	if i, err := strconv.Atoi(text); err == nil {
+		if i < 1 {
+			return 0, 0, false
+		}
+		if i > 1200 {
+			i = 1200
+		}
+		return i, i, true
+	}
+	parts := strings.SplitN(text, "-", 2)
+	if len(parts) != 2 {
+		return 0, 0, false
+	}
+	min, err1 := strconv.Atoi(strings.TrimSpace(parts[0]))
+	max, err2 := strconv.Atoi(strings.TrimSpace(parts[1]))
+	if err1 != nil || err2 != nil {
+		return 0, 0, false
+	}
+	if min > max {
+		min, max = max, min
+	}
+	if min < 1 {
+		min = 1
+	}
+	if max > 1200 {
+		max = 1200
+	}
+	if min > max {
+		min = max
+	}
+	return min, max, true
 }

@@ -5,6 +5,7 @@ import { generateKey, generatePassword } from './singboxDefaults'
 import { supportsReality, OUTBOUND_NETWORK_PROTOCOLS, OUTBOUND_SERVER_PROTOCOLS } from './singboxDefaults'
 // 出站「标签」生成器与 xray 共用（见 sections/utils/nodeNaming.js），不另起一套。
 import { genOutboundTag } from '../../utils/nodeNaming'
+import { normalizeSalamanderPacketSize } from '../../utils/salamander'
 
 // 逗号/换行分隔字符串 → 数组
 function splitList(v) {
@@ -150,8 +151,9 @@ export function buildOutbound(ob) {
       out.obfs = { type: ob._hy2ObfsType }
       if (ob._hy2ObfsPassword) out.obfs.password = ob._hy2ObfsPassword
       if (ob._hy2ObfsType === 'gecko') {
-        if (ob._hy2ObfsMinPacketSize) out.obfs.min_packet_size = ob._hy2ObfsMinPacketSize
-        if (ob._hy2ObfsMaxPacketSize) out.obfs.max_packet_size = ob._hy2ObfsMaxPacketSize
+        const gecko = normalizeSalamanderPacketSize(ob._hy2ObfsMinPacketSize, ob._hy2ObfsMaxPacketSize, true)
+        if (gecko.min > 0) out.obfs.min_packet_size = gecko.min
+        if (gecko.max > 0) out.obfs.max_packet_size = gecko.max
       }
     }
     if (ob._hy2BbrProfile) out.bbr_profile = ob._hy2BbrProfile

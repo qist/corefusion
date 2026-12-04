@@ -90,3 +90,17 @@ func TestSanitizePrecheckOutput(t *testing.T) {
 		t.Fatalf("最多 6 行：%q", out)
 	}
 }
+
+// xray `-test -config` 按扩展名识别格式：临时文件必须保留 .jsonc，
+// 否则写盘前的自检永远报 "Failed to get format"，配置无法落盘/同步。
+func TestPrecheckTempPathKeepsFormatExtension(t *testing.T) {
+	cases := map[string]string{
+		"/data/runtime/xray.jsonc":    "/data/runtime/xray.jsonc.tmp.jsonc",
+		"/data/runtime/singbox.jsonc": "/data/runtime/singbox.jsonc.tmp.jsonc",
+	}
+	for in, want := range cases {
+		if got := precheckTempPath(in); got != want {
+			t.Errorf("precheckTempPath(%q) = %q, want %q", in, got, want)
+		}
+	}
+}

@@ -103,3 +103,55 @@ func TestURIToXrayNodeHysteria2BBR(t *testing.T) {
 		t.Fatalf("xray 配置缺 hopPorts:\n%s", s)
 	}
 }
+
+// gecko 的包长是独立链接参数（obfs-min/max-packet-size）；转 xray 时必须
+// 还原成 finalmask salamander + packetSize，否则 xray 侧开不了 gecko。
+func TestURIToXrayNodeHysteria2Gecko(t *testing.T) {
+	uri := "hysteria2://PW@1.2.3.4:443?obfs=gecko&obfs-password=OB&obfs-min-packet-size=600&obfs-max-packet-size=1000&security=tls&sni=www.example.com#n"
+	node := ParseURIToNode(uri)
+	if node == nil {
+		t.Fatal("解析失败")
+	}
+	if node.Extra["obfs"] != "gecko" {
+		t.Fatalf("obfs 未解析为 gecko: %v", node.Extra["obfs"])
+	}
+	if node.Extra["obfs-min-packet-size"] != 600 || node.Extra["obfs-max-packet-size"] != 1000 {
+		t.Fatalf("包长未解析: %v / %v", node.Extra["obfs-min-packet-size"], node.Extra["obfs-max-packet-size"])
+	}
+	data, err := (&XrayFormatter{}).Format([]Node{*node})
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := string(data)
+	if !strings.Contains(s, `"type": "salamander"`) || !strings.Contains(s, `"packetSize": "600-1000"`) {
+		t.Fatalf("xray 配置没把 gecko 还原成 salamander+packetSize:\n%s", s)
+	}
+}
+
+// sing-box 的 gecko 需要显式 type + min/max 包长字段。
+func TestSingBoxFormatterHysteria2Gecko(t *testing.T) {
+	node := Node{
+		Name: "hy2", Protocol: "hysteria2", Host: "1.2.3.4", Port: 443,
+		TLS: true, ServerName: "www.example.com", Password: "PW",
+		Extra: map[string]interface{}{
+			"obfs":                 "gecko",
+			"obfs-password":        "OB",
+			"obfs-min-packet-size": 600,
+			"obfs-max-packet-size": 1000,
+		},
+	}
+	data, err := (&SingBoxFormatter{}).Format([]Node{node})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var cfg struct {
+		Outbounds []map[string]interface{} `json:"outbounds"`
+	}
+	if err := json.Unmarshal(data, &cfg); err != nil {
+		t.Fatal(err)
+	}
+	obfs, _ := cfg.Outbounds[0]["obfs"].(map[string]interface{})
+	if obfs["type"] != "gecko" || obfs["min_packet_size"] != float64(600) || obfs["max_packet_size"] != float64(1000) {
+		t.Fatalf("sing-box gecko 字段缺失: %v", obfs)
+	}
+}

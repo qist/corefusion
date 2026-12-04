@@ -1651,9 +1651,10 @@
                   </el-form-item>
                   <el-form-item v-if="entry.settings._gecko" :label="t('protoCenter.finalmask.packetSize')">
                     <div style="display:flex;gap:8px;align-items:center">
-                      <el-input-number v-model="entry.settings._geckoMin" :min="1" :max="2048" size="small" style="width:100px" @change="onGeckoSizeChange(entry)" />
+                      <el-input-number v-model="entry.settings._geckoMin" :min="1" :max="1200" size="small" style="width:100px" @change="onGeckoSizeChange(entry)" />
                       <span>-</span>
-                      <el-input-number v-model="entry.settings._geckoMax" :min="1" :max="2048" size="small" style="width:100px" @change="onGeckoSizeChange(entry)" />
+                      <el-input-number v-model="entry.settings._geckoMax" :min="1" :max="1200" size="small" style="width:100px" @change="onGeckoSizeChange(entry)" />
+                      <el-button size="small" text @click="onGeckoSizeRandom(entry)">↻</el-button>
                     </div>
                     <div class="hint">{{ t('protoCenter.finalmask.packetSizeHint') }}</div>
                   </el-form-item>
@@ -1905,6 +1906,7 @@ import { loadLocalSniConfig, genLocalSniDomains, defaultLocalSniConfig } from '.
 import { genRemark, genInboundTag } from './utils/nodeNaming'
 import { ALPN_OPTIONS, alpnToArray, alpnToString } from './utils/alpn'
 import { findCertByRef } from './utils/certbind'
+import { readSalamanderGecko, formatSalamanderPacketSize, randomSalamanderPacketSize } from './utils/salamander'
 import { useQueryState } from '../../../composables/useQueryState'
 import { notifyXrayRuntimeApplyFailure } from '../../../utils/xrayRuntime'
 import { generateQrDataUrl, isQrDataTooLargeError } from '../../../utils/qrcode'
@@ -3213,7 +3215,7 @@ function onProtocolChange() {
     // UDP Mask salamander
     rf.finalmask.udp.push({
       type: 'salamander',
-      settings: { password: genPassword(), _gecko: false, _geckoMin: 1, _geckoMax: 2048 }
+      settings: { password: genPassword(), _gecko: false, _geckoMin: 512, _geckoMax: 1200 }
     })
     // Port hopping defaults
     rf._portHopEnabled = false
@@ -3975,11 +3977,11 @@ function parseFinalmask(fm) {
       base.settings._customTablesStr = (s.customTables || []).join('\n')
     }
     if (e.type === 'salamander') {
-      const ps = s.packetSize || ''
-      const match = /^(\d+)-(\d+)$/.exec(ps)
-      base.settings._gecko = !!match
-      base.settings._geckoMin = match ? Number(match[1]) : 512
-      base.settings._geckoMax = match ? Number(match[2]) : 1200
+      const gecko = readSalamanderGecko(s)
+      base.settings._gecko = gecko.enabled
+      base.settings._geckoMin = gecko.min
+      base.settings._geckoMax = gecko.max
+      delete base.settings.gecko
     }
     return base
   }
@@ -4145,6 +4147,14 @@ function onGeckoSizeChange(entry) {
   const min = entry.settings._geckoMin || 1
   const max = entry.settings._geckoMax || 2048
   entry.settings.packetSize = min + '-' + max
+  emit()
+}
+
+function onGeckoSizeRandom(entry) {
+  const random = randomSalamanderPacketSize()
+  entry.settings._geckoMin = random.min
+  entry.settings._geckoMax = random.max
+  entry.settings.packetSize = random.min + '-' + random.max
   emit()
 }
 
@@ -4703,17 +4713,10 @@ function buildInbound(ib, isApiCall = false) {
           const value = s.value || ''
           return { type: 'mkcp-legacy', settings: { header, value } }
         }
-        // salamander: build gecko object from internal fields, drop internal keys
+        // salamander: xray 的 gecko 参数是 settings.packetSize（"min-max"）
         if (e.type === 'salamander') {
           const settings = { password: s.password || '' }
-          if (s._gecko) {
-            const min = Number(s._geckoMin) || 1
-            const max = Number(s._geckoMax) || 2048
-            settings.gecko = { min, max }
-          }
-          delete settings._gecko
-          delete settings._geckoMin
-          delete settings._geckoMax
+          if (s._gecko) settings.packetSize = formatSalamanderPacketSize(s._geckoMin, s._geckoMax)
           return { type: 'salamander', settings }
         }
         return { type: e.type, settings: cleanInternal(s) }

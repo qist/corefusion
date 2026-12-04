@@ -49,6 +49,7 @@ func isSingboxInboundConfig(config map[string]interface{}) bool {
 func finalMaskWithPortHop(config map[string]interface{}) map[string]interface{} {
 	fm := getFinalMask(config)
 	if fm != nil {
+		normalizeSalamanderGecko(fm)
 		if qp, ok := fm["quicParams"].(map[string]interface{}); ok {
 			if hop, ok := qp["udpHop"].(map[string]interface{}); ok {
 				if ports, _ := hop["ports"].(string); ports != "" {
@@ -72,6 +73,104 @@ func finalMaskWithPortHop(config map[string]interface{}) map[string]interface{} 
 	}
 	qp["udpHop"] = hop
 	return fm
+}
+
+// normalizeSalamanderGecko 兼容旧版编辑器写错的 finalmask.salamander.settings.gecko{min,max}：
+// xray 只认 packetSize，把旧形状原地换成 "min-max"，让订阅/分享链接与运行配置一致。
+func normalizeSalamanderGecko(fm map[string]interface{}) {
+	udp, ok := fm["udp"].([]interface{})
+	if !ok {
+		return
+	}
+	for _, item := range udp {
+		entry, _ := item.(map[string]interface{})
+		if entry == nil || entry["type"] != "salamander" {
+			continue
+		}
+		settings := getMap(entry, "settings")
+		if settings == nil {
+			continue
+		}
+		// 已存在的 packetSize 也要夹到安全上限（历史 random 可能保存了 >1200 的值）
+		if raw, ok := settings["packetSize"].(string); ok && raw != "" {
+			if min, max, valid := packetSizeRange(raw); valid {
+				settings["packetSize"] = fmt.Sprintf("%d-%d", min, max)
+			} else {
+				delete(settings, "packetSize")
+			}
+		}
+		legacy := getMap(settings, "gecko")
+		if legacy == nil {
+			continue
+		}
+		delete(settings, "gecko")
+		if _, has := settings["packetSize"]; has {
+			continue
+		}
+		min := getInt(legacy, "min", 0)
+		max := getInt(legacy, "max", 0)
+		if min <= 0 && max <= 0 {
+			continue // 两个都没值：保持 gecko 关闭
+		}
+		if min <= 0 {
+			min = 512
+		}
+		if max <= 0 {
+			max = 1200
+		}
+		if min > max {
+			min, max = max, min
+		}
+		if min < 1 {
+			min = 1
+		}
+		if max > 2048 {
+			max = 2048
+		}
+		if min > max {
+			min = max
+		}
+		settings["packetSize"] = fmt.Sprintf("%d-%d", min, max)
+	}
+}
+
+// packetSizeRange 解析 xray salamander 的 packetSize（"min-max"）。
+func packetSizeRange(raw string) (int, int, bool) {
+	text := strings.TrimSpace(raw)
+	if text == "" {
+		return 0, 0, false
+	}
+	if i, err := strconv.Atoi(text); err == nil {
+		if i < 1 {
+			return 0, 0, false
+		}
+		if i > 1200 {
+			i = 1200
+		}
+		return i, i, true
+	}
+	parts := strings.SplitN(text, "-", 2)
+	if len(parts) != 2 {
+		return 0, 0, false
+	}
+	min, err1 := strconv.Atoi(strings.TrimSpace(parts[0]))
+	max, err2 := strconv.Atoi(strings.TrimSpace(parts[1]))
+	if err1 != nil || err2 != nil {
+		return 0, 0, false
+	}
+	if min > max {
+		min, max = max, min
+	}
+	if min < 1 {
+		min = 1
+	}
+	if max > 1200 {
+		max = 1200
+	}
+	if min > max {
+		min = max
+	}
+	return min, max, true
 }
 
 // portHopRange 从 _portHop 取端口段（预设用 range，手动用 start-end）。
@@ -783,6 +882,14 @@ func hysteriaViewSettings(config map[string]interface{}) map[string]interface{} 
 		}
 		if pwd := getString(obfs, "password", ""); pwd != "" {
 			hy["obfs_password"] = pwd
+		}
+		// gecko 的包长是独立参数，分享链接要能单独下发（"obfs=gecko" 不足以
+		// 表达范围，客户端会退回默认值）。
+		if v := getInt(obfs, "min_packet_size", 0); v > 0 {
+			hy["obfs_min_packet_size"] = v
+		}
+		if v := getInt(obfs, "max_packet_size", 0); v > 0 {
+			hy["obfs_max_packet_size"] = v
 		}
 	}
 	if bbr := getString(config, "bbr_profile", ""); bbr != "" {

@@ -1,6 +1,9 @@
 package mihomoconv
 
-import "testing"
+import (
+	"net/url"
+	"testing"
+)
 
 // anytls:// 有官方 URI 规范（anytls/anytls-go 的 docs/uri_scheme.md），
 // Shadowrocket 能直接导入；转到 mihomo 时必须映射成 type: anytls 的代理，
@@ -74,5 +77,42 @@ func TestConvertsHysteria2URIWithBase64Password(t *testing.T) {
 	}
 	if p["obfs"] != "salamander" || p["obfs-password"] != "2k7wdHOubCfS" {
 		t.Errorf("obfs 未转换: %v / %v", p["obfs"], p["obfs-password"])
+	}
+}
+
+// xray 的 gecko 是 salamander + packetSize；mihomo 要显式 gecko + 包长，
+// 否则服务端开了 gecko、客户端仍按普通 salamander 握手，直接连不上。
+func TestConvertsHysteria2SalamanderPacketSizeToGecko(t *testing.T) {
+	fm := `{"udp":[{"type":"salamander","settings":{"password":"PW","packetSize":"600-1000"}}]}`
+	uri := "hysteria2://pw@example.com:443?security=tls&obfs=salamander&obfs-password=PW&fm=" + url.QueryEscape(fm)
+	proxies, err := ConvertsV2Ray([]byte(uri))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(proxies) != 1 {
+		t.Fatalf("应转出 1 个代理, got %d", len(proxies))
+	}
+	p := proxies[0]
+	if p["obfs"] != "gecko" {
+		t.Errorf("obfs = %v, want gecko", p["obfs"])
+	}
+	if p["obfs-min-packet-size"] != 600 || p["obfs-max-packet-size"] != 1000 {
+		t.Errorf("包长 = %v-%v, want 600-1000", p["obfs-min-packet-size"], p["obfs-max-packet-size"])
+	}
+}
+
+// 标准 hy2 链接用独立的 obfs-min/max-packet-size 表达 gecko 包长（没有 fm）。
+func TestConvertsHysteria2GeckoQueryParams(t *testing.T) {
+	uri := "hysteria2://pw@example.com:443?security=tls&obfs=gecko&obfs-password=PW&obfs-min-packet-size=600&obfs-max-packet-size=1000"
+	proxies, err := ConvertsV2Ray([]byte(uri))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(proxies) != 1 {
+		t.Fatalf("应转出 1 个代理, got %d", len(proxies))
+	}
+	p := proxies[0]
+	if p["obfs"] != "gecko" || p["obfs-min-packet-size"] != 600 || p["obfs-max-packet-size"] != 1000 {
+		t.Fatalf("gecko 参数未保留: %v", p)
 	}
 }

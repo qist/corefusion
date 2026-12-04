@@ -46,3 +46,67 @@ func TestBuildExtraHysteria2(t *testing.T) {
 		t.Errorf("bbr 拥塞不应下发 up: %v", v)
 	}
 }
+
+// 旧版编辑器把 gecko 写成 settings.gecko{min,max}，xray 只认 packetSize。
+// 订阅侧必须归一，并给 sing-box / mihomo 下发显式 gecko + 包长。
+func TestBuildExtraHysteria2GeckoLegacy(t *testing.T) {
+	raw := `{
+	  "tag": "inbound-hysteria-4443",
+	  "protocol": "hysteria",
+	  "settings": {"clients": [{"auth": "AUTH", "email": "u@x.com"}], "version": 2},
+	  "streamSettings": {
+	    "network": "hysteria",
+	    "security": "tls",
+	    "tlsSettings": {"serverName": "www.example.com", "alpn": ["h3"]},
+	    "hysteriaSettings": {"version": 2},
+	    "finalmask": {"udp": [{"type": "salamander", "settings": {"password": "PW", "gecko": {"min": 600, "max": 1000}}}]}
+	  }
+	}`
+	var config map[string]interface{}
+	if err := json.Unmarshal([]byte(raw), &config); err != nil {
+		t.Fatal(err)
+	}
+	extra := buildExtra(config, getMap(config, "streamSettings"), "hysteria")
+
+	for key, want := range map[string]interface{}{
+		"obfs":                 "gecko",
+		"obfs-password":        "PW",
+		"obfs-min-packet-size": 600,
+		"obfs-max-packet-size": 1000,
+	} {
+		if extra[key] != want {
+			t.Errorf("Extra[%s] = %v, want %v", key, extra[key], want)
+		}
+	}
+	fm, _ := extra["finalmask"].(map[string]interface{})
+	udp, _ := fm["udp"].([]interface{})
+	if len(udp) != 1 {
+		t.Fatalf("finalmask.udp = %v", fm["udp"])
+	}
+	st, _ := udp[0].(map[string]interface{})["settings"].(map[string]interface{})
+	if st["packetSize"] != "600-1000" {
+		t.Errorf("finalmask packetSize = %v, want 600-1000", st["packetSize"])
+	}
+	if _, has := st["gecko"]; has {
+		t.Errorf("旧 gecko 键应被删除: %v", st)
+	}
+}
+
+// sing-box 入站的 gecko 包长在 obfs.min/max_packet_size，归一后必须保留，
+// 否则分享链接只能带 obfs=gecko、丢了独立包长。
+func TestHysteriaViewSettingsCarriesGeckoPacketSize(t *testing.T) {
+	cfg := map[string]interface{}{
+		"type": "hysteria2",
+		"obfs": map[string]interface{}{
+			"type": "gecko", "password": "PW",
+			"min_packet_size": float64(600), "max_packet_size": float64(1000),
+		},
+	}
+	hy := hysteriaViewSettings(cfg)
+	if hy["obfs"] != "gecko" || hy["obfs_password"] != "PW" {
+		t.Fatalf("obfs 归一不对: %v", hy)
+	}
+	if hy["obfs_min_packet_size"] != 600 || hy["obfs_max_packet_size"] != 1000 {
+		t.Fatalf("包长丢失: %v", hy)
+	}
+}

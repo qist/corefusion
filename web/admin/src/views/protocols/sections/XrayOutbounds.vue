@@ -927,9 +927,9 @@
                   </el-form-item>
                   <el-form-item v-if="entry.settings._gecko" :label="t('protoCenter.finalmask.packetSize')">
                     <div style="display:flex;gap:8px;align-items:center">
-                      <el-input-number v-model="entry.settings._geckoMin" :min="1" :max="2048" size="small" style="width:100px" @change="onGeckoSizeChange(entry)" />
+                      <el-input-number v-model="entry.settings._geckoMin" :min="1" :max="1200" size="small" style="width:100px" @change="onGeckoSizeChange(entry)" />
                       <span>-</span>
-                      <el-input-number v-model="entry.settings._geckoMax" :min="1" :max="2048" size="small" style="width:100px" @change="onGeckoSizeChange(entry)" />
+                      <el-input-number v-model="entry.settings._geckoMax" :min="1" :max="1200" size="small" style="width:100px" @change="onGeckoSizeChange(entry)" />
                     </div>
                     <div class="hint">{{ t('protoCenter.finalmask.packetSizeHint') }}</div>
                   </el-form-item>
@@ -1165,6 +1165,7 @@ import { genOutboundTag } from './utils/nodeNaming'
 import { notifyXrayRuntimeApplyFailure } from '../../../utils/xrayRuntime'
 import TlsCertProbe from './common/TlsCertProbe.vue'
 import { normalizePinnedSha256 } from './common/tlsPin'
+import { readSalamanderGecko, formatSalamanderPacketSize } from './utils/salamander'
 const { t } = useI18n()
 const props = defineProps({ data: Array, coreType: String, serverId: Number })
 const emitFn = defineEmits(['update', 'saved'])
@@ -1387,7 +1388,7 @@ function parseOutbound(ob) {
       if (e.type === 'xicmp') base.settings._ipsStr = (s.ips || []).join('\n')
       if (e.type === 'realm') { base.settings.url = s.url || ''; base.settings._stunServersStr = (s.stunServers || []).join('\n'); const tls = s.tlsConfig || {}; base.settings._tlsServerName = tls.serverName || ''; base.settings._tlsAlpn = tls.alpn || []; base.settings._tlsFingerprint = tls.fingerprint || ''; base.settings._tlsAllowInsecure = tls.allowInsecure || false }
       if (e.type === 'sudoku') base.settings._customTablesStr = (s.customTables || []).join('\n')
-      if (e.type === 'salamander') { const ps = s.packetSize || ''; const match = /^(\d+)-(\d+)$/.exec(ps); base.settings._gecko = !!match; base.settings._geckoMin = match ? Number(match[1]) : 512; base.settings._geckoMax = match ? Number(match[2]) : 1200 }
+      if (e.type === 'salamander') { const gecko = readSalamanderGecko(s); base.settings._gecko = gecko.enabled; base.settings._geckoMin = gecko.min; base.settings._geckoMax = gecko.max; delete base.settings.gecko }
       return base
     }) : [],
     _finalmaskCongestion: (ss.finalmask && ss.finalmask.quicParams && ss.finalmask.quicParams.congestion) || '',
@@ -1921,6 +1922,11 @@ function buildStreamSettings(ob) {
           delete s._stunServersStr; delete s._tlsServerName; delete s._tlsAlpn; delete s._tlsFingerprint; delete s._tlsAllowInsecure
         }
         if (e.type === 'sudoku' && s._customTablesStr) { s.customTables = s._customTablesStr.split('\n').map(d => d.trim()).filter(Boolean); delete s._customTablesStr }
+        if (e.type === 'salamander') {
+          const settings = { password: s.password || '' }
+          if (s._gecko) settings.packetSize = formatSalamanderPacketSize(s._geckoMin, s._geckoMax)
+          return { type: 'salamander', settings }
+        }
         return { type: e.type, settings: cleanInternal(s) }
       })
     }
@@ -2301,11 +2307,11 @@ function parseFinalmask(fm) {
     }
     if (e.type === 'sudoku') base.settings._customTablesStr = (s.customTables || []).join('\n')
     if (e.type === 'salamander') {
-      const ps = s.packetSize || ''
-      const match = /^(\d+)-(\d+)$/.exec(ps)
-      base.settings._gecko = !!match
-      base.settings._geckoMin = match ? Number(match[1]) : 512
-      base.settings._geckoMax = match ? Number(match[2]) : 1200
+      const gecko = readSalamanderGecko(s)
+      base.settings._gecko = gecko.enabled
+      base.settings._geckoMin = gecko.min
+      base.settings._geckoMax = gecko.max
+      delete base.settings.gecko
     }
     return base
   }
@@ -2333,7 +2339,11 @@ function onGeckoToggle(entry) {
   if (entry.settings._gecko) { entry.settings._geckoMin = 512; entry.settings._geckoMax = 1200; entry.settings.packetSize = '512-1200' }
   else { delete entry.settings.packetSize; delete entry.settings._geckoMin; delete entry.settings._geckoMax }
 }
-function onGeckoSizeChange(entry) { entry.settings.packetSize = (entry.settings._geckoMin || 1) + '-' + (entry.settings._geckoMax || 2048) }
+function onGeckoSizeChange(entry) {
+  const min = entry.settings._geckoMin || 1
+  const max = entry.settings._geckoMax || 2048
+  entry.settings.packetSize = min + '-' + max
+}
 
 function onOutboundMaskTypeChange(entry, protocol) {
   entry.settings = {}

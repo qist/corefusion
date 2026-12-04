@@ -1,6 +1,7 @@
 // sing-box inbound 通用 build/parse（表单 模型 <-> sing-box 配置）
 // 表单里用 _ 前缀字段表达配置，build 时映射为标准 sing-box 字段。
 import { supportsReality, TRANSPORT_PROTOCOLS, AUTH_USER_PROTOCOLS } from './singboxDefaults'
+import { normalizeSalamanderPacketSize } from '../../utils/salamander'
 
 export function buildInbound(ib) {
   const out = { type: ib.type, tag: ib.tag }
@@ -230,8 +231,9 @@ export function buildInbound(ib) {
       out.obfs = { type: ib._hy2ObfsType }
       if (ib._hy2ObfsPassword) out.obfs.password = ib._hy2ObfsPassword
       if (ib._hy2ObfsType === 'gecko') {
-        if (ib._hy2ObfsMinPacketSize) out.obfs.min_packet_size = ib._hy2ObfsMinPacketSize
-        if (ib._hy2ObfsMaxPacketSize) out.obfs.max_packet_size = ib._hy2ObfsMaxPacketSize
+        const gecko = normalizeSalamanderPacketSize(ib._hy2ObfsMinPacketSize, ib._hy2ObfsMaxPacketSize, true)
+        if (gecko.min > 0) out.obfs.min_packet_size = gecko.min
+        if (gecko.max > 0) out.obfs.max_packet_size = gecko.max
       }
     }
     // masquerade: proxy(url) / file(directory) / string (status_code + content)

@@ -36,10 +36,12 @@
     </el-form-item>
     <template v-if="model._hy2ObfsType === 'gecko'">
       <el-form-item :label="t('singbox.obProtocol.obfsMinPacketSize')">
-        <el-input-number v-model="model._hy2ObfsMinPacketSize" :min="0" style="width:100%" @change="emit" />
+        <el-input-number v-model="model._hy2ObfsMinPacketSize" :min="0" :max="1200" style="width:100%" @change="emit" />
       </el-form-item>
       <el-form-item :label="t('singbox.obProtocol.obfsMaxPacketSize')">
-        <el-input-number v-model="model._hy2ObfsMaxPacketSize" :min="0" style="width:100%" @change="emit" />
+        <div style="display:flex;gap:8px;width:100%">
+          <el-input-number v-model="model._hy2ObfsMaxPacketSize" :min="0" :max="1200" style="flex:1" @change="emit" />
+        </div>
       </el-form-item>
     </template>
 
@@ -133,7 +135,7 @@
 import { useI18n } from 'vue-i18n'
 
 const { t } = useI18n()
-defineProps({ model: { type: Object, required: true } })
+const props = defineProps({ model: { type: Object, required: true } })
 const emitFn = defineEmits(['update'])
 function emit() { emitFn('update') }
 </script>

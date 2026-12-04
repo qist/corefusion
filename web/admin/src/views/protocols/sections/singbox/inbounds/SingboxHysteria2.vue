@@ -29,10 +29,13 @@
     </el-form-item>
     <template v-if="model._hy2ObfsType === 'gecko'">
       <el-form-item :label="t('singbox.protocol.hysteria2.obfsMinPacketSize')">
-        <el-input-number v-model="model._hy2ObfsMinPacketSize" :min="0" style="width:100%" @change="emit" />
+        <el-input-number v-model="model._hy2ObfsMinPacketSize" :min="0" :max="1200" style="width:100%" @change="emit" />
       </el-form-item>
       <el-form-item :label="t('singbox.protocol.hysteria2.obfsMaxPacketSize')">
-        <el-input-number v-model="model._hy2ObfsMaxPacketSize" :min="0" style="width:100%" @change="emit" />
+        <div style="display:flex;gap:8px;width:100%">
+          <el-input-number v-model="model._hy2ObfsMaxPacketSize" :min="0" :max="1200" style="flex:1" @change="emit" />
+          <el-button size="small" text @click="randomGeckoSize">↻</el-button>
+        </div>
       </el-form-item>
     </template>
 
@@ -163,6 +166,7 @@
 import { useI18n } from 'vue-i18n'
 import { generatePassword } from '../utils/singboxDefaults'
 import { generatePsk } from '../../utils/credentials'
+import { randomSalamanderPacketSize } from '../../utils/salamander'
 const { t } = useI18n()
 const props = defineProps({ model: { type: Object, required: true } })
 const emitFn = defineEmits(['update'])
@@ -178,6 +182,14 @@ function onObfsTypeChange(val) {
   if (val && !props.model._hy2ObfsPassword) {
     props.model._hy2ObfsPassword = generatePassword(32)
   }
+  emit()
+}
+
+// 随机生成一组新的合法包长（每次不同）
+function randomGeckoSize() {
+  const random = randomSalamanderPacketSize()
+  props.model._hy2ObfsMinPacketSize = random.min
+  props.model._hy2ObfsMaxPacketSize = random.max
   emit()
 }
 </script>

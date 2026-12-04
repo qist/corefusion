@@ -342,6 +342,15 @@ func generateHysteriaLink(n Node) string {
 	if obfsPwd == "" {
 		obfsPwd = getString(hy, "obfsPassword", "")
 	}
+	// gecko 的包长是独立参数：只写 obfs=gecko 时客户端会用默认 512-1200。
+	obfsMin := getInt(hy, "obfs_min_packet_size", 0)
+	obfsMax := getInt(hy, "obfs_max_packet_size", 0)
+	if obfsMin <= 0 {
+		obfsMin = getInt(hy, "obfsMinPacketSize", 0)
+	}
+	if obfsMax <= 0 {
+		obfsMax = getInt(hy, "obfsMaxPacketSize", 0)
+	}
 	if bbr := getString(hy, "bbr_profile", ""); bbr != "" {
 		params.Set("bbr-profile", bbr)
 	}
@@ -357,19 +366,35 @@ func generateHysteriaLink(n Node) string {
 	}
 
 	if fm := n.FinalMask; fm != nil {
-		// xray 口径：salamander 写在 finalmask.udp[] 里，仅当上面没拿到 obfs 时使用
-		if obfsType == "" {
-			if udp, ok := fm["udp"].([]interface{}); ok {
-				for _, item := range udp {
-					if m, ok := item.(map[string]interface{}); ok {
-						if m["type"] == "salamander" {
-							if st, ok := m["settings"].(map[string]interface{}); ok {
-								if pwd, ok := st["password"].(string); ok && pwd != "" {
-									obfsType = "salamander"
-									obfsPwd = pwd
-								}
-							}
-						}
+		// xray 口径：salamander 写在 finalmask.udp[] 里。obfs 只在上面没拿到时补，
+		// 但 packetSize（gecko 包长）必须始终解析并作为独立链接参数下发。
+		if udp, ok := fm["udp"].([]interface{}); ok {
+			for _, item := range udp {
+				m, ok := item.(map[string]interface{})
+				if !ok || m["type"] != "salamander" {
+					continue
+				}
+				st, ok := m["settings"].(map[string]interface{})
+				if !ok {
+					continue
+				}
+				if obfsType == "" {
+					if pwd, ok := st["password"].(string); ok && pwd != "" {
+						obfsType = "salamander"
+						obfsPwd = pwd
+					}
+				} else if obfsPwd == "" {
+					if pwd, ok := st["password"].(string); ok && pwd != "" {
+						obfsPwd = pwd
+					}
+				}
+				if ps, ok := st["packetSize"].(string); ok && ps != "" {
+					if min, max, ok := parsePacketSizeRange(ps); ok {
+						obfsMin, obfsMax = min, max
+						st["packetSize"] = fmt.Sprintf("%d-%d", min, max)
+						// 有包长就是 gecko；mihomo/sing-box 只认 obfs=gecko，
+						// 写成 salamander 会忽略包长并按普通 salamander 握手，直接连不上。
+						obfsType = "gecko"
 					}
 				}
 			}
@@ -391,6 +416,10 @@ func generateHysteriaLink(n Node) string {
 	if obfsType != "" && obfsPwd != "" {
 		params.Set("obfs", obfsType)
 		params.Set("obfs-password", obfsPwd)
+	}
+	if obfsMin > 0 && obfsMax >= obfsMin {
+		params.Set("obfs-min-packet-size", strconv.Itoa(obfsMin))
+		params.Set("obfs-max-packet-size", strconv.Itoa(obfsMax))
 	}
 
 	// Hysteria specific settings（hy 已在上面取过 hysteriaSettings）
@@ -670,6 +699,46 @@ func getInt(m map[string]interface{}, key string, def int) int {
 		return v
 	}
 	return def
+}
+
+// parsePacketSizeRange 解析 xray salamander 的 packetSize（"min-max" 或单个整数），
+// 并把顺序/上下限修正确（max 不超过 1200，避免大包被 MTU 丢弃）。
+func parsePacketSizeRange(raw string) (int, int, bool) {
+	text := strings.TrimSpace(raw)
+	if text == "" {
+		return 0, 0, false
+	}
+	if i, err := strconv.Atoi(text); err == nil {
+		if i < 1 {
+			return 0, 0, false
+		}
+		if i > 1200 {
+			i = 1200
+		}
+		return i, i, true
+	}
+	parts := strings.SplitN(text, "-", 2)
+	if len(parts) != 2 {
+		return 0, 0, false
+	}
+	min, err1 := strconv.Atoi(strings.TrimSpace(parts[0]))
+	max, err2 := strconv.Atoi(strings.TrimSpace(parts[1]))
+	if err1 != nil || err2 != nil {
+		return 0, 0, false
+	}
+	if min > max {
+		min, max = max, min
+	}
+	if min < 1 {
+		min = 1
+	}
+	if max > 1200 {
+		max = 1200
+	}
+	if min > max {
+		min = max
+	}
+	return min, max, true
 }
 
 func getBool(m map[string]interface{}, key string) bool {

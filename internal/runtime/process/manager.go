@@ -191,6 +191,12 @@ func (m *Manager) RuntimeConfigChanged(coreType string, data []byte) bool {
 	return !bytes.Equal(bytes.TrimSpace(old), bytes.TrimSpace(data))
 }
 
+// precheckTempPath 返回自检用的临时配置路径：在 .tmp 之后保留原扩展名，
+// 让 xray `-test -config` 能按扩展名识别格式（如 runtime/xray.jsonc.tmp.jsonc）。
+func precheckTempPath(configPath string) string {
+	return configPath + ".tmp" + filepath.Ext(configPath)
+}
+
 func (m *Manager) WriteRuntimeConfig(coreType string, data []byte) error {
 	m.configMu.Lock()
 	defer m.configMu.Unlock()
@@ -203,7 +209,11 @@ func (m *Manager) WriteRuntimeConfig(coreType string, data []byte) error {
 	// 先写临时文件并做核心自检，通过后才原子替换：
 	// 坏配置（unknown field/语义错误）直接拒绝落盘，旧配置与运行中的核心保持不动，
 	// 避免「写坏配置 → 崩溃重启」循环。检查器自身异常时 fail-open 放行。
-	tmpPath := configPath + ".tmp"
+	//
+	// 临时文件必须保留核心认识的扩展名：xray 26 的 `-test -config` 是按扩展名
+	// 判定格式的，`xray.jsonc.tmp` 会直接报 `Failed to get format of ...`，
+	// 导致所有写盘/同步都被自检拦下（生产实测）。
+	tmpPath := precheckTempPath(configPath)
 	if err := os.WriteFile(tmpPath, data, 0640); err != nil {
 		return fmt.Errorf("write config: %w", err)
 	}

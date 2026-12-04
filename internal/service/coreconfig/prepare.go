@@ -941,6 +941,7 @@ func CleanInboundFields(inbound map[string]interface{}, tag, listen, protocol st
 		if protocol != "" {
 			inbound["protocol"] = protocol
 		}
+		normalizeSalamanderPacketSize(inbound)
 	}
 	// Remove ALL internal (underscore-prefixed) fields recursively from top level
 	for k := range inbound {
@@ -1035,6 +1036,134 @@ func CleanInboundFields(inbound map[string]interface{}, tag, listen, protocol st
 			}
 		}
 	}
+}
+
+// normalizeSalamanderPacketSize 把 finalmask.salamander 的包长统一成 xray 认的
+// packetSize（"min-max"），并夹到安全上限 1200：
+//   - 旧版前端写成 settings.gecko{min,max}（xray 不认识，等于没开 gecko）；
+//   - 新版本可能保存了超过 MTU 的 max（>1200 的 UDP 包会被路径 MTU/DF 丢弃，
+//     握手直接超时，mihomo 实测拨号失败）。
+func normalizeSalamanderPacketSize(inbound map[string]interface{}) {
+	ss, _ := inbound["streamSettings"].(map[string]interface{})
+	if ss == nil {
+		return
+	}
+	fm, _ := ss["finalmask"].(map[string]interface{})
+	if fm == nil {
+		return
+	}
+	udp, _ := fm["udp"].([]interface{})
+	for _, item := range udp {
+		entry, _ := item.(map[string]interface{})
+		if entry == nil || entry["type"] != "salamander" {
+			continue
+		}
+		settings, _ := entry["settings"].(map[string]interface{})
+		if settings == nil {
+			continue
+		}
+		// 已存在的 packetSize 也要夹紧（可能是早期无上限版本保存的 2039 等）
+		if raw, ok := settings["packetSize"].(string); ok {
+			if min, max, valid := parsePacketSizeRange(raw); valid {
+				settings["packetSize"] = strconv.Itoa(min) + "-" + strconv.Itoa(max)
+			} else {
+				delete(settings, "packetSize")
+			}
+		}
+		legacy, ok := settings["gecko"].(map[string]interface{})
+		if !ok {
+			continue
+		}
+		delete(settings, "gecko")
+		if _, has := settings["packetSize"]; has {
+			continue
+		}
+		min := jsonIntValue(legacy["min"])
+		max := jsonIntValue(legacy["max"])
+		if min <= 0 && max <= 0 {
+			continue // 两个都没值：保持 gecko 关闭，不写非法 packetSize
+		}
+		if min <= 0 {
+			min = 512
+		}
+		if max <= 0 {
+			max = 1200
+		}
+		if min > max {
+			min, max = max, min
+		}
+		if min < 1 {
+			min = 1
+		}
+		if max > maxGeckoPacketSize {
+			max = maxGeckoPacketSize
+		}
+		if min > max {
+			min = max
+		}
+		settings["packetSize"] = strconv.Itoa(min) + "-" + strconv.Itoa(max)
+	}
+}
+
+// maxGeckoPacketSize 是与前端保持一致的安全上限（Hysteria2 gecko 默认 max 1200）。
+const maxGeckoPacketSize = 1200
+
+// parsePacketSizeRange 解析 xray salamander 的 packetSize（"min-max" 或单个整数），
+// 并把顺序/上下限修正确。
+func parsePacketSizeRange(raw string) (int, int, bool) {
+	text := strings.TrimSpace(raw)
+	if text == "" {
+		return 0, 0, false
+	}
+	if i, err := strconv.Atoi(text); err == nil {
+		if i < 1 {
+			return 0, 0, false
+		}
+		if i > maxGeckoPacketSize {
+			i = maxGeckoPacketSize
+		}
+		return i, i, true
+	}
+	parts := strings.SplitN(text, "-", 2)
+	if len(parts) != 2 {
+		return 0, 0, false
+	}
+	min, err1 := strconv.Atoi(strings.TrimSpace(parts[0]))
+	max, err2 := strconv.Atoi(strings.TrimSpace(parts[1]))
+	if err1 != nil || err2 != nil {
+		return 0, 0, false
+	}
+	if min > max {
+		min, max = max, min
+	}
+	if min < 1 {
+		min = 1
+	}
+	if max > maxGeckoPacketSize {
+		max = maxGeckoPacketSize
+	}
+	if min > max {
+		min = max
+	}
+	return min, max, true
+}
+
+func jsonIntValue(v interface{}) int {
+	switch n := v.(type) {
+	case float64:
+		return int(n)
+	case int:
+		return n
+	case int64:
+		return int(n)
+	case json.Number:
+		i, _ := n.Int64()
+		return int(i)
+	case string:
+		i, _ := strconv.Atoi(strings.TrimSpace(n))
+		return i
+	}
+	return 0
 }
 
 // inboundTransportOf 取入站的传输层名称（统一小写）：xray 在 streamSettings.network

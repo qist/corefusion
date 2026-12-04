@@ -331,6 +331,13 @@ func applySingboxHysteriaParams(ob map[string]interface{}, node Node) {
 		if pwd, ok := node.Extra["obfs-password"].(string); ok && pwd != "" {
 			entry["password"] = pwd
 		}
+		// gecko 比 salamander 多了包长范围，漏了客户端会按普通 salamander 握手。
+		if v := anyToInt(node.Extra["obfs-min-packet-size"]); v > 0 {
+			entry["min_packet_size"] = v
+		}
+		if v := anyToInt(node.Extra["obfs-max-packet-size"]); v > 0 {
+			entry["max_packet_size"] = v
+		}
 		ob["obfs"] = entry
 	}
 	if v := bandwidthToMbps(node.Extra["up"]); v > 0 {
@@ -1082,7 +1089,7 @@ func (f *XrayFormatter) Format(nodes []Node) ([]byte, error) {
 				if fm == nil {
 					fm = map[string]interface{}{}
 				}
-				if obfsName == "salamander" {
+				if obfsName == "salamander" || obfsName == "gecko" {
 					udpList, _ := fm["udp"].([]interface{})
 					hasSalamander := false
 					for _, item := range udpList {
@@ -1091,9 +1098,22 @@ func (f *XrayFormatter) Format(nodes []Node) ([]byte, error) {
 						}
 					}
 					if !hasSalamander {
+						// xray 的 gecko 统一表达成 salamander + packetSize；
+						// "gecko" 只是 sing-box / mihomo 的类型名。
 						entry := map[string]interface{}{"type": "salamander"}
+						settings := map[string]interface{}{}
 						if obfsPassword != "" {
-							entry["settings"] = map[string]interface{}{"password": obfsPassword}
+							settings["password"] = obfsPassword
+						}
+						if obfsName == "gecko" {
+							min := anyToInt(node.Extra["obfs-min-packet-size"])
+							max := anyToInt(node.Extra["obfs-max-packet-size"])
+							if min > 0 && max >= min {
+								settings["packetSize"] = fmt.Sprintf("%d-%d", min, max)
+							}
+						}
+						if len(settings) > 0 {
+							entry["settings"] = settings
 						}
 						fm["udp"] = append(udpList, entry)
 					}
@@ -1516,13 +1536,23 @@ func buildFinalMaskFromMihomo(extra map[string]interface{}) string {
 
 	// udp: obfs + obfs-password → salamander entry
 	if obfs, ok := extra["obfs"].(string); ok && obfs != "" {
-		udpEntry := map[string]interface{}{
-			"type": obfs,
-		}
+		entryType := obfs
+		settings := map[string]interface{}{}
 		if obfsPwd, ok := extra["obfs-password"].(string); ok && obfsPwd != "" {
-			udpEntry["settings"] = map[string]interface{}{
-				"password": obfsPwd,
+			settings["password"] = obfsPwd
+		}
+		// mihomo / sing-box 的 gecko 在 xray 里是 salamander + packetSize。
+		if obfs == "gecko" {
+			entryType = "salamander"
+			min := extraToInt(extra, "obfs-min-packet-size")
+			max := extraToInt(extra, "obfs-max-packet-size")
+			if min > 0 && max >= min {
+				settings["packetSize"] = fmt.Sprintf("%d-%d", min, max)
 			}
+		}
+		udpEntry := map[string]interface{}{"type": entryType}
+		if len(settings) > 0 {
+			udpEntry["settings"] = settings
 		}
 		data["udp"] = []interface{}{udpEntry}
 	}
@@ -1533,6 +1563,45 @@ func buildFinalMaskFromMihomo(extra map[string]interface{}) string {
 
 	b, _ := json.Marshal(data)
 	return string(b)
+}
+
+// parsePacketSizeRange 解析 xray salamander 的 packetSize（"min-max"）。
+func parsePacketSizeRange(raw string) (int, int, bool) {
+	text := strings.TrimSpace(raw)
+	if text == "" {
+		return 0, 0, false
+	}
+	if i, err := strconv.Atoi(text); err == nil {
+		if i < 1 {
+			return 0, 0, false
+		}
+		if i > 1200 {
+			i = 1200
+		}
+		return i, i, true
+	}
+	parts := strings.SplitN(text, "-", 2)
+	if len(parts) != 2 {
+		return 0, 0, false
+	}
+	min, err1 := strconv.Atoi(strings.TrimSpace(parts[0]))
+	max, err2 := strconv.Atoi(strings.TrimSpace(parts[1]))
+	if err1 != nil || err2 != nil {
+		return 0, 0, false
+	}
+	if min > max {
+		min, max = max, min
+	}
+	if min < 1 {
+		min = 1
+	}
+	if max > 1200 {
+		max = 1200
+	}
+	if min > max {
+		min = max
+	}
+	return min, max, true
 }
 
 // extraToInt extracts an int value from Extra, handling int, float64, and string types.
@@ -2259,6 +2328,13 @@ func formatURI(node Node) string {
 		if obfsPwd, ok := node.Extra["obfs-password"].(string); ok && obfsPwd != "" {
 			params.Set("obfs-password", obfsPwd)
 		}
+		// gecko 的包长作为独立参数下发，避免只能靠 fm 表达
+		if v := extraToInt(node.Extra, "obfs-min-packet-size"); v > 0 {
+			params.Set("obfs-min-packet-size", strconv.Itoa(v))
+		}
+		if v := extraToInt(node.Extra, "obfs-max-packet-size"); v > 0 {
+			params.Set("obfs-max-packet-size", strconv.Itoa(v))
+		}
 
 		// Port hopping range
 		if portsStr != "" {
@@ -2790,6 +2866,23 @@ func parseHysteria2URI(body, name string) *Node {
 			extra["obfs-password"] = obfsPassword
 		}
 	}
+	// gecko 的包长是独立链接参数
+	if v := params["obfs-min-packet-size"]; v != "" {
+		if n, err := strconv.Atoi(strings.TrimSpace(v)); err == nil && n > 0 {
+			extra["obfs-min-packet-size"] = n
+		}
+	}
+	if v := params["obfs-max-packet-size"]; v != "" {
+		if n, err := strconv.Atoi(strings.TrimSpace(v)); err == nil && n > 0 {
+			extra["obfs-max-packet-size"] = n
+		}
+	}
+	// 带包长就说明是 gecko（salamander 没有包长概念），避免写出非法组合。
+	if _, ok := extra["obfs-min-packet-size"]; ok {
+		if obfs, _ := extra["obfs"].(string); obfs == "" || obfs == "salamander" {
+			extra["obfs"] = "gecko"
+		}
+	}
 	if bbr := params["bbr-profile"]; bbr != "" {
 		extra["bbr-profile"] = bbr
 	}
@@ -2838,10 +2931,21 @@ func parseHysteria2URI(body, name string) *Node {
 				if !ok || entry["type"] != "salamander" {
 					continue
 				}
-				extra["obfs"] = "salamander"
+				if obfs, _ := extra["obfs"].(string); obfs == "" {
+					extra["obfs"] = "salamander"
+				}
 				if settings, ok := entry["settings"].(map[string]interface{}); ok {
 					if pwd, ok := settings["password"].(string); ok && pwd != "" {
 						extra["obfs-password"] = pwd
+					}
+					// xray 的 gecko = salamander + packetSize；转成 sing-box/mihomo
+					// 口径时要还原成独立的 gecko 类型 + 包长。
+					if ps, ok := settings["packetSize"].(string); ok && ps != "" {
+						if min, max, ok := parsePacketSizeRange(ps); ok {
+							extra["obfs"] = "gecko"
+							extra["obfs-min-packet-size"] = min
+							extra["obfs-max-packet-size"] = max
+						}
 					}
 				}
 			}

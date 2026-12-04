@@ -44,8 +44,6 @@ func Models() []interface{} {
 		&entity.NodeTrafficUsage{},
 
 		// Access Control
-		&entity.ServiceAccessPolicy{},
-		&entity.ServiceIPBan{},
 
 		// Subscriptions
 		&entity.Subscription{},
@@ -60,10 +58,6 @@ func Models() []interface{} {
 		// Traffic & Quota
 		&entity.InboundUserTraffic{},
 		&entity.ClientTrafficPeriod{},
-		&entity.TrafficQuota{},
-		&entity.TrafficUsageLedger{},
-		&entity.TrafficUsageSummary{},
-		&entity.TrafficSession{},
 		&entity.TrafficQuotaResetLog{},
 
 		// Security & Audit
@@ -140,8 +134,6 @@ func Models() []interface{} {
 		&entity.SubscriptionEndpoint{},
 
 		// Plans & Clients
-		&entity.Plan{},
-		&entity.PlanNode{},
 		&entity.Client{},
 
 		// Plan v2: Templates, Variants, Node Groups, Promotions, Orders
@@ -1998,8 +1990,6 @@ func seedDefaultLogCleanupRules(db *gorm.DB) {
 
 	defaults := []entity.LogCleanupRule{
 		// ── Traffic tables (30-day retention) ──
-		{Category: "traffic", Table: "traffic_usage_ledger", DisplayName: "Traffic Usage Ledger", RetainDays: 30, Enabled: true, CleanupCron: "0 */6 * * *"},
-		{Category: "traffic", Table: "traffic_sessions", DisplayName: "Traffic Sessions", RetainDays: 30, Enabled: true, CleanupCron: "0 */6 * * *"},
 		{Category: "traffic", Table: "traffic_quota_reset_logs", DisplayName: "Traffic Quota Reset Logs", RetainDays: 30, Enabled: true, CleanupCron: "0 */6 * * *"},
 
 		// ── Audit / Access log tables (90-day retention) ──

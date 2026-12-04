@@ -3,16 +3,19 @@ package migration
 import (
 	"fmt"
 	"testing"
+
+	"github.com/qist/sqlite"
+	"gorm.io/gorm"
 )
 
 // TestModelsUnique 防止模型清单再次漂移：
 // 1) 不能有重复模型（重复 AutoMigrate 会做无用功）；
 // 2) 表名必须唯一；
-// 3) 数量守住 —— 目前 122 个模型，少一个就说明又漏表了。
+// 3) 数量守住 —— 目前 114 个模型，少一个就说明又漏表了。
 func TestModelsUnique(t *testing.T) {
 	models := Models()
-	if len(models) != 122 {
-		t.Fatalf("Models() has %d models, want 122 (update this test when adding a model intentionally)", len(models))
+	if len(models) != 114 {
+		t.Fatalf("Models() has %d models, want 114 (update this test when adding a model intentionally)", len(models))
 	}
 
 	seenType := make(map[string]struct{}, len(models))
@@ -33,6 +36,32 @@ func TestModelsUnique(t *testing.T) {
 				t.Fatalf("duplicate table %q in Models()", tn)
 			}
 			seenTable[tn] = struct{}{}
+		}
+	}
+}
+
+// 已废弃的遗留表不得再出现在新装库的建表清单里。
+// 旧库的表不会被 AutoMigrate 删除，历史迁移仍可用 raw SQL 读取。
+func TestLegacyTablesNotCreated(t *testing.T) {
+	db, err := gorm.Open(sqlite.Open(":memory:"), &gorm.Config{})
+	if err != nil {
+		t.Skipf("内存 SQLite 不可用（跳过）：%v", err)
+	}
+	if err := db.AutoMigrate(Models()...); err != nil {
+		t.Fatalf("AutoMigrate(Models()): %v", err)
+	}
+	for _, table := range []string{
+		"plans",
+		"plan_nodes",
+		"traffic_quotas",
+		"traffic_usage_summary",
+		"service_ip_bans",
+		"traffic_usage_ledger",
+		"traffic_sessions",
+		"service_access_policies",
+	} {
+		if db.Migrator().HasTable(table) {
+			t.Errorf("legacy table %q should not be created by Models()", table)
 		}
 	}
 }

@@ -23,7 +23,7 @@ require (
 	github.com/qist/sqlite v1.16.7
 	github.com/robfig/cron/v3 v3.0.1
 	github.com/xtls/xray-core v1.260327.1-0.20261109052709-676eaf66f8f0
-	golang.org/x/crypto v0.59.0
+	golang.org/x/crypto v0.60.0
 	golang.org/x/oauth2 v0.38.0
 	golang.org/x/sys v0.50.0
 	google.golang.org/api v0.317.0

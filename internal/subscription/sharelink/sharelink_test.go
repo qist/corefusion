@@ -472,3 +472,60 @@ func TestGenerateECHFromServerKeys(t *testing.T) {
 		t.Fatalf("分享链接 ech= = %q, want %q\n%s", got, wantConfig, link)
 	}
 }
+
+// 入站级默认流控（settings.flow）必须写进 VLESS 链接：xray 会把它填给
+// flow 为空的用户，链接不带 flow 会被服务端以 "client flow is empty" 拒绝。
+func TestGenerateVlessLinkInheritsInboundFlow(t *testing.T) {
+	link := Generate(Node{
+		Tag:      "v",
+		Protocol: "vless",
+		Host:     "1.2.3.4",
+		Port:     443,
+		Settings: map[string]interface{}{
+			"clients": []interface{}{map[string]interface{}{"id": "11111111-1111-1111-1111-111111111111"}},
+			"flow":    "xtls-rprx-vision",
+		},
+		StreamSettings: map[string]interface{}{"network": "raw", "security": "none"},
+	})
+	u, err := url.Parse(link)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := u.Query().Get("flow"); got != "xtls-rprx-vision" {
+		t.Fatalf("默认流控未继承到链接: flow=%q\n%s", got, link)
+	}
+
+	// 用户显式 flow 优先于入站级默认值。
+	link = Generate(Node{
+		Tag:      "v2",
+		Protocol: "vless",
+		Host:     "1.2.3.4",
+		Port:     443,
+		Settings: map[string]interface{}{
+			"clients": []interface{}{map[string]interface{}{"id": "11111111-1111-1111-1111-111111111111", "flow": "xtls-rprx-vision"}},
+			"flow":    "xtls-rprx-vision",
+		},
+		StreamSettings: map[string]interface{}{"network": "raw", "security": "none"},
+	})
+	u, _ = url.Parse(link)
+	if got := u.Query().Get("flow"); got != "xtls-rprx-vision" {
+		t.Fatalf("用户级 flow 丢失: %q", got)
+	}
+
+	// 非 raw 传输上 vision 不合法，默认流控也不能带出去。
+	link = Generate(Node{
+		Tag:      "v3",
+		Protocol: "vless",
+		Host:     "1.2.3.4",
+		Port:     443,
+		Settings: map[string]interface{}{
+			"clients": []interface{}{map[string]interface{}{"id": "11111111-1111-1111-1111-111111111111"}},
+			"flow":    "xtls-rprx-vision",
+		},
+		StreamSettings: map[string]interface{}{"network": "grpc", "security": "tls"},
+	})
+	u, _ = url.Parse(link)
+	if got := u.Query().Get("flow"); got != "" {
+		t.Fatalf("grpc 不应带 flow: %q", got)
+	}
+}

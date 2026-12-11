@@ -104,6 +104,12 @@ func generateVlessLink(n Node) string {
 	clients := getClients(n.Settings)
 	uuid := getClientField(clients, "id")
 	flow := getClientField(clients, "flow")
+	// xray 会把入站级 settings.flow 填给 flow 为空的用户（vision 的"默认流控"）。
+	// 只读 clients[0].flow 会生成不带 flow 的链接 → 服务端以 client flow is empty
+	// 拒绝，表现为"节点连不上"。用户显式 flow 优先，空则继承入站级。
+	if flow == "" {
+		flow = getString(n.Settings, "flow", "")
+	}
 	encryption := getString(n.Settings, "encryption", "none")
 	network := streamNetwork(ss, "raw")
 	security := getString(ss, "security", "none")

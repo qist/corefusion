@@ -65,7 +65,16 @@ export function getTestseed(obj) {
 
 export function randomSeed(obj) {
   if (!obj.testseed) obj.testseed = [900, 500, 900, 256]
-  obj.testseed = obj.testseed.map(() => Math.floor(Math.random() * 1000) + 1)
+  // Xray 的长填充公式是 rand(0..[1]) + [2] - contentLen（contentLen < [0] 时）。
+  // 若 [2] < [0]，contentLen 落在 ([2],[0]) 会算出负 padding → Xray panic 崩溃。
+  // [0] 取 1..900、[2] 取 [0]..1000，保证结果永远非负（与后端 NormalizeVisionTestseed 同口径）。
+  const threshold = Math.floor(Math.random() * 900) + 1
+  obj.testseed = [
+    threshold,
+    Math.floor(Math.random() * 1000) + 1,
+    threshold + Math.floor(Math.random() * (1001 - threshold)),
+    Math.floor(Math.random() * 1000) + 1,
+  ]
 }
 
 export function resetSeed(obj) {

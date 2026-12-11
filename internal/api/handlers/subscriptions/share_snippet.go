@@ -81,6 +81,12 @@ func formatterNodeForShare(name string, cfg *entity.InboundConfig, view, client 
 	if getMap(ss, "realitySettings") != nil {
 		serverName = sharelink.RealityClientParams(ss).ServerName
 	}
+	// 同 sharelink：xray 会用入站级 settings.flow 填充空 flow 用户，
+	// 片段必须带上，否则 mihomo / xray 客户端按空 flow 连接被服务端拒绝。
+	flow := getString(client, "flow", "")
+	if flow == "" {
+		flow = getString(settings, "flow", "")
+	}
 	return &formatter.Node{
 		Name:       name,
 		CoreType:   cfg.CoreType,
@@ -92,8 +98,7 @@ func formatterNodeForShare(name string, cfg *entity.InboundConfig, view, client 
 		ServerName: serverName,
 		UUID:       uuid,
 		Password:   ss2022ClientPassword(view, cfg.Protocol, password),
-		Flow: formatter.FlowForTransport(getString(client, "flow", ""),
-			domain.StreamTransport(getMap(view, "streamSettings"))),
+		Flow:       formatter.FlowForTransport(flow, domain.StreamTransport(getMap(view, "streamSettings"))),
 		Encryption: nodeEncryption(cfg.Protocol, settings),
 		Extra:      extra,
 	}

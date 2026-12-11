@@ -56,8 +56,18 @@
     </div>
     <!-- Vision Seed (settings level, only when any user has flow) -->
     <el-form-item v-if="canEnableFlow && hasFlowUser" :label="t('proto2.visionSeed')">
-      <div style="display:flex;gap:4px;align-items:center">
-        <el-input-number v-for="(_, si) in 4" :key="si" v-model="getTestseed(rf.settings)[si]" :min="1" size="small" style="width:25%" />
+      <!-- 手机上 el-input-number 固定 25% + 自带加减按钮会把 input 挤成 0 宽（数字看不见）。
+           改成可换行 + 隐藏控制按钮 + 最小宽度，保证窄屏也能看到四位种子。 -->
+      <div style="display:flex;gap:4px;align-items:center;flex-wrap:wrap">
+        <el-input-number
+          v-for="(_, si) in 4"
+          :key="si"
+          v-model="getTestseed(rf.settings)[si]"
+          :min="1"
+          :controls="false"
+          size="small"
+          style="flex:1 1 64px;min-width:64px"
+        />
         <el-button size="small" @click="randomSeed(rf.settings)">Rand</el-button>
         <el-button size="small" @click="resetSeed(rf.settings)">Reset</el-button>
       </div>

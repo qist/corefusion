@@ -68,6 +68,12 @@ func normalizeXrayInboundConfig(coreType, protocol, configJSON string) (string, 
 			settings["decryption"] = "none"
 			changed = true
 		}
+		// Vision Seed 归一化：面板"Rand"曾生成 [2] < [0] 的非法值，Xray 会算出
+		// 负 padding 并 panic（整个核心崩溃 → 节点断网）。落库前收敛，运行时
+		// CleanInboundFields 还会再兜一层（覆盖存量数据）。
+		if coreconfigSvc.NormalizeVisionTestseed(settings) {
+			changed = true
+		}
 		if err := requireClientField(clients, "id", "vless 客户端"); err != nil {
 			return "", err
 		}

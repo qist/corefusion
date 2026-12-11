@@ -3120,7 +3120,14 @@ function getTestseed(obj) {
 }
 function randomSeed(obj) {
   if (!obj.testseed) obj.testseed = [900, 500, 900, 256]
-  obj.testseed = obj.testseed.map(() => Math.floor(Math.random() * 1000) + 1)
+  // 与 utils/xrayInboundUtils.js 同口径：[2] >= [0]，避免 Xray 长填充算出负 padding 崩溃。
+  const threshold = Math.floor(Math.random() * 900) + 1
+  obj.testseed = [
+    threshold,
+    Math.floor(Math.random() * 1000) + 1,
+    threshold + Math.floor(Math.random() * (1001 - threshold)),
+    Math.floor(Math.random() * 1000) + 1,
+  ]
 }
 function resetSeed(obj) {
   obj.testseed = [900, 500, 900, 256]

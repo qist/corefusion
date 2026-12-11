@@ -895,6 +895,89 @@ func cleanSingboxEndpoints(fullConfig map[string]interface{}) {
 	}
 }
 
+// NormalizeVisionTestseed 修正 XTLS Vision 的 4 段 testseed（settings.testseed）。
+//
+// Xray 的 XtlsPadding 用 [0] 判长填充、[1] 取随机、[2] 作基准：
+//
+//	padding = rand(0..[1]) + [2] - contentLen   （contentLen < [0] 时）
+//
+// 面板的"Rand"按钮历史上会把 4 个值各自随机成 1..1000，可能出现 [2] < [0]，
+// 此时 contentLen 落在 ([2], [0]) 区间就会算出**负 padding**；Xray 只对正溢出
+// 做收敛，负数直接进 Buffer.Extend → slice bounds out of range，整个核心 panic，
+// 该节点全部用户瞬间断网（线上已多次发生）。
+//
+// 这里统一收敛为：每段 1..1<<20，且 [2] >= [0]（保证长填充结果 >= 0）。
+// 返回是否修改了 settings。
+func NormalizeVisionTestseed(settings map[string]interface{}) bool {
+	if settings == nil {
+		return false
+	}
+	raw, ok := settings["testseed"]
+	if !ok {
+		return false
+	}
+	arr, ok := raw.([]interface{})
+	if !ok || len(arr) < 4 {
+		return false
+	}
+	vals := [4]int{}
+	for i := 0; i < 4; i++ {
+		v, ok := seedInt(arr[i])
+		if !ok {
+			return false
+		}
+		if v < 1 {
+			v = 1
+		}
+		if v > 1<<20 {
+			v = 1 << 20
+		}
+		vals[i] = v
+	}
+	if vals[2] < vals[0] {
+		vals[2] = vals[0]
+	}
+	same := true
+	for i := 0; i < 4; i++ {
+		if orig, ok := seedInt(arr[i]); !ok || orig != vals[i] {
+			same = false
+			break
+		}
+	}
+	if same {
+		return false
+	}
+	settings["testseed"] = []int{vals[0], vals[1], vals[2], vals[3]}
+	return true
+}
+
+func seedInt(v interface{}) (int, bool) {
+	switch n := v.(type) {
+	case float64:
+		if n != float64(int(n)) {
+			return 0, false
+		}
+		return int(n), true
+	case float32:
+		if n != float32(int(n)) {
+			return 0, false
+		}
+		return int(n), true
+	case int:
+		return n, true
+	case int64:
+		return int(n), true
+	case int32:
+		return int(n), true
+	case uint32:
+		return int(n), true
+	case uint64:
+		return int(n), true
+	default:
+		return 0, false
+	}
+}
+
 // CleanInboundFields removes all internal (underscore-prefixed) fields from an
 // inbound config map, ensures required fields are set from the DB record, and
 // filters paused users from settings. This is the shared cleaning logic used by
@@ -1014,6 +1097,11 @@ func CleanInboundFields(inbound map[string]interface{}, tag, listen, protocol st
 	// 即整条入站不可用。这里统一按传输层收敛（与分享链接的 formatter.FlowForTransport
 	// 口径一致），保证运行配置里不会出现非法组合。
 	if strings.EqualFold(protocol, "vless") {
+		// Vision Seed 归一化：历史"Rand"生成的 [2] < [0] 会让 Xray 算出负 padding
+		// 并 panic（整核心崩溃）。运行配置与落库前都要过这一层。
+		for _, c := range containers {
+			NormalizeVisionTestseed(c)
+		}
 		if transport := inboundTransportOf(inbound, coreType); !isRawTransport(transport) {
 			cleared := 0
 			for _, c := range containers {

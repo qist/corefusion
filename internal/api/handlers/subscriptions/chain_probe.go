@@ -785,6 +785,10 @@ func chainProbeProxyMap(config map[string]interface{}, cfg *entity.InboundConfig
 	var password, flow string
 	password, _ = client["password"].(string)
 	flow, _ = client["flow"].(string)
+	// 入站只配了默认流控时，xray 会把它填给 flow 为空的用户；探测出站也要带上。
+	if flow == "" {
+		flow = getString(settings, "flow", "")
+	}
 	// vision 只在裸 TCP/raw 下合法，否则客户端会握手失败。
 	flow = formatter.FlowForTransport(flow, configTransportOf(config))
 	if cfg.Protocol == "hysteria" {

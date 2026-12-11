@@ -415,6 +415,11 @@ func (g *ChainLinkGenerator) buildOutboundFromExitInbound(ctx context.Context, l
 				flow = firstString(c0, "flow")
 			}
 		}
+		// 出口入站若只配了"默认流控"（settings.flow），xray 会把它填给 flow 为空的用户；
+		// 入口侧出站也必须带同一个 flow，否则握手对不上（与分享/订阅同一口径）。
+		if flow == "" {
+			flow = firstString(settings, "flow")
+		}
 		method = firstString(settings, "method")
 	}
 	if cred == "" { // sing-box

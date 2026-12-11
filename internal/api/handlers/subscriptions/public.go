@@ -1142,8 +1142,18 @@ func (h *PublicHandler) collectRenderedNodes(ctx context.Context, shareDomains [
 				uuid, _ = userClient["id"].(string)
 				password, _ = userClient["password"].(string)
 				flow, _ = userClient["flow"].(string)
+				// xray 会用入站级 settings.flow 填充 flow 为空的用户（vision 默认流控）。
+				// 只读 userClient 会生成不带 flow 的订阅，客户端被服务端以
+				// "client flow is empty" 拒绝。用户显式 flow 优先，空则继承。
+				if flow == "" {
+					flow = getString(settings, "flow", "")
+				}
 				// vision 只在裸 TCP/raw 下合法（见 formatter.FlowForTransport）
 				flow = formatter.FlowForTransport(flow, configTransportOf(config))
+				if cfg.Protocol == "vless" && flow != "" {
+					// sharelink 从 settings.flow 回退；这里把有效 flow 带进单用户 settings。
+					linkSettings["flow"] = flow
+				}
 				if cfg.Protocol == "hysteria" {
 					if auth, ok := userClient["auth"].(string); ok && auth != "" {
 						password = auth

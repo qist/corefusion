@@ -125,7 +125,10 @@
         </div>
       </el-form-item>
       <el-form-item :label="t('singbox.protocol.hysteria2.realmId')">
-        <el-input v-model="model._hy2RealmId" @change="emit" />
+        <div style="display:flex;gap:8px;flex:1">
+          <el-input v-model="model._hy2RealmId" @change="emit" />
+          <el-button size="small" @click="model._hy2RealmId = genRandomId(12); emit()">{{ t('singbox.tls.generate') }}</el-button>
+        </div>
       </el-form-item>
       <el-form-item :label="t('singbox.protocol.hysteria2.realmStunServers')">
         <el-input v-model="model._hy2RealmStunServers" placeholder="stun:stun.l.google.com:19302,stun:stun1.l.google.com:19302" @change="emit" />
@@ -154,7 +157,7 @@
           <el-input v-model="model._hy2RealmPortMappingTimeout" placeholder="10s" @change="emit" />
         </el-form-item>
         <el-form-item :label="t('singbox.protocol.hysteria2.realmPmLifetime')">
-          <el-input v-model="model._hy2RealmPortMappingLifetime" placeholder="300s" @change="emit" />
+          <el-input v-model="model._hy2RealmPortMappingLifetime" placeholder="10m" @change="emit" />
         </el-form-item>
       </template>
     </template>
@@ -164,7 +167,7 @@
 <script setup>
 // Hysteria2 协议专属设置（通用 Listen/Users/TLS 由容器层提供）
 import { useI18n } from 'vue-i18n'
-import { generatePassword } from '../utils/singboxDefaults'
+import { generatePassword, genRandomId } from '../utils/singboxDefaults'
 import { generatePsk } from '../../utils/credentials'
 import { randomSalamanderPacketSize } from '../../utils/salamander'
 const { t } = useI18n()

@@ -72,7 +72,7 @@
         <el-input v-model="model.tcp_keep_alive" placeholder="5m" @change="emit" />
       </el-form-item>
       <el-form-item :label="t('singbox.outboundBase.tcpKeepAliveInterval')">
-        <el-input v-model="model.tcp_keep_alive_interval" placeholder="45s" @change="emit" />
+        <el-input v-model="model.tcp_keep_alive_interval" placeholder="75s" @change="emit" />
       </el-form-item>
       <el-form-item :label="t('singbox.outboundBase.networkStrategy')">
         <el-select v-model="model.network_strategy" style="width:100%" clearable @change="emit">

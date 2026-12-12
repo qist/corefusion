@@ -1,6 +1,9 @@
 // sing-box inbound 通用 build/parse（表单 模型 <-> sing-box 配置）
 // 表单里用 _ 前缀字段表达配置，build 时映射为标准 sing-box 字段。
-import { supportsReality, TRANSPORT_PROTOCOLS, AUTH_USER_PROTOCOLS } from './singboxDefaults'
+import {
+  supportsReality, TRANSPORT_PROTOCOLS, AUTH_USER_PROTOCOLS,
+  QUIC_DEFAULTS, HTTP2_DEFAULTS, GECKO_PACKET_DEFAULTS, HY2_DEFAULT_BBR_PROFILE,
+} from './singboxDefaults'
 import { normalizeSalamanderPacketSize } from '../../utils/salamander'
 
 export function buildInbound(ib) {
@@ -667,7 +670,7 @@ export function parseInbound(ib) {
   o._tlsMaxVersion = ib.tls?.max_version || ''
   o._tlsCipherSuites = (ib.tls?.cipher_suites || []).join('\n')
   o._tlsCurvePreferences = ib.tls?.curve_preferences || []
-  o._tlsHandshakeTimeout = ib.tls?.handshake_timeout || ''
+  o._tlsHandshakeTimeout = ib.tls?.handshake_timeout || '15s'
   o._tlsClientAuth = ib.tls?.client_authentication || ''
   o._tlsClientCertPath = (ib.tls?.client_certificate_path || []).join('\n')
   o._tlsClientCertSha256 = (ib.tls?.client_certificate_sha256 || []).join('\n')
@@ -721,8 +724,8 @@ export function parseInbound(ib) {
   o._transportServiceName = ib.transport?.service_name || ''
   o._transportMaxEarlyData = ib.transport?.max_early_data || 0
   o._transportEarlyDataHeader = ib.transport?.early_data_header_name || ''
-  o._transportIdleTimeout = ib.transport?.idle_timeout || ''
-  o._transportPingTimeout = ib.transport?.ping_timeout || ''
+  o._transportIdleTimeout = ib.transport?.idle_timeout || '15s'
+  o._transportPingTimeout = ib.transport?.ping_timeout || '15s'
   o._transportPermitWithoutStream = ib.transport?.permit_without_stream || false
   o._transportMethod = ib.transport?.method || ''
   // headers: {key:value} → [{key,value}]
@@ -733,14 +736,25 @@ export function parseInbound(ib) {
   }
   o._multiplexEnabled = ib.multiplex?.enabled || false
   o._multiplexProtocol = ib.multiplex?.protocol || 'smux'
-  o._multiplexMaxConn = ib.multiplex?.max_connections || 0
-  o._multiplexMinStreams = ib.multiplex?.min_streams || 0
+  o._multiplexMaxConn = ib.multiplex?.max_connections || 4
+  o._multiplexMinStreams = ib.multiplex?.min_streams || 4
   o._multiplexMaxStreams = ib.multiplex?.max_streams || 0
   o._multiplexPadding = ib.multiplex?.padding || false
   o._multiplexBrutalUp = ib.multiplex?.brutal?.up_mbps || 0
   o._multiplexBrutalDown = ib.multiplex?.brutal?.down_mbps || 0
   // new protocol fields
   if (ib.type === 'shadowtls' || ib.type === 'snell') o.version = ib.version || 0
+  // Hysteria / Hysteria2 带宽：此前没有回显，编辑已有入站会把带宽和
+  // ignore_client_bandwidth 清空，保存后服务端限速配置直接丢失。
+  if (ib.type === 'hysteria' || ib.type === 'hysteria2') {
+    o.up = ib.up || ''
+    o.down = ib.down || ''
+    o.up_mbps = ib.up_mbps || 0
+    o.down_mbps = ib.down_mbps || 0
+    o.ignore_client_bandwidth = ib.ignore_client_bandwidth || false
+    // v1 的 obfs 是顶层字符串；v2 走下面的 _hy2ObfsType 结构体
+    if (ib.type === 'hysteria') o.obfs = ib.obfs || ''
+  }
   o.psk = ib.psk || ''
   o.userkey = ib.userkey || ''
   o.obfs = ib.obfs_mode || ''
@@ -768,27 +782,35 @@ export function parseInbound(ib) {
   o.set_system_proxy = ib.set_system_proxy || false
   if (ib.type === 'http') {
     o._httpVersion = Array.isArray(ib.version) ? ib.version.join(',') : (ib.version || '1,2')
-    o._httpIdleTimeout = ib.idle_timeout || ''
-    o._httpKeepAlivePeriod = ib.keep_alive_period || ''
-    o._httpStreamRecvWindow = ib.stream_receive_window || ''
-    o._httpConnRecvWindow = ib.connection_receive_window || ''
-    o._httpMaxConcurrentStreams = ib.max_concurrent_streams || 0
+    o._httpIdleTimeout = ib.idle_timeout || HTTP2_DEFAULTS.idleTimeout
+    o._httpKeepAlivePeriod = ib.keep_alive_period || HTTP2_DEFAULTS.keepAlivePeriod
+    o._httpStreamRecvWindow = ib.stream_receive_window || HTTP2_DEFAULTS.streamRecvWindow
+    o._httpConnRecvWindow = ib.connection_receive_window || HTTP2_DEFAULTS.connRecvWindow
+    o._httpMaxConcurrentStreams = ib.max_concurrent_streams || HTTP2_DEFAULTS.maxConcurrentStreams
     o._httpInitialPacketSize = ib.initial_packet_size || 0
     o._httpDisablePathMtu = ib.disable_path_mtu_discovery || false
   }
   // Hysteria2 obfs: sing-box stores as {type, password} struct → recover to _hy2 fields
-  if (ib.type === 'hysteria2' && ib.obfs && typeof ib.obfs === 'object') {
-    o._hy2ObfsType = ib.obfs.type || ''
-    o._hy2ObfsPassword = ib.obfs.password || ''
-    const gecko = normalizeSalamanderPacketSize(ib.obfs.min_packet_size, ib.obfs.max_packet_size, true)
-    o._hy2ObfsMinPacketSize = gecko.min
-    o._hy2ObfsMaxPacketSize = gecko.max
-    // 有包长就按 gecko 回显（旧数据可能是 salamander + min/max）
-    if (gecko.min > 0 && (o._hy2ObfsType === '' || o._hy2ObfsType === 'salamander')) {
-      o._hy2ObfsType = 'gecko'
+  if (ib.type === 'hysteria2') {
+    // 新建 hy2 默认开启 salamander；编辑已有入站时若配置里没有 obfs 必须清空，
+    // 否则打开再保存会把默认混淆写回旧节点，未开混淆的客户端会全部连不上。
+    o._hy2ObfsType = ''
+    o._hy2ObfsPassword = ''
+    o._hy2ObfsMinPacketSize = GECKO_PACKET_DEFAULTS.min
+    o._hy2ObfsMaxPacketSize = GECKO_PACKET_DEFAULTS.max
+    if (ib.obfs && typeof ib.obfs === 'object') {
+      o._hy2ObfsType = ib.obfs.type || ''
+      o._hy2ObfsPassword = ib.obfs.password || ''
+      const gecko = normalizeSalamanderPacketSize(ib.obfs.min_packet_size, ib.obfs.max_packet_size, true)
+      o._hy2ObfsMinPacketSize = gecko.min > 0 ? gecko.min : GECKO_PACKET_DEFAULTS.min
+      o._hy2ObfsMaxPacketSize = gecko.max > 0 ? gecko.max : GECKO_PACKET_DEFAULTS.max
+      // 有包长就按 gecko 回显（旧数据可能是 salamander + min/max）
+      if (gecko.min > 0 && (o._hy2ObfsType === '' || o._hy2ObfsType === 'salamander')) {
+        o._hy2ObfsType = 'gecko'
+      }
+      // Clear the raw obfs so it doesn't get re-output as string
+      o.obfs = ''
     }
-    // Clear the raw obfs so it doesn't get re-output as string
-    o.obfs = ''
   }
   // Hysteria2 masquerade（string / {type,...}）
   o._hy2MasqType = 'none'
@@ -813,7 +835,7 @@ export function parseInbound(ib) {
     }
   }
   // Hysteria2 bbr_profile + QUIC options
-  o._hy2BbrProfile = ib.bbr_profile || ''
+  o._hy2BbrProfile = ib.bbr_profile || HY2_DEFAULT_BBR_PROFILE
   o._hy2BrutalDebug = ib.brutal_debug || false
   // Hysteria2 realm
   if (ib.realm && typeof ib.realm === 'object') {
@@ -825,8 +847,8 @@ export function parseInbound(ib) {
     o._hy2RealmIpVersion = ib.realm.ip_version || 0
     if (ib.realm.port_mapping) {
       o._hy2RealmPortMappingEnabled = ib.realm.port_mapping.enabled || false
-      o._hy2RealmPortMappingTimeout = ib.realm.port_mapping.timeout || ''
-      o._hy2RealmPortMappingLifetime = ib.realm.port_mapping.lifetime || ''
+      o._hy2RealmPortMappingTimeout = ib.realm.port_mapping.timeout || '10s'
+      o._hy2RealmPortMappingLifetime = ib.realm.port_mapping.lifetime || '10m'
     }
     if (typeof ib.realm.http_client === 'string') {
       o._hy2RealmHttpClientTag = ib.realm.http_client
@@ -837,23 +859,27 @@ export function parseInbound(ib) {
   }
   o._hy2InitialPacketSize = ib.initial_packet_size || 0
   o._hy2DisablePathMtu = ib.disable_path_mtu_discovery || false
-  o._hy2IdleTimeout = ib.idle_timeout || ''
-  o._hy2KeepAlivePeriod = ib.keep_alive_period || ''
-  o._hy2StreamRecvWindow = ib.stream_receive_window || ''
-  o._hy2ConnRecvWindow = ib.connection_receive_window || ''
-  o._hy2MaxConcurrentStreams = ib.max_concurrent_streams || 0
+  o._hy2IdleTimeout = ib.idle_timeout || QUIC_DEFAULTS.idleTimeout
+  o._hy2KeepAlivePeriod = ib.keep_alive_period || QUIC_DEFAULTS.keepAlivePeriod
+  o._hy2StreamRecvWindow = ib.stream_receive_window || QUIC_DEFAULTS.streamRecvWindow
+  o._hy2ConnRecvWindow = ib.connection_receive_window || QUIC_DEFAULTS.connRecvWindow
+  o._hy2MaxConcurrentStreams = ib.max_concurrent_streams || QUIC_DEFAULTS.maxConcurrentStreams
   // naive
   o.quic_congestion_control = ib.quic_congestion_control || ''
   // tuic (TUICInboundOptions + QUICOptions)
+  // congestion_control / auth_timeout 此前没有回显，编辑已有入站会显示默认 bbr、3s，
+  // 保存后用户实际设置的 cubic/reno 或自定义超时会被覆盖。
+  o.congestion_control = ib.congestion_control || 'bbr'
+  o.auth_timeout = ib.auth_timeout || '3s'
   o.zero_rtt_handshake = ib.zero_rtt_handshake || false
-  o.heartbeat = ib.heartbeat || ''
+  o.heartbeat = ib.heartbeat || '10s'
   o._tuicInitialPacketSize = ib.initial_packet_size || 0
   o._tuicDisablePathMtu = ib.disable_path_mtu_discovery || false
-  o._tuicIdleTimeout = ib.idle_timeout || ''
-  o._tuicKeepAlivePeriod = ib.keep_alive_period || ''
-  o._tuicStreamRecvWindow = ib.stream_receive_window || ''
-  o._tuicConnRecvWindow = ib.connection_receive_window || ''
-  o._tuicMaxConcurrentStreams = ib.max_concurrent_streams || 0
+  o._tuicIdleTimeout = ib.idle_timeout || QUIC_DEFAULTS.idleTimeout
+  o._tuicKeepAlivePeriod = ib.keep_alive_period || QUIC_DEFAULTS.keepAlivePeriod
+  o._tuicStreamRecvWindow = ib.stream_receive_window || QUIC_DEFAULTS.streamRecvWindow
+  o._tuicConnRecvWindow = ib.connection_receive_window || QUIC_DEFAULTS.connRecvWindow
+  o._tuicMaxConcurrentStreams = ib.max_concurrent_streams || QUIC_DEFAULTS.maxConcurrentStreams
   // shadowtls
   o._shadowtlsHandshakeServer = ib.handshake?.server || ''
   o._shadowtlsHandshakePort = ib.handshake?.server_port || 443
@@ -898,11 +924,15 @@ export function parseInbound(ib) {
   o.reuse_addr = ib.reuse_addr || false
   o.netns = ib.netns || ''
   o.disable_tcp_keep_alive = ib.disable_tcp_keep_alive || false
-  o.tcp_keep_alive = ib.tcp_keep_alive || ''
-  o.tcp_keep_alive_interval = ib.tcp_keep_alive_interval || ''
+  o.tcp_keep_alive = ib.tcp_keep_alive || '5m'
+  o.tcp_keep_alive_interval = ib.tcp_keep_alive_interval || '75s'
+  // 这两个字段此前没有回显：编辑已有入站时表单会保留上一个入站的值，
+  // 保存时还会把错值写进当前入站。这里按配置显式归一。
+  o.udp_timeout = ib.udp_timeout || '5m'
+  o.detour = ib.detour || ''
   // tun parse
   o._tunNetns = ib.netns || ''
-  o._tunMtu = ib.mtu || 0
+  o._tunMtu = ib.mtu || 9000
   o._tunAddress = Array.isArray(ib.address) ? ib.address.join(', ') : (ib.address || '')
   o._tunDnsMode = ib.dns_mode || ''
   o._tunDnsAddress = Array.isArray(ib.dns_address) ? ib.dns_address.join(', ') : (ib.dns_address || '')

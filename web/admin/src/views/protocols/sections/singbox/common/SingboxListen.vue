@@ -52,7 +52,7 @@
       <el-input v-model="model.tcp_keep_alive" placeholder="5m" @change="emit" />
     </el-form-item>
     <el-form-item :label="t('singbox.listen.tcpKeepAliveInterval')">
-      <el-input v-model="model.tcp_keep_alive_interval" placeholder="45s" @change="emit" />
+      <el-input v-model="model.tcp_keep_alive_interval" placeholder="75s" @change="emit" />
     </el-form-item>
     <el-form-item :label="t('protoCenter.sockopt.tcpFastOpen')">
       <el-switch v-model="model.tcp_fast_open" @change="emit" />

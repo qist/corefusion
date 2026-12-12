@@ -13,11 +13,10 @@
       <el-input-number v-model="model.down_mbps" :min="0" style="width:100%" @change="emit" />
     </el-form-item>
     <el-form-item :label="t('singbox.protocol.hysteria.obfs')">
-      <el-select v-model="model.obfs" style="width:100%" clearable @change="emit">
-        <el-option label="" value="" />
-        <el-option label="salamander" value="salamander" />
-        <el-option label="none" value="none" />
-      </el-select>
+      <div style="display:flex;gap:8px;flex:1">
+        <el-input v-model="model.obfs" :placeholder="t('singbox.obProtocol.obfsHint')" @change="emit" />
+        <el-button size="small" @click="model.obfs = generatePassword(32); emit()">{{ t('singbox.tls.generate') }}</el-button>
+      </div>
     </el-form-item>
 
     <el-divider content-position="left">{{ t('singbox.protocol.hysteria.quicSection') }}</el-divider>
@@ -49,6 +48,7 @@
 // Hysteria 协议专属设置（option/hysteria.go：Up/Down/UpMbps/DownMbps/Obfs/QUICOptions）
 // 用户凭据为 auth_str（用户列表里仍以 password 展示，build 时映射）。
 import { useI18n } from 'vue-i18n'
+import { generatePassword } from '../utils/singboxDefaults'
 const { t } = useI18n()
 defineProps({ model: { type: Object, required: true } })
 const emitFn = defineEmits(['update'])

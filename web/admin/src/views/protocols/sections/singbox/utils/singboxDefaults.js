@@ -95,6 +95,32 @@ export const DEFAULT_PORTS = {
   tun: 0,
 }
 
+// ---------- QUIC / HTTP2 默认值 ----------
+// 新建入站/出站时预填，避免表单大量留空。QUIC 取值对齐 xray finalmask.quicParams
+// 的默认值（maxIdleTimeout=30、keepAlivePeriod=10、maxIncomingStreams=1024、
+// stream/connection receive window=8MB/20MB），HTTP2 使用 sing-box 文档给的常用值。
+export const QUIC_DEFAULTS = {
+  idleTimeout: '30s',
+  keepAlivePeriod: '10s',
+  streamRecvWindow: '8MB',
+  connRecvWindow: '20MB',
+  maxConcurrentStreams: 1024,
+}
+
+export const HTTP2_DEFAULTS = {
+  idleTimeout: '30s',
+  keepAlivePeriod: '15s',
+  streamRecvWindow: '8MB',
+  connRecvWindow: '20MB',
+  maxConcurrentStreams: 1024,
+}
+
+// Hysteria2 gecko 包长默认值（sing-box 文档：512-1200 字节）。
+export const GECKO_PACKET_DEFAULTS = { min: 512, max: 1200 }
+
+// 对齐 xray 新建 hysteria 入站时的 finalmask.quicParams.bbrProfile 默认值。
+export const HY2_DEFAULT_BBR_PROFILE = 'conservative'
+
 // ---------- 生成器 ----------
 
 // 凭据生成统一走 sections/utils/credentials（与 xray 编辑器、后端 client/credentials.go 同口径）：
@@ -155,18 +181,22 @@ export function inboundDefaultsForType(type, customPort) {
     tcp_fast_open: false,
     tcp_multi_path: false,
     udp_fragment: false,
-    udp_timeout: '',
+    // sing-box 文档：udp_timeout 默认 5m
+    udp_timeout: '5m',
     detour: '',
     // Listen Fields（sing-box ListenOptions，源码 inbound.go）
     bind_interface: '', routing_mark: 0, reuse_addr: false, netns: '',
-    disable_tcp_keep_alive: false, tcp_keep_alive: '', tcp_keep_alive_interval: '',
+    // sing-box 1.13 起 tcp_keep_alive 默认 5m、interval 默认 75s
+    disable_tcp_keep_alive: false, tcp_keep_alive: '5m', tcp_keep_alive_interval: '75s',
     // socks / http / mixed 入站支持 domain_resolver（字符串形式或对象）
     domain_resolver: '',
     // http / mixed
     set_system_proxy: false,
     _httpVersion: '1,2',
-    _httpIdleTimeout: '', _httpKeepAlivePeriod: '', _httpStreamRecvWindow: '',
-    _httpConnRecvWindow: '', _httpMaxConcurrentStreams: 0,
+    _httpIdleTimeout: HTTP2_DEFAULTS.idleTimeout, _httpKeepAlivePeriod: HTTP2_DEFAULTS.keepAlivePeriod,
+    _httpStreamRecvWindow: HTTP2_DEFAULTS.streamRecvWindow,
+    _httpConnRecvWindow: HTTP2_DEFAULTS.connRecvWindow,
+    _httpMaxConcurrentStreams: HTTP2_DEFAULTS.maxConcurrentStreams,
     _httpInitialPacketSize: 0, _httpDisablePathMtu: false,
     // AnyTLS padding_scheme（每行一条）
     _anytlsPaddingScheme: '',
@@ -196,28 +226,31 @@ export function inboundDefaultsForType(type, customPort) {
     up: '', down: '', up_mbps: '', down_mbps: '', ignore_client_bandwidth: false, masquerade: '',
     // hysteria2 obfs (sing-box: {type, password} + gecko {min_packet_size,max_packet_size})
     _hy2ObfsType: '', _hy2ObfsPassword: '',
-    _hy2ObfsMinPacketSize: 0, _hy2ObfsMaxPacketSize: 0,
+    _hy2ObfsMinPacketSize: GECKO_PACKET_DEFAULTS.min, _hy2ObfsMaxPacketSize: GECKO_PACKET_DEFAULTS.max,
     // hysteria2 masquerade（type: none/proxy/file/string）
     _hy2MasqType: 'none', _hy2MasqUrl: '', _hy2MasqRewriteHost: false,
     _hy2MasqDirectory: '', _hy2MasqStatusCode: 0, _hy2MasqContent: '',
     // hysteria2 bbr_profile (standard/conservative/aggressive)
-    _hy2BbrProfile: '',
+    _hy2BbrProfile: HY2_DEFAULT_BBR_PROFILE,
     // hysteria2 QUIC options (QUICOptions = HTTP2Options + QUIC fields)
     _hy2InitialPacketSize: 0, _hy2DisablePathMtu: false,
-    _hy2IdleTimeout: '', _hy2KeepAlivePeriod: '',
-    _hy2StreamRecvWindow: '', _hy2ConnRecvWindow: '', _hy2MaxConcurrentStreams: 0,
+    _hy2IdleTimeout: QUIC_DEFAULTS.idleTimeout, _hy2KeepAlivePeriod: QUIC_DEFAULTS.keepAlivePeriod,
+    _hy2StreamRecvWindow: QUIC_DEFAULTS.streamRecvWindow,
+    _hy2ConnRecvWindow: QUIC_DEFAULTS.connRecvWindow,
+    _hy2MaxConcurrentStreams: QUIC_DEFAULTS.maxConcurrentStreams,
     // hysteria2 brutal_debug
     _hy2BrutalDebug: false,
     // hysteria2 realm (可选，P2P 代理功能)
     _hy2RealmEnabled: false,
     _hy2RealmServerUrl: '', _hy2RealmToken: '', _hy2RealmId: '',
     _hy2RealmStunServers: '', _hy2RealmIpVersion: 0,
-    _hy2RealmPortMappingEnabled: false, _hy2RealmPortMappingTimeout: '', _hy2RealmPortMappingLifetime: '',
+    _hy2RealmPortMappingEnabled: false, _hy2RealmPortMappingTimeout: '10s', _hy2RealmPortMappingLifetime: '10m',
     _hy2RealmHttpClientTag: '', _hy2RealmStunDnsServer: '',
     // tuic
-    congestion_control: 'bbr', auth_timeout: '', max_idle_time: '',
+    congestion_control: 'bbr', auth_timeout: '3s', max_idle_time: '',
     // tun specific (Listable fields stored as comma-separated strings)
-    _tunNetns: '', _tunMtu: 0, _tunAddress: '', _tunDnsMode: '', _tunDnsAddress: '',
+    // sing-box 文档：TUN mtu 默认 9000
+    _tunNetns: '', _tunMtu: 9000, _tunAddress: '', _tunDnsMode: '', _tunDnsAddress: '',
     _tunIpRoute2Table: 0, _tunIpRoute2Rule: 0, _tunAutoRedirect: false,
     _tunAutoRedirectInputMark: '', _tunAutoRedirectOutputMark: '', _tunAutoRedirectResetMark: '', _tunAutoRedirectTproxyMark: '',
     _tunAutoRedirectNFQueue: 0, _tunAutoRedirectFallbackRule: 0,
@@ -241,7 +274,8 @@ export function inboundDefaultsForType(type, customPort) {
     _tlsServerName: '', _tlsAlpn: type === 'hysteria2' || type === 'tuic' || type === 'hysteria' ? ['h3'] : ['h2', 'http/1.1'], _tlsMinVersion: '1.2', _tlsCertPath: '', _tlsKeyPath: '',
     // 入站 TLS 其余字段（option/tls.go InboundTLSOptions）
     _tlsMaxVersion: '', _tlsCipherSuites: '', _tlsCurvePreferences: [],
-    _tlsHandshakeTimeout: '', _tlsClientAuth: '', _tlsClientCertPath: '',
+    // sing-box 文档：TLS handshake_timeout 默认 15s（1.14+）
+    _tlsHandshakeTimeout: '15s', _tlsClientAuth: '', _tlsClientCertPath: '',
     _tlsClientCertSha256: '', _tlsClientCertPubKeySha256: '',
     _tlsKernelTx: false, _tlsKernelRx: false,
     // 入站 ECH（InboundECHOptions）
@@ -258,7 +292,9 @@ export function inboundDefaultsForType(type, customPort) {
     _transportType: TRANSPORT_PROTOCOLS.includes(type) ? 'grpc' : '',
     _transportPath: '/', _transportHost: '',
     _transportServiceName: TRANSPORT_PROTOCOLS.includes(type) ? genRandomId(12) : '',
-    _transportMaxEarlyData: 0, _transportEarlyDataHeader: '', _transportIdleTimeout: '', _transportPingTimeout: '',
+    _transportMaxEarlyData: 0, _transportEarlyDataHeader: '',
+    // HTTP / gRPC transport 默认 idle/ping 均为 15s
+    _transportIdleTimeout: '15s', _transportPingTimeout: '15s',
     _transportMethod: '', _transportHeaders: [],
     _transportPermitWithoutStream: false,
     // multiplex
@@ -279,7 +315,14 @@ export function inboundDefaultsForType(type, customPort) {
   }
   if (!TRANSPORT_PROTOCOLS.includes(type)) base._transportType = ''
   if (type === 'shadowsocks') { base.network = 'tcp,udp' }
-  if (type === 'hysteria') { base.obfs = 'salamander'; base.up = '100 Mbps'; base.down = '100 Mbps' }
+  // Hysteria v1 的 obfs 是混淆密码字符串（不是枚举），新建时生成随机密码。
+  if (type === 'hysteria') { base.obfs = generatePassword(32); base.up = '100 Mbps'; base.down = '100 Mbps' }
+  if (type === 'hysteria2') {
+    // 新建入站默认开启 salamander 混淆并生成密码（对齐 xray finalmask 的新建默认值）。
+    // 编辑旧入站时 parseInbound 会按实际 obfs 清空，避免把混淆误加回旧节点。
+    base._hy2ObfsType = 'salamander'
+    base._hy2ObfsPassword = generatePassword(32)
+  }
   if (type === 'naive') { base.network = 'tcp,udp'; base.quic_congestion_control = 'bbr' }
   if (type === 'shadowtls') {
     base.version = 3
@@ -315,18 +358,19 @@ export function inboundDefaultsForType(type, customPort) {
   }
   if (type === 'tuic') {
     base.congestion_control = 'bbr'
-    base.auth_timeout = ''
+    // sing-box 文档默认 auth_timeout=3s、heartbeat=10s
+    base.auth_timeout = '3s'
     base.zero_rtt_handshake = false
-    base.heartbeat = ''
+    base.heartbeat = '10s'
     // QUIC options (= HTTP2Options + QUIC fields)
     base._tuicInitialPacketSize = 0
     base._tuicDisablePathMtu = false
     // HTTP2 fields
-    base._tuicIdleTimeout = ''
-    base._tuicKeepAlivePeriod = ''
-    base._tuicStreamRecvWindow = ''
-    base._tuicConnRecvWindow = ''
-    base._tuicMaxConcurrentStreams = 0
+    base._tuicIdleTimeout = QUIC_DEFAULTS.idleTimeout
+    base._tuicKeepAlivePeriod = QUIC_DEFAULTS.keepAlivePeriod
+    base._tuicStreamRecvWindow = QUIC_DEFAULTS.streamRecvWindow
+    base._tuicConnRecvWindow = QUIC_DEFAULTS.connRecvWindow
+    base._tuicMaxConcurrentStreams = QUIC_DEFAULTS.maxConcurrentStreams
   }
   if (type === 'snell') {
     base.psk = generateKey()

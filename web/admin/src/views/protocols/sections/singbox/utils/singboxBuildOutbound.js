@@ -1,8 +1,11 @@
 // sing-box outbound 通用 build/parse（表单模型 <-> sing-box 配置）
 // 出站用 _ 前缀字段表达表单，build 时映射为标准 sing-box 字段。
 // ⚠ 字段名以 /opt/sing-box/option/*.go 的 json tag 为准：sing-box 对未知字段会 FATAL。
-import { generateKey, generatePassword } from './singboxDefaults'
-import { supportsReality, OUTBOUND_NETWORK_PROTOCOLS, OUTBOUND_SERVER_PROTOCOLS } from './singboxDefaults'
+import {
+  generateKey, generatePassword,
+  supportsReality, OUTBOUND_NETWORK_PROTOCOLS, OUTBOUND_SERVER_PROTOCOLS,
+  QUIC_DEFAULTS, HTTP2_DEFAULTS, GECKO_PACKET_DEFAULTS, HY2_DEFAULT_BBR_PROFILE,
+} from './singboxDefaults'
 // 出站「标签」生成器与 xray 共用（见 sections/utils/nodeNaming.js），不另起一套。
 import { genOutboundTag } from '../../utils/nodeNaming'
 import { normalizeSalamanderPacketSize } from '../../utils/salamander'
@@ -437,7 +440,7 @@ export function parseOutbound(ob) {
   o.network_strategy = ob.network_strategy || ''
   o._networkType = Array.isArray(ob.network_type) ? ob.network_type.join(',') : (ob.network_type || '')
   o._fallbackNetworkType = Array.isArray(ob.fallback_network_type) ? ob.fallback_network_type.join(',') : (ob.fallback_network_type || '')
-  o.fallback_delay = ob.fallback_delay || ''
+  o.fallback_delay = ob.fallback_delay || '300ms'
   // NetworkList：数组 → 逗号字符串（仅 UI 展示）
   o.network = Array.isArray(ob.network) ? ob.network.join(',') : (ob.network || '')
 
@@ -463,12 +466,18 @@ export function parseOutbound(ob) {
   }
   // AnyTLS
   if (ob.type === 'anytls') {
-    o.idle_session_check_interval = ob.idle_session_check_interval || ''
-    o.idle_session_timeout = ob.idle_session_timeout || ''
+    o.idle_session_check_interval = ob.idle_session_check_interval || '30s'
+    o.idle_session_timeout = ob.idle_session_timeout || '30s'
     o.min_idle_session = ob.min_idle_session || 0
     o.client_metadata = ob.client_metadata || ''
   }
   // TUIC
+  if (ob.type === 'tuic') {
+    o.congestion_control = ob.congestion_control || 'bbr'
+    o.heartbeat = ob.heartbeat || '10s'
+    o.zero_rtt_handshake = ob.zero_rtt_handshake || false
+    o.udp_relay_mode = ob.udp_relay_mode || ''
+  }
   o.udp_over_stream = ob.udp_over_stream || false
   // VMess
   o.security = ob.security || 'auto'
@@ -479,17 +488,23 @@ export function parseOutbound(ob) {
   o.encryption = ob.encryption || 'none'
 
   // Hysteria2 obfs / realm / quic
-  if (ob.type === 'hysteria2' && ob.obfs && typeof ob.obfs === 'object') {
-    o._hy2ObfsType = ob.obfs.type || ''
-    o._hy2ObfsPassword = ob.obfs.password || ''
-    const gecko = normalizeSalamanderPacketSize(ob.obfs.min_packet_size, ob.obfs.max_packet_size, true)
-    o._hy2ObfsMinPacketSize = gecko.min
-    o._hy2ObfsMaxPacketSize = gecko.max
-    if (gecko.min > 0 && (o._hy2ObfsType === '' || o._hy2ObfsType === 'salamander')) {
-      o._hy2ObfsType = 'gecko'
+  if (ob.type === 'hysteria2') {
+    o._hy2ObfsType = ''
+    o._hy2ObfsPassword = ''
+    o._hy2ObfsMinPacketSize = GECKO_PACKET_DEFAULTS.min
+    o._hy2ObfsMaxPacketSize = GECKO_PACKET_DEFAULTS.max
+    if (ob.obfs && typeof ob.obfs === 'object') {
+      o._hy2ObfsType = ob.obfs.type || ''
+      o._hy2ObfsPassword = ob.obfs.password || ''
+      const gecko = normalizeSalamanderPacketSize(ob.obfs.min_packet_size, ob.obfs.max_packet_size, true)
+      o._hy2ObfsMinPacketSize = gecko.min > 0 ? gecko.min : GECKO_PACKET_DEFAULTS.min
+      o._hy2ObfsMaxPacketSize = gecko.max > 0 ? gecko.max : GECKO_PACKET_DEFAULTS.max
+      if (gecko.min > 0 && (o._hy2ObfsType === '' || o._hy2ObfsType === 'salamander')) {
+        o._hy2ObfsType = 'gecko'
+      }
     }
   }
-  o._hy2BbrProfile = ob.bbr_profile || ''
+  o._hy2BbrProfile = ob.bbr_profile || HY2_DEFAULT_BBR_PROFILE
   o._hy2BrutalDebug = ob.brutal_debug || false
   o._hy2DisableChromeParrot = ob.disable_chrome_parrot || false
   o.server_ports = Array.isArray(ob.server_ports) ? ob.server_ports.join(',') : (ob.server_ports || '')
@@ -504,8 +519,8 @@ export function parseOutbound(ob) {
     o._hy2RealmIpVersion = ob.realm.ip_version || 0
     if (ob.realm.port_mapping) {
       o._hy2RealmPortMappingEnabled = ob.realm.port_mapping.enabled || false
-      o._hy2RealmPortMappingTimeout = ob.realm.port_mapping.timeout || ''
-      o._hy2RealmPortMappingLifetime = ob.realm.port_mapping.lifetime || ''
+      o._hy2RealmPortMappingTimeout = ob.realm.port_mapping.timeout || '10s'
+      o._hy2RealmPortMappingLifetime = ob.realm.port_mapping.lifetime || '10m'
     }
     if (typeof ob.realm.http_client === 'string') o._hy2RealmHttpClientTag = ob.realm.http_client
   }
@@ -515,14 +530,24 @@ export function parseOutbound(ob) {
     const [, p] = item
     o[p + 'InitialPacketSize'] = ob.initial_packet_size || 0
     o[p + 'DisablePathMtu'] = ob.disable_path_mtu_discovery || false
-    o[p + 'IdleTimeout'] = ob.idle_timeout || ''
-    o[p + 'KeepAlivePeriod'] = ob.keep_alive_period || ''
-    o[p + 'StreamRecvWindow'] = ob.stream_receive_window || ''
-    o[p + 'ConnRecvWindow'] = ob.connection_receive_window || ''
-    o[p + 'MaxConcurrentStreams'] = ob.max_concurrent_streams || 0
+    o[p + 'IdleTimeout'] = ob.idle_timeout || QUIC_DEFAULTS.idleTimeout
+    o[p + 'KeepAlivePeriod'] = ob.keep_alive_period || QUIC_DEFAULTS.keepAlivePeriod
+    o[p + 'StreamRecvWindow'] = ob.stream_receive_window || QUIC_DEFAULTS.streamRecvWindow
+    o[p + 'ConnRecvWindow'] = ob.connection_receive_window || QUIC_DEFAULTS.connRecvWindow
+    o[p + 'MaxConcurrentStreams'] = ob.max_concurrent_streams || QUIC_DEFAULTS.maxConcurrentStreams
   }
   // Hysteria v1
   o.auth_str = ob.auth_str || ''
+  if (ob.type === 'hysteria' || ob.type === 'hysteria2') {
+    o.up_mbps = ob.up_mbps || 0
+    o.down_mbps = ob.down_mbps || 0
+  }
+  if (ob.type === 'hysteria') {
+    // v1 的带宽/混淆是顶层字段；此前没有回显，编辑已有出站会残留上一个出站的值
+    o.up = ob.up || ''
+    o.down = ob.down || ''
+    o.obfs = ob.obfs || ''
+  }
   // Naive
   if (ob.type === 'naive') {
     o.quic_congestion_control = ob.quic_congestion_control || ''
@@ -530,11 +555,11 @@ export function parseOutbound(ob) {
     o._naiveExtraHeaders = ob.extra_headers && typeof ob.extra_headers === 'object'
       ? Object.entries(ob.extra_headers).map(([k, v]) => ({ key: k, value: v ? String(v) : '' }))
       : []
-    o.stream_receive_window = ob.stream_receive_window || ''
+    o.stream_receive_window = ob.stream_receive_window || QUIC_DEFAULTS.streamRecvWindow
     o._udpOverTCP = !!ob.udp_over_tcp
     o._udpOverTCPVersion = typeof ob.udp_over_tcp === 'object' ? (ob.udp_over_tcp.version || 0) : 0
     o.quic = ob.quic || false
-    o.quic_session_receive_window = ob.quic_session_receive_window || ''
+    o.quic_session_receive_window = ob.quic_session_receive_window || QUIC_DEFAULTS.streamRecvWindow
   }
   // HTTP / SOCKS
   if (ob.type === 'http') {
@@ -544,11 +569,11 @@ export function parseOutbound(ob) {
     o._httpHeaders = ob.headers && typeof ob.headers === 'object'
       ? Object.entries(ob.headers).map(([k, v]) => ({ key: k, value: v ? String(v) : '' }))
       : []
-    o._httpIdleTimeout = ob.idle_timeout || ''
-    o._httpKeepAlivePeriod = ob.keep_alive_period || ''
-    o._httpStreamRecvWindow = ob.stream_receive_window || ''
-    o._httpConnRecvWindow = ob.connection_receive_window || ''
-    o._httpMaxConcurrentStreams = ob.max_concurrent_streams || 0
+    o._httpIdleTimeout = ob.idle_timeout || HTTP2_DEFAULTS.idleTimeout
+    o._httpKeepAlivePeriod = ob.keep_alive_period || HTTP2_DEFAULTS.keepAlivePeriod
+    o._httpStreamRecvWindow = ob.stream_receive_window || HTTP2_DEFAULTS.streamRecvWindow
+    o._httpConnRecvWindow = ob.connection_receive_window || HTTP2_DEFAULTS.connRecvWindow
+    o._httpMaxConcurrentStreams = ob.max_concurrent_streams || HTTP2_DEFAULTS.maxConcurrentStreams
     o._httpInitialPacketSize = ob.initial_packet_size || 0
     o._httpDisablePathMtu = ob.disable_path_mtu_discovery || false
   }
@@ -580,7 +605,14 @@ export function parseOutbound(ob) {
   o.iproute2_rule_index = ob.iproute2_rule_index || 0
   // selector / urltest
   o._outboundsStr = (ob.outbounds || []).join(', ')
-  o.idle_timeout = ob.idle_timeout || ''
+  if (ob.type === 'urltest') {
+    o.url = ob.url || 'https://www.gstatic.com/generate_204'
+    o.interval = ob.interval || '3m'
+    o.tolerance = ob.tolerance ?? 50
+    o.idle_timeout = ob.idle_timeout || '30m'
+  } else {
+    o.idle_timeout = ob.idle_timeout || ''
+  }
 
   // TLS
   o._tlsEnabled = ob.tls?.enabled || false
@@ -589,11 +621,11 @@ export function parseOutbound(ob) {
   o._tlsInsecure = ob.tls?.insecure || false
   o._tlsDisableSni = ob.tls?.disable_sni || false
   o._tlsEngine = ob.tls?.engine || ''
-  o._tlsMinVersion = ob.tls?.min_version || ''
+  o._tlsMinVersion = ob.tls?.min_version || '1.2'
   o._tlsMaxVersion = ob.tls?.max_version || ''
   o._tlsCipherSuites = (ob.tls?.cipher_suites || []).join('\n')
   o._tlsCurvePreferences = ob.tls?.curve_preferences || []
-  o._tlsHandshakeTimeout = ob.tls?.handshake_timeout || ''
+  o._tlsHandshakeTimeout = ob.tls?.handshake_timeout || '15s'
   o._tlsKernelTx = ob.tls?.kernel_tx || false
   o._tlsKernelRx = ob.tls?.kernel_rx || false
   o._tlsCertificate = (ob.tls?.certificate || []).join('\n')
@@ -622,8 +654,8 @@ export function parseOutbound(ob) {
   o._transportHost = Array.isArray(rawHost) ? rawHost.join(',') : (rawHost || '')
   o._transportMaxEarlyData = ob.transport?.max_early_data || 0
   o._transportEarlyDataHeader = ob.transport?.early_data_header_name || ''
-  o._transportIdleTimeout = ob.transport?.idle_timeout || ''
-  o._transportPingTimeout = ob.transport?.ping_timeout || ''
+  o._transportIdleTimeout = ob.transport?.idle_timeout || '15s'
+  o._transportPingTimeout = ob.transport?.ping_timeout || '15s'
   o._transportPermitWithoutStream = ob.transport?.permit_without_stream || false
   o._transportMethod = ob.transport?.method || ''
   o._transportHeaders = ob.transport?.headers && typeof ob.transport.headers === 'object'
@@ -632,8 +664,8 @@ export function parseOutbound(ob) {
   // Multiplex
   o._multiplexEnabled = ob.multiplex?.enabled || false
   o._multiplexProtocol = ob.multiplex?.protocol || 'smux'
-  o._multiplexMaxConn = ob.multiplex?.max_connections || 0
-  o._multiplexMinStreams = ob.multiplex?.min_streams || 0
+  o._multiplexMaxConn = ob.multiplex?.max_connections || 4
+  o._multiplexMinStreams = ob.multiplex?.min_streams || 4
   o._multiplexMaxStreams = ob.multiplex?.max_streams || 0
   o._multiplexPadding = ob.multiplex?.padding || false
   o._multiplexBrutalUp = ob.multiplex?.brutal?.up_mbps || 0
@@ -654,8 +686,8 @@ export function outboundDefaultsForType(type) {
     _outboundsStr: '', default: '', url: '', interval: '', tolerance: 0, idle_timeout: '',
     interrupt_exist_connections: false,
     _tlsEnabled: false, _tlsServerName: '', _tlsAlpn: [], _tlsInsecure: false, _tlsDisableSni: false,
-    _tlsEngine: '', _tlsMinVersion: '', _tlsMaxVersion: '', _tlsCipherSuites: '', _tlsCurvePreferences: [],
-    _tlsHandshakeTimeout: '', _tlsKernelTx: false, _tlsKernelRx: false,
+    _tlsEngine: '', _tlsMinVersion: '1.2', _tlsMaxVersion: '', _tlsCipherSuites: '', _tlsCurvePreferences: [],
+    _tlsHandshakeTimeout: '15s', _tlsKernelTx: false, _tlsKernelRx: false,
     _tlsCertificate: '', _tlsCertificatePath: '', _tlsCertificateSha256: '', _tlsCertificatePublicKeySha256: '',
     _tlsClientCertificate: '', _tlsClientKey: '',
     _tlsFragment: false,
@@ -663,19 +695,20 @@ export function outboundDefaultsForType(type) {
     _tlsFingerprint: '', _tlsEchEnabled: false, _tlsEchConfig: '', _tlsEchConfigPath: '', _tlsEchQueryServerName: '',
     _tlsClientCertPath: '', _tlsClientKeyPath: '',
     _transportType: '', _transportPath: '/', _transportHost: '', _transportServiceName: '',
-    _transportMaxEarlyData: 0, _transportEarlyDataHeader: '', _transportIdleTimeout: '', _transportPingTimeout: '',
+    _transportMaxEarlyData: 0, _transportEarlyDataHeader: '',
+    _transportIdleTimeout: '15s', _transportPingTimeout: '15s',
     _transportMethod: '', _transportHeaders: [],
     _transportPermitWithoutStream: false,
-    _multiplexEnabled: false, _multiplexProtocol: 'smux', _multiplexMaxConn: 0,
-    _multiplexMinStreams: 0, _multiplexMaxStreams: 0, _multiplexPadding: false,
+    _multiplexEnabled: false, _multiplexProtocol: 'smux', _multiplexMaxConn: 4,
+    _multiplexMinStreams: 4, _multiplexMaxStreams: 0, _multiplexPadding: false,
     _multiplexBrutalUp: 0, _multiplexBrutalDown: 0,
     // Reality（客户端）
     _realityEnabled: false, _realityPublicKey: '', _realityShortId: '', _utlsFingerprint: 'chrome',
     bind_interface: '', routing_mark: 0, domain_resolver: '',
     detour: '', inet4_bind_address: '', inet6_bind_address: '', bind_address_no_port: false,
     protect_path: '', reuse_addr: false, netns: '', connect_timeout: '',
-    disable_tcp_keep_alive: false, tcp_keep_alive: '', tcp_keep_alive_interval: '',
-    network_strategy: '', _networkType: '', _fallbackNetworkType: '', fallback_delay: '',
+    disable_tcp_keep_alive: false, tcp_keep_alive: '5m', tcp_keep_alive_interval: '75s',
+    network_strategy: '', _networkType: '', _fallbackNetworkType: '', fallback_delay: '300ms',
     // Snell
     psk: '', version: 0, obfs: '', obfs_host: '', _snellMode: '', userkey: '', reuse: false,
     // Tor
@@ -692,28 +725,38 @@ export function outboundDefaultsForType(type) {
     // VLESS
     encryption: 'none',
     // TUIC extra
-    zero_rtt_handshake: false, heartbeat: '', udp_relay_mode: '', udp_over_stream: false,
+    zero_rtt_handshake: false, heartbeat: '10s', udp_relay_mode: '', udp_over_stream: false,
     // Hysteria / Hysteria2
-    _hy2ObfsType: '', _hy2ObfsPassword: '', _hy2ObfsMinPacketSize: 0, _hy2ObfsMaxPacketSize: 0,
-    _hy2BbrProfile: '', _hy2BrutalDebug: false, _hy2DisableChromeParrot: false,
+    _hy2ObfsType: '', _hy2ObfsPassword: '',
+    _hy2ObfsMinPacketSize: GECKO_PACKET_DEFAULTS.min, _hy2ObfsMaxPacketSize: GECKO_PACKET_DEFAULTS.max,
+    _hy2BbrProfile: HY2_DEFAULT_BBR_PROFILE, _hy2BrutalDebug: false, _hy2DisableChromeParrot: false,
     _hy2RealmEnabled: false, _hy2RealmServerUrl: '', _hy2RealmToken: '', _hy2RealmId: '',
     _hy2RealmStunServers: '', _hy2RealmIpVersion: 0,
-    _hy2RealmPortMappingEnabled: false, _hy2RealmPortMappingTimeout: '', _hy2RealmPortMappingLifetime: '',
+    _hy2RealmPortMappingEnabled: false, _hy2RealmPortMappingTimeout: '10s', _hy2RealmPortMappingLifetime: '10m',
     _hy2RealmHttpClientTag: '',
     server_ports: '', hop_interval: '', hop_interval_max: '',
     _hy2InitialPacketSize: 0, _hy2DisablePathMtu: false,
-    _hy2IdleTimeout: '', _hy2KeepAlivePeriod: '', _hy2StreamRecvWindow: '', _hy2ConnRecvWindow: '', _hy2MaxConcurrentStreams: 0,
+    _hy2IdleTimeout: QUIC_DEFAULTS.idleTimeout, _hy2KeepAlivePeriod: QUIC_DEFAULTS.keepAlivePeriod,
+    _hy2StreamRecvWindow: QUIC_DEFAULTS.streamRecvWindow,
+    _hy2ConnRecvWindow: QUIC_DEFAULTS.connRecvWindow,
+    _hy2MaxConcurrentStreams: QUIC_DEFAULTS.maxConcurrentStreams,
     _tuicInitialPacketSize: 0, _tuicDisablePathMtu: false,
-    _tuicIdleTimeout: '', _tuicKeepAlivePeriod: '', _tuicStreamRecvWindow: '', _tuicConnRecvWindow: '', _tuicMaxConcurrentStreams: 0,
+    _tuicIdleTimeout: QUIC_DEFAULTS.idleTimeout, _tuicKeepAlivePeriod: QUIC_DEFAULTS.keepAlivePeriod,
+    _tuicStreamRecvWindow: QUIC_DEFAULTS.streamRecvWindow,
+    _tuicConnRecvWindow: QUIC_DEFAULTS.connRecvWindow,
+    _tuicMaxConcurrentStreams: QUIC_DEFAULTS.maxConcurrentStreams,
     // AnyTLS
-    idle_session_check_interval: '', idle_session_timeout: '', min_idle_session: 0, client_metadata: '',
+    idle_session_check_interval: '30s', idle_session_timeout: '30s', min_idle_session: 0, client_metadata: '',
     // Naive
-    quic_congestion_control: 'bbr', insecure_concurrency: 0, stream_receive_window: '',
-    quic: false, quic_session_receive_window: '', _naiveExtraHeaders: [],
+    quic_congestion_control: 'bbr', insecure_concurrency: 0, stream_receive_window: QUIC_DEFAULTS.streamRecvWindow,
+    quic: false, quic_session_receive_window: QUIC_DEFAULTS.streamRecvWindow, _naiveExtraHeaders: [],
     // HTTP / SOCKS
     path: '', disable_version_fallback: false, _httpHeaders: [],
-    _httpIdleTimeout: '', _httpKeepAlivePeriod: '', _httpStreamRecvWindow: '', _httpConnRecvWindow: '',
-    _httpMaxConcurrentStreams: 0, _httpInitialPacketSize: 0, _httpDisablePathMtu: false,
+    _httpIdleTimeout: HTTP2_DEFAULTS.idleTimeout, _httpKeepAlivePeriod: HTTP2_DEFAULTS.keepAlivePeriod,
+    _httpStreamRecvWindow: HTTP2_DEFAULTS.streamRecvWindow,
+    _httpConnRecvWindow: HTTP2_DEFAULTS.connRecvWindow,
+    _httpMaxConcurrentStreams: HTTP2_DEFAULTS.maxConcurrentStreams,
+    _httpInitialPacketSize: 0, _httpDisablePathMtu: false,
     _udpOverTCP: false, _udpOverTCPVersion: 0,
     // Shadowsocks
     plugin: '', plugin_opts: '',
@@ -724,6 +767,13 @@ export function outboundDefaultsForType(type) {
   if (['direct', 'block', 'selector', 'urltest', 'tor', 'bridge'].includes(type)) {
     delete base.server; delete base.server_port
   }
+  if (type === 'urltest') {
+    // sing-box 文档默认：gstatic 204 探测、3m 间隔、50ms 容差、30m 空闲超时
+    base.url = 'https://www.gstatic.com/generate_204'
+    base.interval = '3m'
+    base.tolerance = 50
+    base.idle_timeout = '30m'
+  }
   if (type === 'shadowsocks2022') {
     base.method = '2022-blake3-aes-256-gcm'
   }
@@ -732,11 +782,21 @@ export function outboundDefaultsForType(type) {
     base.version = 4
     base.psk = generateKey()
   }
+  if (type === 'hysteria') {
+    // Hysteria v1 出站必须有带宽，否则客户端直接拒载（missing upload speed）；
+    // 与入站默认保持一致。
+    base.up = '100 Mbps'
+    base.down = '100 Mbps'
+  }
   if (type === 'tuic') {
     base.password = generatePassword()
   }
   if (type === 'socks') {
     base.version = '5'
+  }
+  if (type === 'ssh') {
+    // sing-box 文档：server_port 留空时默认 22（统一默认 443 会让 SSH 出站连不上）
+    base.server_port = 22
   }
   return base
 }

@@ -9,7 +9,7 @@
       </el-select>
     </el-form-item>
     <el-form-item :label="t('singbox.protocol.tuic.authTimeout')">
-      <el-input v-model="model.auth_timeout" placeholder="10s" @change="emit" />
+      <el-input v-model="model.auth_timeout" placeholder="3s" @change="emit" />
     </el-form-item>
     <el-form-item :label="t('singbox.protocol.tuic.heartbeat')">
       <el-input v-model="model.heartbeat" placeholder="10s" @change="emit" />

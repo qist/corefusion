@@ -122,7 +122,7 @@
           <el-input v-model="model._hy2RealmPortMappingTimeout" placeholder="10s" @change="emit" />
         </el-form-item>
         <el-form-item :label="t('singbox.obProtocol.realmPmLifetime')">
-          <el-input v-model="model._hy2RealmPortMappingLifetime" placeholder="300s" @change="emit" />
+          <el-input v-model="model._hy2RealmPortMappingLifetime" placeholder="10m" @change="emit" />
         </el-form-item>
       </template>
     </template>

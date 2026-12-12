@@ -117,13 +117,13 @@ func (mc *MetricsCollector) CollectFromHeartbeat(serverID int64, report *agentpb
 		DiskUsageBytes:    report.DiskUsageBytes,
 		DiskTotalBytes:    report.DiskTotalBytes,
 		DiskUsage:         report.DiskUsage,
-		DiskReadBytesSec:  report.DiskReadBytesSec,
-		DiskWriteBytesSec: report.DiskWriteBytesSec,
+		DiskReadBytesSec:  nonNegativeRate(report.DiskReadBytesSec),
+		DiskWriteBytesSec: nonNegativeRate(report.DiskWriteBytesSec),
 		Load1m:            report.Load_1M,
 		TCPConnections:    int(report.TcpConnections),
 		UptimeSeconds:     report.UptimeSeconds,
-		TrafficUplink:     report.RateLimitTotalUplink,
-		TrafficDownlink:   report.RateLimitTotalDownlink,
+		TrafficUplink:     nonNegativeRate(report.RateLimitTotalUplink),
+		TrafficDownlink:   nonNegativeRate(report.RateLimitTotalDownlink),
 		AgentVersion:      report.AgentVersion,
 		Hostname:          report.Hostname,
 
@@ -138,15 +138,15 @@ func (mc *MetricsCollector) CollectFromHeartbeat(serverID int64, report *agentpb
 	// Use Agent-reported network rates if available (field 80/81),
 	// otherwise fall back to delta calculation from cumulative counters.
 	if report.NetRxBytesSec > 0 || report.NetTxBytesSec > 0 {
-		metric.NetRxBytes = report.NetRxBytesSec
-		metric.NetTxBytes = report.NetTxBytesSec
+		metric.NetRxBytes = nonNegativeRate(report.NetRxBytesSec)
+		metric.NetTxBytes = nonNegativeRate(report.NetTxBytesSec)
 	} else {
 		// Legacy: calculate rate from cumulative counters
 		if last, ok := mc.lastNetStats[serverID]; ok {
 			elapsed := now.Sub(last.timestamp).Seconds()
 			if elapsed > 0 {
-				metric.NetRxBytes = int64(float64(report.NetRxBytes-last.rxBytes) / elapsed)
-				metric.NetTxBytes = int64(float64(report.NetTxBytes-last.txBytes) / elapsed)
+				metric.NetRxBytes = nonNegativeRate(int64(float64(report.NetRxBytes-last.rxBytes) / elapsed))
+				metric.NetTxBytes = nonNegativeRate(int64(float64(report.NetTxBytes-last.txBytes) / elapsed))
 			}
 		}
 	}
@@ -227,6 +227,21 @@ func nonNegativeRate(v int64) int64 {
 	return v
 }
 
+// clampMetricRates 把一条指标里的所有速率字段裁到非负。
+// 历史数据里已经存了负速率（差分回退），读接口（聚合/历史图表）必须先裁剪，
+// 否则 Dashboard 的「用户流量」会把多个节点的负值加起来显示成 -11001 B/s。
+func clampMetricRates(m *entity.ServerMetric) {
+	if m == nil {
+		return
+	}
+	m.NetRxBytes = nonNegativeRate(m.NetRxBytes)
+	m.NetTxBytes = nonNegativeRate(m.NetTxBytes)
+	m.DiskReadBytesSec = nonNegativeRate(m.DiskReadBytesSec)
+	m.DiskWriteBytesSec = nonNegativeRate(m.DiskWriteBytesSec)
+	m.TrafficUplink = nonNegativeRate(m.TrafficUplink)
+	m.TrafficDownlink = nonNegativeRate(m.TrafficDownlink)
+}
+
 // collectFromLocalStats 采集本地节点（面板自身）的主机指标并落库。
 // 本地节点不发送心跳，且不应走独立 agent 的 GetStatus gRPC 接口，
 // 因此直接调用注入的 StatsService（读本机 /proc）。
@@ -284,11 +299,13 @@ func (mc *MetricsCollector) collectFromLocalStats(serverID int64) {
 	}
 
 	// --- xray 核心用户流量速率：基于累计计数器差分计算 ---
+	// 与远程节点走同一套 nonNegativeRate：trafficsync 每 30s reset 一次 counter、
+	// 核心重启也会清零，累计值会"倒退"，差分会算出负速率（-11001 B/s 的来源）。
 	if last, ok := mc.lastTrafficStats[serverID]; ok {
 		elapsed := now.Sub(last.timestamp).Seconds()
 		if elapsed > 0 {
-			metric.TrafficUplink = int64(float64(trafficUp-last.uplink) / elapsed)
-			metric.TrafficDownlink = int64(float64(trafficDown-last.downlink) / elapsed)
+			metric.TrafficUplink = nonNegativeRate(int64(float64(trafficUp-last.uplink) / elapsed))
+			metric.TrafficDownlink = nonNegativeRate(int64(float64(trafficDown-last.downlink) / elapsed))
 		}
 	} else {
 		metric.TrafficUplink = 0
@@ -434,6 +451,12 @@ func (mc *MetricsCollector) GetMetricsHistory(serverID int64, duration, interval
 		return nil, fmt.Errorf("query metrics: %w", err)
 	}
 
+	// 历史行里可能有差分回退留下的负速率；先裁剪再下采样/返回，
+	// 否则实时图表会画到基线以下。
+	for i := range metrics {
+		clampMetricRates(&metrics[i])
+	}
+
 	// Downsample if needed
 	if interval > mc.collectInterval {
 		metrics = downsample(metrics, interval)
@@ -474,6 +497,9 @@ func (mc *MetricsCollector) GetAggregatedMetrics(ctx context.Context) (map[int64
 		// Calculate averages
 		var cpuSum float64
 		latest := metrics[0]
+		// 历史行里可能存了负速率，聚合接口也必须裁剪：Dashboard 的
+		// 「用户流量」=∑(traffic_uplink+traffic_downlink)，一个负值就会显示成 -11001 B/s。
+		clampMetricRates(&latest)
 
 		for _, m := range metrics {
 			cpuSum += m.CPUUsage

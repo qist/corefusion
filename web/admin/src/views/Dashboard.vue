@@ -385,10 +385,10 @@ export default {
     const avgMem = computed(() => avg(onlineWithMetric.value.map((n) => n.metric.mem_usage)))
     const avgDisk = computed(() => avg(onlineWithMetric.value.map((n) => n.metric.disk_usage)))
     const totalNet = computed(() =>
-      onlineWithMetric.value.reduce((s, n) => s + (n.metric.net_tx_bytes || 0) + (n.metric.net_rx_bytes || 0), 0)
+      onlineWithMetric.value.reduce((s, n) => s + Math.max(0, n.metric.net_tx_bytes || 0) + Math.max(0, n.metric.net_rx_bytes || 0), 0)
     )
     const totalTraffic = computed(() =>
-      onlineWithMetric.value.reduce((s, n) => s + (n.metric.traffic_uplink || 0) + (n.metric.traffic_downlink || 0), 0)
+      onlineWithMetric.value.reduce((s, n) => s + Math.max(0, n.metric.traffic_uplink || 0) + Math.max(0, n.metric.traffic_downlink || 0), 0)
     )
     const topLoad = computed(() =>
       [...onlineWithMetric.value].sort((a, b) => b.metric.cpu_usage - a.metric.cpu_usage).slice(0, 5)
@@ -446,7 +446,9 @@ export default {
     }
 
     function formatBytes(bytes) {
-      if (!bytes || bytes === 0) return '0 B'
+      // 速率/流量都不应为负：历史 metric 里可能存在差分回退产生的负值，
+      // 这里兜底显示 0，避免界面出现「-11001 B/s」。
+      if (!bytes || bytes <= 0) return '0 B'
       const units = ['B', 'KB', 'MB', 'GB', 'TB']
       let i = 0
       let b = bytes

@@ -2396,15 +2396,41 @@ func (m *Manager) isMatchingNginxBinary(name, osName, archName, distroHint strin
 		strings.HasSuffix(lower, ".md") || strings.HasSuffix(lower, ".dgst") {
 		return false
 	}
-	distro := detectNginxDistroForOS(osName, distroHint)
-	if !strings.Contains(lower, distro) {
+	// 只认标准命名 nginx_{version}_{distro}_{arch}.(tar.gz|zip)。
+	// 上游从 v1.31.11 起同时发布 nginx_{version}_{apps|bt|fhs}_glibc_{arch}.tar.gz
+	// 等变体：它们是多段名（5 段），解压布局与面板预期不同，装完直接报错。
+	// 旧实现用 strings.Contains(name, "glibc") 会把它们当成 glibc 包，而 GitHub
+	// API 返回顺序里变体排在标准包之前 —— "安装最新"必然选错。
+	distro, _, ok := standardNginxAssetName(name)
+	if !ok || distro != detectNginxDistroForOS(osName, distroHint) {
 		return false
 	}
-	// Check arch with aliases
-	if !proxyAssetMatchesArch(lower, archName) {
-		return false
+	return proxyAssetMatchesArch(lower, archName)
+}
+
+// standardNginxAssetName 解析标准 nginx 资产名，返回 libc/distro 与 arch。
+// 只接受恰为 4 段的 nginx_{version}_{glibc|musl|macos|windows}_{arch}.*，
+// 因此 apps / bt / fhs 等一行多变体包（5 段）会被拒绝。
+func standardNginxAssetName(name string) (distro, arch string, ok bool) {
+	lower := strings.ToLower(strings.TrimSpace(name))
+	switch {
+	case strings.HasSuffix(lower, ".tar.gz"):
+		lower = strings.TrimSuffix(lower, ".tar.gz")
+	case strings.HasSuffix(lower, ".zip"):
+		lower = strings.TrimSuffix(lower, ".zip")
+	default:
+		return "", "", false
 	}
-	return strings.HasSuffix(lower, ".tar.gz") || strings.HasSuffix(lower, ".zip")
+	parts := strings.Split(lower, "_")
+	if len(parts) != 4 || parts[0] != "nginx" {
+		return "", "", false
+	}
+	switch parts[2] {
+	case "glibc", "musl", "macos", "windows":
+	default:
+		return "", "", false
+	}
+	return parts[2], parts[3], true
 }
 
 // detectNginxDistroForOS returns the distro identifier for nginx binary naming.
@@ -2497,6 +2523,20 @@ func (m *Manager) DownloadAsset(ctx context.Context, downloadURL, name string) (
 	// 否则 `name=../../../../etc/cron.d/x` 会以 root 写任意文件。
 	if name != string(ProxyNginx) && name != string(ProxyCaddy) {
 		return "", fmt.Errorf("unsupported proxy type %q", name)
+	}
+	// nginx 只允许标准命名的包：apps / bt / fhs 等变体解压布局不同，装完直接报错。
+	// 列表接口已经过滤，这里再挡一次手填 download_url 的绕过。
+	if name == string(ProxyNginx) {
+		base := downloadURL
+		if i := strings.LastIndex(base, "/"); i >= 0 {
+			base = base[i+1:]
+		}
+		if i := strings.IndexAny(base, "?#"); i >= 0 {
+			base = base[:i]
+		}
+		if _, _, ok := standardNginxAssetName(base); !ok {
+			return "", fmt.Errorf("unsupported nginx package %q: only nginx_{version}_{libc}_{arch} assets are supported", base)
+		}
 	}
 	os.MkdirAll(m.binDir, 0750)
 	binaryName := m.binaryName(name)

@@ -1,59 +1,215 @@
-# CoreFusion
+# CoreFusion → Tervion
 
-> 语言： 简体中文 · [English](README.en.md) · [繁體中文](README.zh-TW.md) · [Русский](README.ru.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [Deutsch](README.de.md) · [Français](README.fr.md) · [Español](README.es.md) · [Português](README.pt.md) · [Türkçe](README.tr.md) · [Bahasa Indonesia](README.id.md) · [ไทย](README.th.md) · [Tiếng Việt](README.vi.md) · [العربية](README.ar.md) · [فارسی](README.fa.md)
+> **This repository is archived. CoreFusion is now maintained as Tervion at [qist/tervion](https://github.com/qist/tervion).**
+>
+> **本仓库已归档，CoreFusion 已迁移到 [qist/tervion](https://github.com/qist/tervion)。**
 
-代理服务运营管理面板（Panel + Agent + 客户端门户）：集中管理节点与 Agent、入站与订阅下发、套餐/订单/支付、证书签发、流量统计与限流。
+**Languages / 语言：** [简体中文](#zh-cn) · [English](#en) · [繁體中文](#zh-tw) · [Русский](#ru) · [日本語](#ja) · [한국어](#ko) · [Deutsch](#de) · [Français](#fr) · [Español](#es) · [Português](#pt) · [Türkçe](#tr) · [Bahasa Indonesia](#id) · [ไทย](#th) · [Tiếng Việt](#vi) · [العربية](#ar) · [فارسی](#fa)
 
-## 界面预览
+---
 
-> 截图取自测试环境，IP、域名、邮箱、节点名等均已脱敏。
+<a id="zh-cn"></a>
+## 简体中文
 
-| 仪表盘 | 节点管理 |
-|:---:|:---:|
-| [![仪表盘](./docs/screenshots/dashboard.png)](./docs/screenshots/dashboard.png) | [![节点管理](./docs/screenshots/node-servers.png)](./docs/screenshots/node-servers.png) |
+CoreFusion 已迁移到 **Tervion**。本仓库已归档，不再维护。
 
-| 分流资源（直连域名） | 分流资源（WAF 全局规则） |
-|:---:|:---:|
-| [![直连域名](./docs/screenshots/services-domains.png)](./docs/screenshots/services-domains.png) | [![WAF 全局规则](./docs/screenshots/services-waf.png)](./docs/screenshots/services-waf.png) |
+最新代码、安装说明和文档请访问：
 
-| 订阅中心 | 套餐模板 |
-|:---:|:---:|
-| [![订阅中心](./docs/screenshots/subscriptions.png)](./docs/screenshots/subscriptions.png) | [![套餐模板](./docs/screenshots/plans.png)](./docs/screenshots/plans.png) |
+**https://github.com/qist/tervion**
 
-| 审计日志 | 运行控制台 |
-|:---:|:---:|
-| [![审计日志](./docs/screenshots/audit.png)](./docs/screenshots/audit.png) | [![运行控制台](./docs/screenshots/runtime.png)](./docs/screenshots/runtime.png) |
+已有 CoreFusion 安装可通过 `v0.17.2` 桥接版本升级到 Tervion `v1.1.0`；升级后的更新由 Tervion 仓库提供。
 
-## 文档
+---
 
-- [docs/README.md](./docs/README.md) — 文档索引（[English](./docs/README.en.md) / [繁體中文](./docs/README.zh-TW.md)）
-- [docs/USER-GUIDE.md](./docs/USER-GUIDE.md) — 安装部署与操作手册（[English](./docs/USER-GUIDE.en.md)）
-- [docs/node-tuning.md](./docs/node-tuning.md) — 内核调优与安全加固
-- [docs/I18N.md](./docs/I18N.md) — 文档多语言规范
-- 文档提供 16 种语言（简体中文 / English / 繁體中文 等），入口见 `docs/README.md`
-- 开发与架构文档为内部资料，不随本仓库分发
+<a id="en"></a>
+## English
 
-## 许可证
+CoreFusion has moved to **Tervion**. This repository is archived and no longer maintained.
 
-本项目以 **GNU Affero General Public License v3.0（AGPL-3.0）** 发布，全文见 [LICENSE](./LICENSE)。
+For the latest code, installation instructions and documentation, see:
 
-```
-Copyright (C) 2026 qist
-```
+**https://github.com/qist/tervion**
 
-### 商业使用与商业托管
+Existing CoreFusion installations can upgrade to Tervion `v1.1.0` through the `v0.17.2` bridge release; later updates are provided by the Tervion repository.
 
-**允许任何个人或组织将本项目用于商业目的，包括自建运营、收费服务、SaaS / 托管 / 代运维，以及二次开发与分发；无需另行授权或支付许可费。**
+---
 
-需要遵守的 AGPL-3.0 义务：
+<a id="zh-tw"></a>
+## 繁體中文
 
-- 分发二进制时，向接收者提供完整对应源码并保留版权/许可声明；
-- 如果发布了**修改版**并让第三方通过网络使用，需向这些用户免费提供修改版的对应源码（AGPL §13）；
-- 未修改地原样托管不因托管行为触发 §13。
+CoreFusion 已遷移至 **Tervion**。本倉庫已封存，不再維護。
 
-完整说明、地区合规提示、第三方组件许可见：
+最新程式碼、安裝說明與文件請參閱：
 
-- [LEGAL.md](./LEGAL.md) — 法律与合规说明（许可证、商业托管政策、地区合规、数据保护、免责声明）
-- [THIRD_PARTY_LICENSES.md](./THIRD_PARTY_LICENSES.md) — 第三方组件与许可证
+**https://github.com/qist/tervion**
 
-> 注意：本项目链接了 GPL-3.0-or-later 的 `sing` / `sing-shadowsocks`（经 xray-core），分发二进制时还需满足其源码提供义务。
+既有 CoreFusion 安裝可透過 `v0.17.2` 橋接版本升級至 Tervion `v1.1.0`；升級後的更新由 Tervion 倉庫提供。
+
+---
+
+<a id="ru"></a>
+## Русский
+
+CoreFusion переехал в **Tervion**. Этот репозиторий архивирован и больше не поддерживается.
+
+Актуальный код, инструкции по установке и документация:
+
+**https://github.com/qist/tervion**
+
+Существующие установки CoreFusion можно обновить до Tervion `v1.1.0` через промежуточный выпуск `v0.17.2`; дальнейшие обновления поставляются из репозитория Tervion.
+
+---
+
+<a id="ja"></a>
+## 日本語
+
+CoreFusion は **Tervion** に移行しました。このリポジトリはアーカイブされ、今後はメンテナンスされません。
+
+最新のコード、インストール手順、ドキュメント：
+
+**https://github.com/qist/tervion**
+
+既存の CoreFusion は `v0.17.2` ブリッジリリースで Tervion `v1.1.0` にアップグレードできます。以降の更新は Tervion リポジトリから提供されます。
+
+---
+
+<a id="ko"></a>
+## 한국어
+
+CoreFusion은 **Tervion**으로 이전되었습니다. 이 저장소는 보관 처리되었으며 더 이상 유지 관리되지 않습니다.
+
+최신 코드, 설치 안내 및 문서:
+
+**https://github.com/qist/tervion**
+
+기존 CoreFusion 설치는 `v0.17.2` 브리지 릴리스를 통해 Tervion `v1.1.0`으로 업그레이드할 수 있으며, 이후 업데이트는 Tervion 저장소에서 제공됩니다.
+
+---
+
+<a id="de"></a>
+## Deutsch
+
+CoreFusion wurde in **Tervion** umbenannt. Dieses Repository ist archiviert und wird nicht mehr gepflegt.
+
+Aktueller Code, Installationsanleitung und Dokumentation:
+
+**https://github.com/qist/tervion**
+
+Bestehende CoreFusion-Installationen können über das Brücken-Release `v0.17.2` auf Tervion `v1.1.0` aktualisiert werden; weitere Updates werden aus dem Tervion-Repository bereitgestellt.
+
+---
+
+<a id="fr"></a>
+## Français
+
+CoreFusion est devenu **Tervion**. Ce dépôt est archivé et n'est plus maintenu.
+
+Le code, les instructions d'installation et la documentation :
+
+**https://github.com/qist/tervion**
+
+Les installations CoreFusion existantes peuvent être mises à jour vers Tervion `v1.1.0` via la version passerelle `v0.17.2` ; les mises à jour suivantes sont fournies par le dépôt Tervion.
+
+---
+
+<a id="es"></a>
+## Español
+
+CoreFusion pasa a llamarse **Tervion**. Este repositorio está archivado y ya no se mantiene.
+
+El código, las instrucciones de instalación y la documentación:
+
+**https://github.com/qist/tervion**
+
+Las instalaciones existentes de CoreFusion pueden actualizarse a Tervion `v1.1.0` mediante la versión puente `v0.17.2`; las actualizaciones posteriores se publican desde el repositorio Tervion.
+
+---
+
+<a id="pt"></a>
+## Português
+
+CoreFusion passou a se chamar **Tervion**. Este repositório está arquivado e não é mais mantido.
+
+Código, instruções de instalação e documentação:
+
+**https://github.com/qist/tervion**
+
+Instalações existentes do CoreFusion podem ser atualizadas para o Tervion `v1.1.0` pela versão ponte `v0.17.2`; as atualizações seguintes vêm do repositório Tervion.
+
+---
+
+<a id="tr"></a>
+## Türkçe
+
+CoreFusion, **Tervion** olarak yeniden adlandırıldı. Bu depo arşivlendi ve artık bakımı yapılmıyor.
+
+Güncel kod, kurulum talimatları ve belgeler:
+
+**https://github.com/qist/tervion**
+
+Mevcut CoreFusion kurulumları `v0.17.2` köprü sürümüyle Tervion `v1.1.0` sürümüne yükseltilebilir; sonraki güncellemeler Tervion deposundan gelir.
+
+---
+
+<a id="id"></a>
+## Bahasa Indonesia
+
+CoreFusion telah berganti nama menjadi **Tervion**. Repositori ini diarsipkan dan tidak lagi dipelihara.
+
+Kode terbaru, petunjuk instalasi, dan dokumentasi:
+
+**https://github.com/qist/tervion**
+
+Instalasi CoreFusion yang ada dapat diperbarui ke Tervion `v1.1.0` melalui rilis jembatan `v0.17.2`; pembaruan berikutnya berasal dari repositori Tervion.
+
+---
+
+<a id="th"></a>
+## ไทย
+
+CoreFusion เปลี่ยนชื่อเป็น **Tervion** แล้ว ที่เก็บนี้ถูกเก็บถาวรและไม่ได้รับการดูแลอีกต่อไป
+
+โค้ด คำแนะนำการติดตั้ง และเอกสารล่าสุด:
+
+**https://github.com/qist/tervion**
+
+การติดตั้ง CoreFusion ที่มีอยู่สามารถอัปเกรดเป็น Tervion `v1.1.0` ผ่านรุ่นเชื่อมต่อ `v0.17.2` ได้ และการอัปเดตต่อไปจะมาจากที่เก็บ Tervion
+
+---
+
+<a id="vi"></a>
+## Tiếng Việt
+
+CoreFusion đã đổi tên thành **Tervion**. Kho lưu trữ này đã được lưu trữ và không còn được duy trì.
+
+Mã nguồn, hướng dẫn cài đặt và tài liệu mới nhất:
+
+**https://github.com/qist/tervion**
+
+Các bản cài CoreFusion hiện có có thể nâng cấp lên Tervion `v1.1.0` thông qua bản cầu nối `v0.17.2`; các bản cập nhật tiếp theo đến từ kho Tervion.
+
+---
+
+<a id="ar"></a>
+## العربية
+
+تمت إعادة تسمية CoreFusion إلى **Tervion**. هذا المستودع مؤرشف ولم يعد تتم صيانته.
+
+أحدث الشيفرة وتعليمات التثبيت والوثائق:
+
+**https://github.com/qist/tervion**
+
+يمكن ترقية عمليات تثبيت CoreFusion الحالية إلى Tervion `v1.1.0` عبر إصدار الجسر `v0.17.2`، وتأتي التحديثات اللاحقة من مستودع Tervion.
+
+---
+
+<a id="fa"></a>
+## فارسی
+
+CoreFusion به **Tervion** تغییر نام داد. این مخزن بایگانی شده و دیگر نگهداری نمی‌شود.
+
+آخرین کد، راهنمای نصب و مستندات:
+
+**https://github.com/qist/tervion**
+
+نصب‌های موجود CoreFusion می‌توانند از طریق نسخه پل `v0.17.2` به Tervion `v1.1.0` ارتقا یابند؛ به‌روزرسانی‌های بعدی از مخزن Tervion ارائه می‌شوند.
